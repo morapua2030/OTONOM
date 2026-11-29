@@ -522,7 +522,7 @@ export const ORDER_F = {
   paymentStatus: { label: { ar: 'الدفع', en: 'Payment' }, help: { ar: 'غيّرها لـ «اتدفع» بعد ما تتأكد من الفلوس.', en: 'Set Paid once the money is confirmed.' } },
   paidBy: { label: { ar: 'أكّد الدفع', en: 'Payment confirmed by' } },
   paidAt: { label: { ar: 'وقت تأكيد الدفع', en: 'Payment confirmed at' } },
-  alert: { label: { ar: 'تنبيه الواتساب', en: 'WhatsApp alert' } },
+  alert: { label: { ar: 'تنبيه الطلب', en: 'Order alert' }, help: { ar: 'تليجرام وإيميل الفريق.', en: 'Telegram and team e-mail.' } },
   locale: { label: { ar: 'لغة العميل', en: "Customer's language" } },
   consentAt: { label: { ar: 'وقت الموافقة على الشروط', en: 'Terms accepted at' } },
 } as const;

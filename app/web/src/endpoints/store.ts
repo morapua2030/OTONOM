@@ -5,12 +5,13 @@ import { body, guard, jsonRes, mutationOriginGuard } from '../lib/access.ts';
 import { auditRow } from '../lib/audit.ts';
 import { checkBookingToken } from '../lib/booking-token.ts';
 import { cairoDay } from '../lib/metrics.ts';
-import { leadsNotifyTo, orderAlertEmail, sendMail } from '../lib/notify-email.ts';
+import { orderAlertEmail, sendTeamMail } from '../lib/notify-email.ts';
 import { clientIp, rateLimit } from '../lib/ratelimit.ts';
 import { previewLocked, SITE_URL } from '../lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from '../lib/deployment.ts';
 import { GOVERNORATES, itemSummary, priceOrder, storeCatalogFrom, storeRulesFrom, storeVisible, validateOrder } from '../lib/store.ts';
 import { sendOrderAlert } from '../lib/whatsapp.ts';
+import { combineAlerts, orderTelegramText, sendTelegram } from '../lib/telegram.ts';
 import { csvCell } from './final-release.ts';
 
 const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -92,10 +93,15 @@ export const storeEndpoints: Endpoint[] = [
       // Alerts after the order is saved; a missing or failed alert never fails the order.
       const gov = GOVERNORATES.find((g) => g.value === i.governorate)?.ar ?? i.governorate;
       const link = `${adminOrigin()}/admin/collections/orders/${encodeURIComponent(String(created.id))}`;
-      const alertStatus = state.store?.alertOn === false ? 'NOT_CONFIGURED' : await sendOrderAlert(state.store?.alertPhone, { code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, adminUrl: link }).catch(() => 'FAILED' as const);
+      // R5.1: Telegram + team e-mail (+ the dormant WhatsApp) in parallel; the order keeps one combined status.
+      const alertStatus = combineAlerts(
+        ...(await Promise.all([
+          state.store?.alertOn === false ? ('NOT_CONFIGURED' as const) : sendOrderAlert(state.store?.alertPhone, { code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, adminUrl: link }).catch(() => 'FAILED' as const),
+          sendTelegram(orderTelegramText({ code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, payment: i.payment }), link).catch(() => 'FAILED' as const),
+          sendTeamMail(orderAlertEmail({ code, id: created.id, summary: itemSummary(priced.value.items), totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov }, adminOrigin()), `otonom-order-${code}`).catch(() => 'FAILED' as const),
+        ])),
+      );
       await req.payload.update({ collection: 'orders', id: created.id, data: { alertStatus }, overrideAccess: true, req, context: { system: true } }).catch(() => undefined);
-      const to = leadsNotifyTo();
-      if (to) await sendMail({ to, idempotencyKey: `otonom-order-${code}`, ...orderAlertEmail({ code, id: created.id, summary: itemSummary(priced.value.items), totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov }, adminOrigin()) }, to).catch(() => undefined);
       return jsonRes(201, receipt({ ...created, alertStatus }, state.store, false));
     },
   },

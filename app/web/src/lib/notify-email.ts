@@ -16,10 +16,14 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-/** The team mailbox for alerts and digests (OTONOM_LEADS_NOTIFY_TO); null when not configured. */
+/** The team mailboxes for alerts (OTONOM_LEADS_NOTIFY_TO, a comma list; each address validated, at most 10). */
+export function leadsNotifyList(env: NodeJS.ProcessEnv = process.env): string[] {
+  return [...new Set(norm(env.OTONOM_LEADS_NOTIFY_TO).split(',').map((s) => s.trim()).filter((v) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v)))].slice(0, 10);
+}
+
+/** The first team mailbox, for the digests; null when not configured. */
 export function leadsNotifyTo(env: NodeJS.ProcessEnv = process.env): string | null {
-  const v = norm(env.OTONOM_LEADS_NOTIFY_TO);
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
+  return leadsNotifyList(env)[0] ?? null;
 }
 
 export function notificationsConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -56,6 +60,20 @@ export async function sendMail(mail: Mail, allowedTo: string, env: NodeJS.Proces
   }
   const result = (await response.json().catch(() => null)) as { id?: unknown } | null;
   return typeof result?.id === 'string' ? { sent: true, id: result.id.slice(0, 200) } : { sent: false, reason: 'PROVIDER_FAILED' };
+}
+
+/**
+ * One alert to every team mailbox: one provider call per recipient, an idempotency key per recipient. SENT when at
+ * least one was delivered, FAILED when all failed, NOT_CONFIGURED without a provider or a recipient. Never throws.
+ */
+export async function sendTeamMail(mail: Omit<Mail, 'to' | 'idempotencyKey'>, idempotencyKey: string, env: NodeJS.ProcessEnv = process.env, fetcher: FetchLike = fetch): Promise<'SENT' | 'FAILED' | 'NOT_CONFIGURED'> {
+  const list = leadsNotifyList(env);
+  if (!list.length || !notificationsConfigured(env)) {
+    console.warn('[notify] team e-mail skipped: not configured');
+    return 'NOT_CONFIGURED';
+  }
+  const results = await Promise.all(list.map((to, n) => sendMail({ ...mail, to, idempotencyKey: n ? `${idempotencyKey}-${n}` : idempotencyKey }, to, env, fetcher).catch(() => ({ sent: false }) as const)));
+  return results.some((r) => r.sent) ? 'SENT' : 'FAILED';
 }
 
 const PKG: Record<string, string> = { premium: 'Premium', plus: 'Plus', essential: 'Essential', unsure: 'مش متأكد / Not sure' };

@@ -2,7 +2,7 @@
 // - store off (as shipped: texts not approved) → /cart, /checkout, /legal/returns 404, POST /api/order 404, no price;
 // - the OWNER approves the privacy text (with its orders part) and the returns text in the admin API → the store opens;
 // - real browser flow in Arabic and English: product → add to cart → cart (quantity) → checkout → thank-you with the code;
-//   the stored order is priced by the server (8,000 per 16R), its alert is «مش متظبط» (no WhatsApp env here);
+//   the stored order is priced by the server (8,000 per 16R), its alert is SENT (R5.1: the team e-mail via the local test provider; no Telegram or WhatsApp env here);
 // - API: a tampered total/price is ignored, an unavailable board is refused (409), a switched-off payment method is
 //   refused (422), honeypot answers 202 and stores nothing;
 // - everything is switched back at the end.
@@ -91,9 +91,9 @@ async function main() {
       const code = await p.text('[data-testid="order-code"]');
       await p.screenshot(`${locale}-390-thanks.png`);
       const row = code ? await orderRow(code) : null;
-      rec.add(`R5-FLOW-${locale}`, 'STORE', `${locale}: product price → add to cart ×2 → cart → checkout (2 of 3 methods offered) → thank-you with an ORD- code; the order is priced by the server, alert not configured`,
+      rec.add(`R5-FLOW-${locale}`, 'STORE', `${locale}: product price → add to cart ×2 → cart → checkout (2 of 3 methods offered) → thank-you with an ORD- code; the order is priced by the server, alert SENT by the team e-mail`,
         /8,000/.test(price) && qty === '2' && /16,000/.test(sub) && /16,000/.test(total) && methods === 2 && /^ORD-\d{4}-[A-Z0-9]{6}$/.test(code)
-          && Number(row?.total_egp) === 16000 && Number(row?.delivery_egp) === 0 && row?.alert_status === 'NOT_CONFIGURED' && row?.status === 'NEW' && row?.payment_status === 'PENDING' && p.issues.length === 0,
+          && Number(row?.total_egp) === 16000 && Number(row?.delivery_egp) === 0 && row?.alert_status === 'SENT' && row?.status === 'NEW' && row?.payment_status === 'PENDING' && p.issues.length === 0,
         { price, qty, sub, total, methods, code, row, issues: p.issues.slice(0, 3) });
       await p.close();
     }
