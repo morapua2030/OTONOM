@@ -16,7 +16,7 @@ test('Home (mix) shows the 16R as hero and Choose opens WhatsApp with the encode
   assert.match(home, /packages = SMART_HOME_PACKAGES/, 'package cards default to the registry');
   assert.match(home, /\{packages\.map\(\(entry, index\) =>/, 'package cards come from the package list');
   assert.doesNotMatch(home, /44[,_]?000|32[,_]?000|24[,_]?000/, 'no duplicated prices');
-  assert.match(read('app/(site)/[locale]/page.tsx'), /<HomeMix locale=\{locale as Locale\} packages=\{content\.packages\} \/>/);
+  assert.match(read('app/(site)/[locale]/page.tsx'), /<HomeMix locale=\{locale as Locale\} packages=\{content\.packages\} routines=\{content\.routines\} \/>/);
 });
 
 test('contact surfaces collect nothing: no form, no input, no request (DR-101)', () => {

@@ -19,5 +19,5 @@ export default async function Home({ params }: P) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const content = await loadSiteContent();
-  return <HomeMix locale={locale as Locale} packages={content.packages} />;
+  return <HomeMix locale={locale as Locale} packages={content.packages} routines={content.routines} />;
 }

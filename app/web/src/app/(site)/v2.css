@@ -830,3 +830,115 @@ html[lang='en'] .v3-selector .selector-room-name { font-family: var(--font-engli
 .sim-booking-title { margin: 0; color: var(--v2-navy); font-size: 22px; line-height: 1.3; }
 .privacy-page { max-width: 760px; margin-inline: auto; }
 .privacy-page h2 { margin-block-start: 28px; }
+
+/* ===== R7 (owner 2026-11-29): «جرّب بيتك الذكي» on the home page =====
+   1024 px and wider: the live /try demo replaces the hero photo card, «جرّب بيتك الذكي» is the primary button.
+   Below 1024 px: the hero is unchanged; a sticky bar links to /try. Home page only. (No header pill: it did not fit
+   at 360 px.) */
+.home-try, .home-try-actions, .home-try-hint, .home-try-bar { display: none; }
+@media (min-width: 1024px) {
+  .home-hero > .v2-hero-card, .home-hero-actions { display: none; }
+  .home-try-actions { display: flex; align-items: center; gap: 12px 20px; }
+  .home-try-hint { display: block; margin: -8px 0 0; color: var(--v2-body); font-size: 15px; }
+  /* top-aligned: when the copy column is taller (English), a font swap there must not move the demo (CLS) */
+  .home-try { display: flex; align-self: start; }
+}
+.btn.home-try-cta { min-height: 56px; padding: 15px 26px; font-size: 18px; gap: 10px; }
+.home-try-link { min-height: 44px; display: inline-flex; align-items: center; color: var(--v2-navy); font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.home-try-link:hover { color: var(--v2-blue); }
+
+/* The demo card (tokens only; colours follow the room state) */
+.home-try {
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(20px, 2.2vw, 28px);
+  background: var(--v2-card);
+  border: 1px solid var(--v2-navy);
+  border-radius: var(--v2-radius-big);
+  color: var(--v2-navy);
+}
+.home-try-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.home-try-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-try-kicker { color: var(--v2-body); font-size: 14px; line-height: 1.5; }
+.home-try-status { color: var(--v2-navy); font-size: 22px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.home-try-daynight { flex: none; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--v2-navy); border-radius: 9999px; background: var(--v2-card); }
+.home-try-daynight button { min-height: 44px; min-width: 64px; padding: 8px 16px; border: 0; border-radius: 9999px; background: transparent; color: var(--v2-navy); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.home-try-daynight button[aria-pressed='true'] { background: var(--v2-navy); color: #fff; }
+.home-try-plan {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--v2-ice);
+  border: 1px solid var(--v2-navy);
+  border-radius: 20px;
+  transition: background-color .3s ease;
+}
+.home-try[data-night='true'] .home-try-plan { background: var(--v2-navy); }
+.home-try-room {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  background: var(--v2-card);
+  border: 1px solid var(--v2-navy);
+  border-radius: 14px;
+  color: var(--v2-navy);
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease;
+}
+.home-try-room[data-layout='wide'] { grid-column: span 2; }
+.home-try-room[data-layout='full'] { grid-column: 1 / -1; }
+.home-try[data-night='true'] .home-try-room { background: var(--v2-navy); border-color: var(--v2-rule-navy); color: #fff; }
+.home-try .home-try-room[data-lit='true'] { background: var(--v2-sky); border-color: var(--v2-navy); color: var(--v2-navy); }
+.home-try-room-head { display: flex; flex-direction: column; align-items: flex-start; }
+.home-try-room-name { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.home-try-room-lines { font-size: 13px; line-height: 1.3; }
+.home-try-ctls { display: flex; gap: 6px; flex-wrap: wrap; }
+.home-try-ctl { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background-color .2s ease; }
+.home-try-ctl[aria-pressed='true'] { background: var(--v2-lightblue); border-color: var(--v2-navy); color: var(--v2-navy); }
+/* the site's sky focus ring would vanish on a lit (sky) room */
+.home-try .home-try-room[data-lit='true'] :focus-visible { outline-color: var(--v2-navy); }
+.home-try-day { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.btn.home-try-play { min-height: 44px; padding: 10px 18px; background: var(--v2-navy); border-color: var(--v2-navy); color: #fff; font-size: 15px; }
+.btn.home-try-play:hover { background: var(--v2-rule-navy); color: #fff; }
+.home-try-scenes { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.home-try-scenes > li { display: flex; }
+.v2-chip.home-try-scene { width: 100%; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 8px 4px; border-radius: 14px; font-size: 13px; line-height: 1.35; text-align: center; }
+.home-try-time { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.home-try-badge { color: var(--v2-blue-text); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.home-try-scene[aria-pressed='true'] .home-try-badge { color: var(--v2-navy); }
+
+/* Below 1024 px: the sticky bar, home page only */
+@media (max-width: 1023.98px) {
+  .home-try-bar {
+    position: fixed;
+    z-index: 15;
+    inset-inline: 12px;
+    inset-block-end: calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    background: var(--v2-navy);
+    border: 1px solid var(--v2-rule-navy);
+    border-radius: 20px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .home-try-bar:hover { color: #fff; }
+  .home-try-bar:focus-visible { outline-color: var(--v2-sky); outline-offset: 3px; }
+  /* the bar never covers the end of the footer */
+  body:has(.home-try-bar) .footer { padding-block-end: calc(28px + 100px + env(safe-area-inset-bottom)); }
+  /* keyboard focus never lands behind the bar (WCAG 2.4.11) */
+  html:has(.home-try-bar) { scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
+.home-try-bar-icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: var(--v2-sky); color: var(--v2-navy); }
+.home-try-bar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.home-try-bar-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.home-try-bar-line { color: var(--v2-pale); font-size: 14px; line-height: 1.4; }
+.home-try-bar-go { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--v2-rule-navy); border-radius: 50%; }
+html[dir='rtl'] .home-try-bar-go svg { transform: scaleX(-1); }

@@ -8,6 +8,9 @@ import { SwashText } from './v2.tsx';
 import { ItemVisual } from './package-items.tsx';
 import { SIM_ENTRY } from '@/lib/simulator/copy.ts';
 import { PackageTiles, packageDisplayName, packageItemLine } from './SmartHomePackages.tsx';
+import { HomeTryDemo } from './home-try-demo.tsx';
+import { SimIcon } from './simulator/icons.tsx';
+import { HERO_BAR, HERO_HINT, heroDemo, type HeroRoutines } from '@/lib/simulator/hero.ts';
 
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 
@@ -105,27 +108,35 @@ export function HomePackagesSection({ locale, choose, packages = SMART_HOME_PACK
   );
 }
 
-export function HomeMix({ locale, packages = SMART_HOME_PACKAGES }: { locale: Locale; packages?: readonly SmartHomePackage[] }) {
+export function HomeMix({ locale, packages = SMART_HOME_PACKAGES, routines }: { locale: Locale; packages?: readonly SmartHomePackage[]; routines?: HeroRoutines }) {
   const L = (p: string) => `/${locale}${p}`;
   const r16 = requireProductByModel('16r');
   const minis = (['4r', '6r'] as const).map((model) => requireProductByModel(model));
   return (
     <div className="v2-home">
-      <section className="v2-hero" aria-labelledby="home-title">
+      <section className="v2-hero home-hero" aria-labelledby="home-title">
         <div className="v2-hero-copy">
           <span className="v2-eyebrow" dir="ltr">{HOME_MIX.eyebrow}</span>
           <h1 id="home-title"><SwashText text={HOME_MIX.title[locale]} word={HOME_MIX.swash[locale]} locale={locale} /></h1>
           <p className="v2-lead"><Bidi text={HOME_MIX.lead[locale]} locale={locale} /></p>
-          <div className="v2-actions">
+          <div className="v2-actions home-hero-actions">
             <a className="btn" href={L('/smart-home/packages')}>{tx(locale, 'عرض الباقات', 'See packages')}</a>
             <a className="btn secondary" href={L('/try')} data-testid="sim-entry">{SIM_ENTRY[locale].cta}</a>
             <a className="btn secondary" href="#start">{tx(locale, 'ابدأ مشروعك', 'Start your project')}</a>
           </div>
+          {/* R7 (owner 2026-11-29), 1024 px and wider: «جرّب بيتك الذكي» is the primary; the block above shows below that. */}
+          <div className="v2-actions home-try-actions">
+            <a className="btn home-try-cta" href={L('/try')} data-testid="sim-entry"><SimIcon name="play" stroke="currentColor" fill="currentColor" size={16} />{SIM_ENTRY[locale].cta}</a>
+            <a className="btn secondary" href={L('/smart-home/packages')}>{tx(locale, 'عرض الباقات', 'See packages')}</a>
+            <a className="home-try-link" href="#start">{tx(locale, 'ابدأ مشروعك', 'Start your project')}</a>
+          </div>
+          <p className="home-try-hint">{HERO_HINT[locale]}</p>
         </div>
         <div className="v2-hero-card">
           <Image src={r16.image} alt={localProductText(r16.alt, locale)} width={1254} height={1254} sizes="(max-width: 900px) 70vw, 420px" preload fetchPriority="high" />
           <span className="v2-pill v2-badge-pin"><Bidi text={tx(locale, 'كنترولر 16R الذكي', '16R Smart Controller')} locale={locale} /></span>
         </div>
+        <HomeTryDemo locale={locale} data={heroDemo(locale, routines)} />
       </section>
 
       <section className="v2-section" aria-labelledby="home-16r">
@@ -218,6 +229,20 @@ export function HomeMix({ locale, packages = SMART_HOME_PACKAGES }: { locale: Lo
           </div>
         </div>
       </section>
+
+      {/* R7 (owner 2026-11-29): below 1024 px, a sticky bar to /try (home page only). */}
+      <a className="home-try-bar" href={L('/try')} data-testid="home-try-bar">
+        <span className="home-try-bar-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M3 11l9-7 9 7" /><path d="M5 9.5V20h14V9.5" /><path d="M10 20v-6h4v6" /></svg>
+        </span>
+        <span className="home-try-bar-text">
+          <span className="home-try-bar-title">{HERO_BAR[locale].title}</span>
+          <span className="home-try-bar-line">{HERO_BAR[locale].line}</span>
+        </span>
+        <span className="home-try-bar-go" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+        </span>
+      </a>
     </div>
   );
 }
