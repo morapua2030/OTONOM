@@ -30,12 +30,14 @@ test('public components and copy never offer a cart or an immediate purchase', (
 });
 
 test('R5: the cart is offered only while the store is open (pages pass store data only behind content.store.visible)', () => {
-  for (const page of ['products/page.tsx', 'products/[model]/page.tsx', 'cart/page.tsx', 'checkout/page.tsx', 'legal/returns/page.tsx']) {
+  for (const page of ['products/page.tsx', 'products/[model]/page.tsx', 'cart/page.tsx', 'checkout/page.tsx', 'legal/returns/page.tsx', 'track/page.tsx']) {
     const source = readFileSync(new URL(`app/(site)/[locale]/${page}`, SRC), 'utf8');
     assert.match(source, /content\.store\.visible/, page);
   }
   const layout = readFileSync(new URL('app/(site)/[locale]/layout.tsx', SRC), 'utf8');
-  assert.match(layout, /<SiteHeader locale=\{locale\} cart=\{content\.store\.visible\} \/>/);
+  assert.match(layout, /<SiteHeader locale=\{locale\} cart=\{content\.store\.visible\} account=\{content\.store\.accounts\} \/>/);
+  // R6: accounts need the store gate AND the approved privacy «الحسابات» part
+  assert.match(readFileSync(new URL('app/(site)/[locale]/account/page.tsx', SRC), 'utf8'), /if \(!content\.store\.accounts\) notFound\(\);/);
 });
 
 test('gated commerce and portal pages stay out of the sitemap and always send noindex', () => {

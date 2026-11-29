@@ -576,3 +576,38 @@ html[dir='rtl'] .service-hero h1 { letter-spacing: -.015em; line-height: 1.2; }
 .store-summary { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 16px 0; }
 .store-summary dd { margin: 0; text-align: end; }
 .header-cart { display: inline-flex; align-items: center; gap: 6px; }
+
+/* R6 «تابع طلبك» stepper and the optional account: navy = done, sky = current, hairline = to do; 1px borders, no shadows */
+.track-result { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-surface); margin-block: 16px; }
+.track-code { margin: 0; font-weight: 600; }
+.track-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.track-step { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; padding-top: 4px; color: var(--c-muted); font-size: 0.95rem; }
+.track-step::before { content: ''; position: absolute; top: 13px; inset-inline-start: -50%; width: 100%; height: 0; border-top: 1px solid var(--c-line); z-index: 0; }
+.track-step:first-child::before { display: none; }
+.track-dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--c-line); background: var(--c-surface); }
+.track-step--done { color: var(--brand-navy); }
+.track-step--done .track-dot { background: var(--brand-navy); border-color: var(--brand-navy); }
+.track-step--done::before, .track-step--current::before { border-top-color: var(--brand-navy); }
+.track-step--current { color: var(--brand-navy); font-weight: 600; }
+.track-step--current .track-dot { background: var(--brand-cyan); border-color: var(--brand-cyan); }
+.track-label { font-weight: inherit; }
+.track-at { font-size: 0.8rem; color: var(--c-muted); min-height: 1em; }
+.track-cancelled { margin: 0; padding: 12px 16px; border: 1px solid var(--c-err); border-radius: 12px; color: var(--c-err); font-weight: 600; }
+.track-form { max-width: 420px; }
+.checkout-account { margin: 0 0 8px; color: var(--c-muted); }
+.checkout-remember { align-items: center; flex-wrap: wrap; gap: 8px; }
+.checkout-remember a { margin-inline-start: auto; font-size: 0.9rem; }
+.account-card { margin-top: 20px; padding: 16px; border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-soft); }
+.account-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.account-login { display: grid; gap: 12px; max-width: 420px; }
+.account-google { justify-self: start; }
+.account-orders { display: grid; gap: 8px; }
+.account-panel { display: grid; gap: 16px; margin-top: 24px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.account-delete { color: var(--c-err); border-color: var(--c-err); }
+.header-account { font-size: 0.95rem; color: var(--c-ink); text-decoration: none; white-space: nowrap; }
+.header-account:hover { text-decoration: underline; }
+@media (max-width: 560px) {
+  .track-step { font-size: 0.85rem; }
+  .track-at { font-size: 0.72rem; }
+}

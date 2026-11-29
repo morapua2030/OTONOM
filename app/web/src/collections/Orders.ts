@@ -6,6 +6,7 @@ import { auditRow } from '../lib/audit.ts';
 import { ALERT_STATUSES, GOVERNORATES, ORDER_LIMITS, ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '../lib/store.ts';
 import { PRODUCT_MODELS } from '../lib/products.ts';
 import { failAfterChangeForTests } from '../lib/test-failures.ts';
+import { stampStatus } from '../lib/customer.ts';
 import { LEAD_FIELDS, LOCALE_COPY, MODEL_COPY, optionsOf, ORDER_F as F, PAGE } from '../admin-ui/copy.ts';
 
 type StaffUser = NonNullable<Parameters<typeof mfaOk>[0]>;
@@ -27,6 +28,7 @@ export const Orders: CollectionConfig = {
     description: PAGE.orders.line,
     defaultColumns: ['code', 'name', 'phone', 'totalEgp', 'status', 'paymentStatus', 'alertStatus', 'createdAt'],
     listSearchableFields: ['code', 'name', 'phone'],
+    components: { beforeListTable: ['/admin-ui/leads/QuickFilters#OrderQuickFilters'] },
   },
   versions: { maxPerDoc: 100 },
   access: {
@@ -122,6 +124,14 @@ export const Orders: CollectionConfig = {
             { name: 'paidAt', label: F.paidAt.label, type: 'date', access: { update: noClientWrite }, admin: { readOnly: true, width: '50%', components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } } },
           ],
         },
+        // R6: when each status was reached (set by the hook below, shown to the customer on «تابع طلبك»)
+        {
+          type: 'row',
+          fields: (['confirmed', 'shipped', 'delivered', 'cancelled'] as const).map((k) => ({
+            name: `${k}At`, label: F[`${k}At`].label, type: 'date' as const, access: { update: noClientWrite }, admin: { readOnly: true, width: '25%', components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } },
+          })),
+        },
+        ...(['confirmed', 'shipped', 'delivered', 'cancelled'] as const).map((k) => ({ name: `${k}By`, type: 'text' as const, access: { update: noClientWrite }, admin: { hidden: true } })),
         {
           name: 'notes',
           label: LEAD_FIELDS.notes.label,
@@ -136,6 +146,7 @@ export const Orders: CollectionConfig = {
         },
       ],
     },
+    { name: 'customer', label: F.account.label, type: 'relationship', relationTo: 'customers', access: { update: noClientWrite }, admin: { readOnly: true, position: 'sidebar' } },
     { name: 'alertStatus', label: F.alert.label, type: 'select', options: opts(ALERT_STATUSES), access: { update: noClientWrite }, admin: { readOnly: true, position: 'sidebar', description: F.alert.help } },
     {
       type: 'collapsible',
@@ -159,6 +170,7 @@ export const Orders: CollectionConfig = {
         const incoming: Note[] = Array.isArray(data?.notes) ? data.notes : before;
         const added = incoming.slice(before.length).filter((n) => String(n?.text ?? '').trim());
         data.notes = [...before, ...added.map((n) => ({ text: String(n.text).slice(0, 1000), by: String(req.user?.id ?? 'system'), at: new Date().toISOString() }))];
+        if (data.status && data.status !== originalDoc?.status) Object.assign(data, stampStatus(originalDoc ?? {}, data.status, String(req.user?.id ?? 'system')));
         if (data.paymentStatus && data.paymentStatus !== originalDoc?.paymentStatus) {
           data.paidBy = data.paymentStatus === 'PAID' ? String(req.user?.id ?? 'system') : null;
           data.paidAt = data.paymentStatus === 'PAID' ? new Date().toISOString() : null;

@@ -128,3 +128,32 @@ export function inviteEmail(link: string) {
   const text = `${subject}\n\nافتح الرابط ده واختار كلمة السر بتاعتك، وبعدها هتفعّل التحقق الإضافي (MFA).\nOpen this link to choose your password; you will then set up MFA.\n\n${link}\n\nالرابط يُستخدم مرة واحدة وينتهي خلال 72 ساعة. / The link works once and expires in 72 hours.`;
   return { subject, text, html: page(subject, `<p>افتح الرابط واختار كلمة السر بتاعتك، وبعدها هتفعّل التحقق الإضافي (MFA).</p><p>Open the link to choose your password; you will then set up MFA.</p><p><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p><p>الرابط يُستخدم مرة واحدة وينتهي خلال 72 ساعة. / The link works once and expires in 72 hours.</p>`) };
 }
+
+const pageIn = (locale: 'ar' | 'en', title: string, body: string) =>
+  `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><body style="font-family:Arial,sans-serif;color:#0b1f35"><main style="max-width:600px;margin:auto;padding:24px"><h1 style="color:#0066cc;font-size:22px">OTONOM</h1><h2 style="font-size:18px">${escapeHtml(title)}</h2>${body}</main></body></html>`;
+
+/**
+ * R6 confirmation to the customer (only when they typed an e-mail): code, items, total, «we will call to confirm» and
+ * the signed track link. No marketing, no address, no mobile.
+ */
+export function customerOrderEmail(o: { code: string; summary: string; totalEgp: number; trackUrl: string }, locale: 'ar' | 'en') {
+  const ar = locale === 'ar';
+  const subject = ar ? `طلبك وصل — ${o.code}` : `We got your order — ${o.code}`;
+  const total = ar ? `${o.totalEgp.toLocaleString('en-US')} ج.م` : `EGP ${o.totalEgp.toLocaleString('en-US')}`;
+  const rows: Array<[string, string]> = ar
+    ? [['رقم الطلب', o.code], ['المنتجات', o.summary], ['الإجمالي', total]]
+    : [['Order code', o.code], ['Items', o.summary], ['Total', total]];
+  const call = ar ? 'هنكلمك على الموبايل نأكد الطلب.' : 'We will call your mobile to confirm the order.';
+  const track = ar ? 'تابع طلبك' : 'Track your order';
+  const text = `${subject}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${call}\n\n${track}: ${o.trackUrl}`;
+  const html = pageIn(locale, subject, `<table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 8px;color:#5a6b7e">${escapeHtml(k)}</td><td style="padding:4px 8px" dir="auto">${escapeHtml(v)}</td></tr>`).join('')}</table><p>${escapeHtml(call)}</p><p><a href="${escapeHtml(o.trackUrl)}">${escapeHtml(track)}</a></p>`);
+  return { subject, text, html };
+}
+
+/** R6 sign-in code for a customer account (6 digits, 10 minutes). */
+export function customerCodeEmail(code: string, locale: 'ar' | 'en') {
+  const ar = locale === 'ar';
+  const subject = ar ? 'كود الدخول لحسابك في OTONOM' : 'Your OTONOM sign-in code';
+  const line = ar ? 'الكود ده صالح 10 دقايق. لو ما طلبتوش، تجاهل الرسالة.' : 'This code works for 10 minutes. If you did not ask for it, ignore this e-mail.';
+  return { subject, text: `${subject}\n\n${code}\n\n${line}`, html: pageIn(locale, subject, `<p style="font-size:28px;letter-spacing:6px" dir="ltr"><strong>${escapeHtml(code)}</strong></p><p>${escapeHtml(line)}</p>`) };
+}

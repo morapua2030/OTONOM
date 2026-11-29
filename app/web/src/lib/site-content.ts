@@ -33,9 +33,9 @@ export type SiteContent = {
   routines: Array<{ id: RoutineId; title: Pair; trigger: Pair; actions: { ar: string[]; en: string[] }; premium: boolean }>;
   faqs: Record<ServiceKey, Array<{ q: Pair; a: Pair }>>;
   simRules: { acChannels: number; channelsPerDevice: number; engineerReviewAbove: number };
-  privacy: { approved: boolean; body: Pair; lastUpdated: string; ordersApproved?: boolean; ordersSection?: Pair | null };
+  privacy: { approved: boolean; body: Pair; lastUpdated: string; ordersApproved?: boolean; ordersSection?: Pair | null; accountsApproved?: boolean; accountsSection?: Pair | null };
   /** R5 store: public parts only (the alert number never leaves the server). Closed unless everything is approved. */
-  store: { visible: boolean; freeDelivery: boolean; fees: Partial<Record<Governorate, number>>; methods: Record<PaymentMethod, boolean>; vodafoneNumber: string | null; instapayHandle: string | null };
+  store: { visible: boolean; /** R6: customer accounts (store visible AND the privacy accounts part approved) */ accounts: boolean; freeDelivery: boolean; fees: Partial<Record<Governorate, number>>; methods: Record<PaymentMethod, boolean>; vodafoneNumber: string | null; instapayHandle: string | null };
   returns: { approved: boolean; body: Pair; lastUpdated: string } | null;
   intakeEnabled: boolean;
   /** Which sections came from the admin (the rest are the built-in values). */
@@ -65,7 +65,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = Object.freeze({
   simRules: { acChannels: AC_CHANNELS, channelsPerDevice: CHANNELS_PER_DEVICE, engineerReviewAbove: ENGINEER_REVIEW_ABOVE },
   privacy: { approved: false, body: { ar: PRIVACY_DRAFT.ar, en: PRIVACY_DRAFT.en }, lastUpdated: '2026-11-04' },
   intakeEnabled: false,
-  store: { visible: false, freeDelivery: true, fees: {}, methods: { cod: false, vodafone_cash: false, instapay: false }, vodafoneNumber: null, instapayHandle: null },
+  store: { visible: false, accounts: false, freeDelivery: true, fees: {}, methods: { cod: false, vodafone_cash: false, instapay: false }, vodafoneNumber: null, instapayHandle: null },
   returns: null,
   fromAdmin: [],
 }) as SiteContent;
@@ -211,7 +211,7 @@ export function privacyFrom(g: any): SiteContent['privacy'] | null {
   const body = pairOf(g, 'body', 12000);
   if (!body) return null;
   const lastUpdated = cairoDate(g?.lastUpdated) ?? DEFAULT_SITE_CONTENT.privacy.lastUpdated;
-  return { approved: g?.approved === true, body, lastUpdated, ordersApproved: g?.ordersApproved === true, ordersSection: pairOf(g, 'ordersSection', 4000) };
+  return { approved: g?.approved === true, body, lastUpdated, ordersApproved: g?.ordersApproved === true, ordersSection: pairOf(g, 'ordersSection', 4000), accountsApproved: g?.accountsApproved === true, accountsSection: pairOf(g, 'accountsSection', 4000) };
 }
 
 export function returnsFrom(g: Record<string, unknown> | null | undefined): SiteContent['returns'] {
@@ -224,8 +224,10 @@ export function returnsFrom(g: Record<string, unknown> | null | undefined): Site
 export function storeFrom(g: (NonNullable<Parameters<typeof storeRulesFrom>[0]> & { vodafoneNumber?: unknown; instapayHandle?: unknown }) | null | undefined, privacy: SiteContent['privacy'], returns: SiteContent['returns']): SiteContent['store'] {
   const r = storeRulesFrom(g);
   const s = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
+  const visible = storeVisible({ open: r.open, privacyApproved: privacy.approved, ordersPrivacyApproved: privacy.ordersApproved === true, returnsApproved: returns?.approved === true });
   return {
-    visible: storeVisible({ open: r.open, privacyApproved: privacy.approved, ordersPrivacyApproved: privacy.ordersApproved === true, returnsApproved: returns?.approved === true }),
+    visible,
+    accounts: visible && privacy.accountsApproved === true,
     freeDelivery: r.freeDelivery, fees: r.fees, methods: r.methods, vodafoneNumber: s(g?.vodafoneNumber, 20), instapayHandle: s(g?.instapayHandle, 80),
   };
 }

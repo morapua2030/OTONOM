@@ -5,6 +5,7 @@ import { ReadOnlyDate as ReadOnlyDate_6ec2c4e26279a67c1ee6ae49672f440c } from '.
 import { StatusCell as StatusCell_54e47d4b0c37d2ab2c895a437dcc4457 } from '../../../admin-ui/leads/cells'
 import { StatusHint as StatusHint_578985c741f220ff2bb08d9d64a24759 } from '../../../admin-ui/leads/StatusHint'
 import { LeadQuickFilters as LeadQuickFilters_63edfb9f5c15c700569ac4c199964ec9 } from '../../../admin-ui/leads/QuickFilters'
+import { OrderQuickFilters as OrderQuickFilters_63edfb9f5c15c700569ac4c199964ec9 } from '../../../admin-ui/leads/QuickFilters'
 import { AdminNav as AdminNav_454fcd92575ff2c16813086614bb2c2c } from '../../../admin-ui/Nav'
 import { AdminIcon as AdminIcon_8a9d259bdffd728358371a4391438b89 } from '../../../admin-ui/brand'
 import { AdminLogo as AdminLogo_8a9d259bdffd728358371a4391438b89 } from '../../../admin-ui/brand'
@@ -33,6 +34,7 @@ export const importMap = {
   "/admin-ui/leads/cells#StatusCell": StatusCell_54e47d4b0c37d2ab2c895a437dcc4457,
   "/admin-ui/leads/StatusHint#StatusHint": StatusHint_578985c741f220ff2bb08d9d64a24759,
   "/admin-ui/leads/QuickFilters#LeadQuickFilters": LeadQuickFilters_63edfb9f5c15c700569ac4c199964ec9,
+  "/admin-ui/leads/QuickFilters#OrderQuickFilters": OrderQuickFilters_63edfb9f5c15c700569ac4c199964ec9,
   "/admin-ui/Nav#AdminNav": AdminNav_454fcd92575ff2c16813086614bb2c2c,
   "/admin-ui/brand#AdminIcon": AdminIcon_8a9d259bdffd728358371a4391438b89,
   "/admin-ui/brand#AdminLogo": AdminLogo_8a9d259bdffd728358371a4391438b89,

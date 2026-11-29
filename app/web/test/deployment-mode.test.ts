@@ -12,7 +12,7 @@ test('public marketing mode is fail-closed outside Vercel Production', () => {
 });
 
 test('public marketing routing blocks all private application surfaces', () => {
-  for (const path of ['/api/ready', '/api/graphql', '/graphql', '/ar/account', '/en/shop', '/ar/support/warranty', '/en/preview/bidi-samples']) {
+  for (const path of ['/api/ready', '/api/graphql', '/graphql', '/ar/shop', '/en/shop', '/ar/support/warranty', '/en/preview/bidi-samples']) {
     assert.equal(isPrivatePublicRoute(path), true, path);
   }
   for (const path of ['/ar', '/en/products/4r', '/ar/solutions', '/en/business/request-a-proposal', '/robots.txt', '/en/cart', '/ar/checkout', '/ar/legal/returns']) {
@@ -67,7 +67,7 @@ test('public host: marketing pages only; /admin and /staff go to the admin host;
   assert.deepEqual(decide('GET', '/admin/collections/leads', PUBLIC_HOST, PROD, '?x=1'), { kind: 'redirect', to: 'https://otonom-admin.vercel.app/admin/collections/leads?x=1', status: 307 });
   assert.deepEqual(decide('GET', '/staff/login', PUBLIC_HOST), { kind: 'redirect', to: 'https://otonom-admin.vercel.app/staff/login', status: 307 });
   assert.deepEqual(decide('GET', '/admin', PUBLIC_HOST, { ...PROD, OTONOM_ADMIN_URL: '' }), { kind: 'not-found' });
-  for (const path of ['/api/ready', '/api/users/me', '/api/leads', '/api/booking', '/api/e', '/graphql', '/ar/account', '/en/shop', '/ar/support/warranty']) {
+  for (const path of ['/api/ready', '/api/users/me', '/api/leads', '/api/booking', '/api/e', '/graphql', '/ar/shop', '/en/shop', '/ar/support/warranty']) {
     assert.notEqual(decide('GET', path, PUBLIC_HOST).kind, 'pass', `GET ${path} must not pass on the public host`);
   }
   assert.deepEqual(decide('POST', '/api/e', PUBLIC_HOST), { kind: 'pass', noindex: true });
@@ -77,7 +77,7 @@ test('public host: marketing pages only; /admin and /staff go to the admin host;
   }
   assert.equal(isPublicHostEndpoint('POST', '/api/e'), true);
   assert.equal(isPublicHostEndpoint('GET', '/api/e'), false);
-  assert.deepEqual(PUBLIC_HOST_ENDPOINTS.map((e) => `${e.method} ${e.path}`), ['POST /api/e', 'POST /api/booking', 'POST /api/order', 'GET /api/cron/daily']);
+  assert.deepEqual(PUBLIC_HOST_ENDPOINTS.map((e) => `${e.method} ${e.path}`), ['POST /api/e', 'POST /api/booking', 'POST /api/order', 'POST /api/track', 'POST /api/customer/code', 'POST /api/customer/verify', 'GET /api/customer/google/start', 'GET /api/customer/google/callback', 'POST /api/customer/claim', 'POST /api/customer/profile', 'POST /api/customer/logout', 'POST /api/customer/delete', 'GET /api/cron/daily']);
   assert.deepEqual(decide('GET', '/api/cron/daily', PUBLIC_HOST), { kind: 'pass', noindex: true });
   assert.deepEqual(decide('POST', '/api/cron/daily', PUBLIC_HOST), { kind: 'not-found' });
 });

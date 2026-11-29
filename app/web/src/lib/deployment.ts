@@ -2,7 +2,7 @@ import { testHarnessBuild } from './test-harness.ts';
 
 const ADMIN_PREFIXES = ['/admin', '/staff'];
 const PRIVATE_PREFIXES = ['/api', '/graphql'];
-const PRIVATE_LOCALIZED_PREFIXES = ['/account', '/shop', '/preview', '/support/warranty'];
+const PRIVATE_LOCALIZED_PREFIXES = ['/shop', '/preview', '/support/warranty'];
 const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/forgot', '/admin/reset', '/admin/logout', '/admin/unauthorized'];
 
 const STATIC_PREFIXES = ['/brand', '/fonts', '/products'];
@@ -76,6 +76,16 @@ export const PUBLIC_HOST_ENDPOINTS: ReadonlyArray<{ method: 'POST' | 'GET'; path
   { method: 'POST', path: '/api/e' },
   { method: 'POST', path: '/api/booking' },
   { method: 'POST', path: '/api/order' },
+  // R6: order tracking and the optional customer account (each answers 404 while its gate is closed)
+  { method: 'POST', path: '/api/track' },
+  { method: 'POST', path: '/api/customer/code' },
+  { method: 'POST', path: '/api/customer/verify' },
+  { method: 'GET', path: '/api/customer/google/start' },
+  { method: 'GET', path: '/api/customer/google/callback' },
+  { method: 'POST', path: '/api/customer/claim' },
+  { method: 'POST', path: '/api/customer/profile' },
+  { method: 'POST', path: '/api/customer/logout' },
+  { method: 'POST', path: '/api/customer/delete' },
   { method: 'GET', path: '/api/cron/daily' },
 ];
 export const isPublicHostEndpoint = (method: string, pathname: string) =>
