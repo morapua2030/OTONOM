@@ -85,6 +85,9 @@ test('layout split: demo and new buttons from 1024 px, the old hero and the stic
   assert.doesNotMatch(block, /\.v2-home\b/);
   assert.match(block, /@media \(max-width: 1023\.98px\) \{\s*\.home-try-bar \{[^}]*position: fixed;[^}]*inset-inline: 12px;[^}]*inset-block-end: calc\(16px \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(block, /body:has\(\.home-try-bar\) \.footer \{ padding-block-end:/, 'the bar never covers the end of the footer');
+  assert.match(block, /html:has\(\.home-try-bar\) \{ scroll-padding-bottom: calc\(120px \+ env\(safe-area-inset-bottom\)\); \}/, 'keyboard focus never lands behind the bar');
+  assert.match(block, /\.home-try \.home-try-room\[data-lit='true'\] :focus-visible \{ outline-color: var\(--v2-navy\); \}/, 'visible focus ring on a lit (sky) room');
+  assert.doesNotMatch(block, /opacity:/, 'no faded text (contrast)');
   assert.doesNotMatch(block, /#(?!fff\b)[0-9a-f]{3,6}\b/i, 'tokens only (plus the site’s plain #fff), no new hex colours');
   const site = read('components/site.tsx');
   assert.doesNotMatch(site, /home-try|header-try/, 'header unchanged (the optional pill did not fit at 360 px)');

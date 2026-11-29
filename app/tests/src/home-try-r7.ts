@@ -65,6 +65,11 @@ async function desktop(browser: Browser, locale: 'ar' | 'en') {
   await p.click(lightSel);
   await sleep(200);
   const l2 = { pressed: await pressed(p, lightSel), status: await status(p) };
+  // keyboard focus on a control in a lit room shows a navy ring (the site's sky ring would vanish on a sky room)
+  await p.eval(`document.querySelector('.home-try-room[data-lit="true"] .home-try-ctl').focus({ focusVisible: true })`);
+  const ring = await p.eval<{ color: string; width: string; visible: boolean }>(`(() => { const e = document.activeElement; const c = getComputedStyle(e); return { color: c.outlineColor, width: c.outlineWidth, visible: e.matches(':focus-visible') }; })()`);
+  rec.add(`R7-D-FOCUS-${locale}`, 'R7-desktop', 'focus ring on a lit room control is navy (visible on sky)', !ring.visible || (ring.color === 'rgb(15, 34, 56)' && ring.width === '3px'), ring);
+  await p.eval(`document.activeElement.blur()`);
   rec.add(`R7-D-LIGHT-${locale}`, 'R7-desktop', 'a room light flips aria-pressed, the room and the status line (and back)',
     l0 === 'false' && l1.pressed === 'true' && l1.status === T.status3 && l1.lit === 'true' && l2.pressed === 'false' && l2.status === T.status2, { l0, l1, l2 });
 
@@ -127,6 +132,8 @@ async function mobile(browser: Browser, locale: 'ar' | 'en') {
   await p.eval(`window.scrollTo(0, document.documentElement.scrollHeight)`);
   await sleep(300);
   const foot = await p.eval<{ footerEnd: number; barTop: number }>(`(() => { const f = document.querySelector('.footer-bottom').getBoundingClientRect(); const b = document.querySelector('.home-try-bar').getBoundingClientRect(); return { footerEnd: Math.round(f.bottom), barTop: Math.round(b.top) }; })()`);
+  const sp = await p.eval<string>(`getComputedStyle(document.documentElement).scrollPaddingBottom`);
+  rec.add(`R7-M-FOCUS-${locale}`, 'R7-mobile', 'keyboard focus never lands behind the bar (scroll-padding-bottom on the home page)', sp === '120px', sp);
   rec.add(`R7-M-FOOTER-${locale}`, 'R7-mobile', 'scrolled to the end, the bar does not cover the end of the footer', foot.footerEnd <= foot.barTop, foot);
   rec.add(`R7-M-ISSUES-${locale}`, 'R7-mobile', 'no console error, exception, failed request or third-party request', p.issues.length === 0, p.issues);
   await p.close();
