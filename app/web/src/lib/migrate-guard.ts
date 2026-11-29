@@ -23,7 +23,6 @@ export type StatusRow = { name: string; ran: boolean };
 export function parseStatus(text: string): StatusRow[] {
   const rows: StatusRow[] = [];
   for (const raw of text.split('\n')) {
-    // eslint-disable-next-line no-control-regex
     const line = raw.replace(/\x1b\[[0-9;]*m/g, '');
     const name = line.match(/\b(\d{8}_\d{6}_[a-z0-9_]+)\b/)?.[1];
     const ran = line.match(/\b(Yes|No)\b/)?.[1];

@@ -26,7 +26,6 @@ if (!ok.ok) { say(`FAIL: ${ok.why}`); process.exit(1); }
 
 const run = payload('migrate');
 for (const line of run.text.split('\n')) {
-  // eslint-disable-next-line no-control-regex
   const clean = line.replace(/\x1b\[[0-9;]*m/g, '');
   const m = clean.match(/(Migrating|Migrated):\s+(\d{8}_\d{6}_[a-z0-9_]+)/);
   if (m) say(`${m[1]} ${m[2]}`);
