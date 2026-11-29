@@ -837,7 +837,7 @@ html[lang='en'] .v3-selector .selector-room-name { font-family: var(--font-engli
    at 360 px.) */
 .home-try, .home-try-actions, .home-try-hint, .home-try-bar { display: none; }
 @media (min-width: 1024px) {
-  .v2-home > .v2-hero > .v2-hero-card, .v2-home .home-hero-actions { display: none; }
+  .home-hero > .v2-hero-card, .home-hero-actions { display: none; }
   .home-try-actions { display: flex; align-items: center; gap: 12px 20px; }
   .home-try-hint { display: block; margin: -8px 0 0; color: var(--v2-body); font-size: 15px; }
   /* top-aligned: when the copy column is taller (English), a font swap there must not move the demo (CLS) */

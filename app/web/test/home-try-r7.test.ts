@@ -78,7 +78,11 @@ test('layout split: demo and new buttons from 1024 px, the old hero and the stic
   const css = read('app/(site)/v2.css');
   const block = css.slice(css.indexOf('/* ===== R7'));
   assert.match(block, /^\.home-try, \.home-try-actions, \.home-try-hint, \.home-try-bar \{ display: none; \}/m);
-  assert.match(block, /@media \(min-width: 1024px\) \{\s*\.v2-home > \.v2-hero > \.v2-hero-card, \.v2-home \.home-hero-actions \{ display: none; \}/);
+  assert.match(block, /@media \(min-width: 1024px\) \{\s*\.home-hero > \.v2-hero-card, \.home-hero-actions \{ display: none; \}/);
+  // scoped to the home hero: the smart-home page shares .v2-home and .v2-hero-card and must not change
+  assert.match(read('components/home-mix.tsx'), /<section className="v2-hero home-hero" aria-labelledby="home-title">/);
+  assert.doesNotMatch(read('components/v3-pages.tsx'), /home-hero/);
+  assert.doesNotMatch(block, /\.v2-home\b/);
   assert.match(block, /@media \(max-width: 1023\.98px\) \{\s*\.home-try-bar \{[^}]*position: fixed;[^}]*inset-inline: 12px;[^}]*inset-block-end: calc\(16px \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(block, /body:has\(\.home-try-bar\) \.footer \{ padding-block-end:/, 'the bar never covers the end of the footer');
   assert.doesNotMatch(block, /#(?!fff\b)[0-9a-f]{3,6}\b/i, 'tokens only (plus the site’s plain #fff), no new hex colours');

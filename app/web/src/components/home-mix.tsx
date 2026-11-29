@@ -114,7 +114,7 @@ export function HomeMix({ locale, packages = SMART_HOME_PACKAGES, routines }: { 
   const minis = (['4r', '6r'] as const).map((model) => requireProductByModel(model));
   return (
     <div className="v2-home">
-      <section className="v2-hero" aria-labelledby="home-title">
+      <section className="v2-hero home-hero" aria-labelledby="home-title">
         <div className="v2-hero-copy">
           <span className="v2-eyebrow" dir="ltr">{HOME_MIX.eyebrow}</span>
           <h1 id="home-title"><SwashText text={HOME_MIX.title[locale]} word={HOME_MIX.swash[locale]} locale={locale} /></h1>

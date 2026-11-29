@@ -32,7 +32,7 @@ async function desktop(browser: Browser, locale: 'ar' | 'en') {
   await p.goto(`/${locale}`);
   await p.eval(settle);
   const cls = await p.eval<{ all: number; demo: number; nodes: string[] }>(CLS_PROBE);
-  const layout = await p.eval<{ demo: boolean; photo: boolean; oldActions: boolean; newActions: boolean; hint: boolean; bar: boolean; kicker?: string }>(`({ demo: ${shown('.home-try')}, photo: ${shown('.v2-home > .v2-hero > .v2-hero-card')}, oldActions: ${shown('.home-hero-actions')}, newActions: ${shown('.home-try-actions')}, hint: ${shown('.home-try-hint')}, bar: ${shown('.home-try-bar')}, kicker: document.querySelector('.home-try-kicker')?.textContent })`);
+  const layout = await p.eval<{ demo: boolean; photo: boolean; oldActions: boolean; newActions: boolean; hint: boolean; bar: boolean; kicker?: string }>(`({ demo: ${shown('.home-try')}, photo: ${shown('.home-hero > .v2-hero-card')}, oldActions: ${shown('.home-hero-actions')}, newActions: ${shown('.home-try-actions')}, hint: ${shown('.home-try-hint')}, bar: ${shown('.home-try-bar')}, kicker: document.querySelector('.home-try-kicker')?.textContent })`);
   rec.add(`R7-D-LAYOUT-${locale}`, 'R7-desktop', '1440: the demo replaces the photo card, the new buttons and hint show, the mobile bar is hidden',
     layout.demo && !layout.photo && !layout.oldActions && layout.newActions && layout.hint && !layout.bar && layout.kicker === T.kicker, layout);
   const hero = await p.eval<{ h1?: string; swash?: string; eyebrow?: string; lead: boolean; logo?: string }>(`({ h1: document.querySelector('#home-title')?.textContent, swash: document.querySelector('#home-title .v2-swash')?.textContent, eyebrow: document.querySelector('.v2-hero .v2-eyebrow')?.textContent, lead: !!document.querySelector('.v2-hero .v2-lead')?.textContent, logo: document.querySelector('.brand-logo-header')?.getAttribute('src') })`);
@@ -95,6 +95,13 @@ async function desktop(browser: Browser, locale: 'ar' | 'en') {
   rec.add(`R7-D-CTA-${locale}`, 'R7-desktop', 'the primary button opens /try', opened, await p.eval('location.pathname'));
   await p.close();
 
+  // the smart-home page shares the hero classes: its photo card must stay (desktop)
+  const other = await browser.newPage(1440, 1000, { adminLang: null });
+  await other.goto(`/${locale}/services/smart-home-automation`);
+  const o = await other.eval<{ card: boolean; demo: boolean }>(`({ card: ${shown('.v2-hero > .v2-hero-card')}, demo: !!document.querySelector('.home-try') })`);
+  rec.add(`R7-D-OTHER-${locale}`, 'R7-desktop', 'the smart-home page hero keeps its photo card (no demo there)', o.card && !o.demo, o);
+  await other.close();
+
   // reduced motion: no transitions in the demo
   const rm = await browser.newPage(1440, 1000, { adminLang: null });
   await rm.reducedMotion();
@@ -111,7 +118,7 @@ async function mobile(browser: Browser, locale: 'ar' | 'en') {
   await p.goto(`/${locale}`);
   await p.eval(settle);
   const cls = await p.eval<{ all: number; demo: number; nodes: string[] }>(CLS_PROBE);
-  const m = await p.eval<{ bar: boolean; pos: number[] | null; fixed: string | null; href?: string | null; title?: string; line?: string; demo: boolean; photo: boolean; img: boolean; oldActions: Array<string | null>; newActions: boolean; overflow: boolean }>(`(() => { const b = document.querySelector('.home-try-bar'); const r = b?.getBoundingClientRect(); const img = document.querySelector('.v2-home > .v2-hero > .v2-hero-card img'); return { bar: ${shown('.home-try-bar')}, pos: r ? [Math.round(r.left), Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)] : null, fixed: b && getComputedStyle(b).position, href: b?.getAttribute('href'), title: b?.querySelector('.home-try-bar-title')?.textContent, line: b?.querySelector('.home-try-bar-line')?.textContent, demo: ${shown('.home-try')}, photo: ${shown('.v2-home > .v2-hero > .v2-hero-card')}, img: !!img && img.complete && img.naturalWidth > 0, oldActions: [...document.querySelectorAll('.home-hero-actions > a')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('href')), newActions: ${shown('.home-try-actions')}, overflow: document.documentElement.scrollWidth > innerWidth }; })()`);
+  const m = await p.eval<{ bar: boolean; pos: number[] | null; fixed: string | null; href?: string | null; title?: string; line?: string; demo: boolean; photo: boolean; img: boolean; oldActions: Array<string | null>; newActions: boolean; overflow: boolean }>(`(() => { const b = document.querySelector('.home-try-bar'); const r = b?.getBoundingClientRect(); const img = document.querySelector('.home-hero > .v2-hero-card img'); return { bar: ${shown('.home-try-bar')}, pos: r ? [Math.round(r.left), Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)] : null, fixed: b && getComputedStyle(b).position, href: b?.getAttribute('href'), title: b?.querySelector('.home-try-bar-title')?.textContent, line: b?.querySelector('.home-try-bar-line')?.textContent, demo: ${shown('.home-try')}, photo: ${shown('.home-hero > .v2-hero-card')}, img: !!img && img.complete && img.naturalWidth > 0, oldActions: [...document.querySelectorAll('.home-hero-actions > a')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('href')), newActions: ${shown('.home-try-actions')}, overflow: document.documentElement.scrollWidth > innerWidth }; })()`);
   rec.add(`R7-M-BAR-${locale}`, 'R7-mobile', '390: the navy bar shows on the home page (12 px sides, 16 px bottom), links to /try, with the owner’s text',
     m.bar && m.fixed === 'fixed' && JSON.stringify(m.pos) === '[12,12,16]' && m.href === `/${locale}/try` && m.title === T.cta && m.line === T.line, m);
   rec.add(`R7-M-HERO-${locale}`, 'R7-mobile', '390: today’s hero stays (photo and the three buttons); no demo; no horizontal overflow',
