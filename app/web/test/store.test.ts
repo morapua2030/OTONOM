@@ -6,7 +6,7 @@ import { orderAlertPayload, sendOrderAlert, waRecipient, whatsappConfig } from '
 const ON = { methods: { cod: true, vodafone_cash: true, instapay: false } };
 const good = {
   name: 'TEST order', phone: '010 1234 5678', email: '', governorate: 'giza', area: 'Dokki', address: '1 Test St', note: '',
-  payment: 'cod', locale: 'ar', consent: true, idempotencyKey: 'abcdefghijklmnop1234', lines: [{ model: '16r', qty: 2 }, { model: '4r', qty: 1 }],
+  payment: 'cod', locale: 'ar', consent: true, idempotencyKey: 'test-order-key-0000000', lines: [{ model: '16r', qty: 2 }, { model: '4r', qty: 1 }],
 };
 const CATALOG: StoreCatalog = { '4r': { priceEgp: 4000, available: true }, '6r': { priceEgp: 5000, available: false }, '16r': { priceEgp: 8000, available: true } };
 
@@ -122,7 +122,7 @@ test('WhatsApp: success, HTTP failure, bad answer and network error never throw'
   assert.equal(await sendOrderAlert('+201000000000', ALERT, ENV, ok), 'SENT');
   assert.match(seen.url!, /^https:\/\/graph\.facebook\.com\/v\d+\.\d+\/123456789012345\/messages$/);
   assert.equal(seen.auth, `Bearer ${'x'.repeat(40)}`);
-  assert.equal(seen.body.to, '201000000000');
+  assert.equal(seen.body?.to, '201000000000');
   assert.equal(await sendOrderAlert('+201000000000', ALERT, ENV, (async () => new Response('{"error":{}}', { status: 401 })) as unknown as typeof fetch), 'FAILED');
   assert.equal(await sendOrderAlert('+201000000000', ALERT, ENV, (async () => new Response('{}', { status: 200 })) as unknown as typeof fetch), 'FAILED');
   assert.equal(await sendOrderAlert('+201000000000', ALERT, ENV, (async () => { throw new Error('offline'); }) as unknown as typeof fetch), 'FAILED');
