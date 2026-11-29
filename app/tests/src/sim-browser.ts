@@ -259,12 +259,13 @@ async function main() {
       await p.close();
     }
 
-    // ---- 7. Entry points: 5 pages + drawer + footer (AR and EN) ----
+    // ---- 7. Entry points: 5 pages + drawer + footer (AR and EN); visible ones only (R7: the home hero has a desktop
+    //      and a mobile set of buttons, one of them hidden by CSS) ----
     for (const locale of ['ar', 'en']) {
       for (const route of ['', '/services/smart-home-automation', '/smart-home/packages', '/products', '/products/16r']) {
         const p = await browser.newPage(1440, 1000);
         await p.goto(`/${locale}${route}`);
-        const e = await p.eval<any>(`({ entry: [...document.querySelectorAll('main [data-testid="sim-entry"]')].map((n) => n.matches('a') ? n.getAttribute('href') : n.querySelector('a')?.getAttribute('href')), footer: !!document.querySelector('footer a[href="/${locale}/try"]'), drawer: !!document.querySelector('.nav-mobile a[href="/${locale}/try"]') })`);
+        const e = await p.eval<any>(`({ entry: [...document.querySelectorAll('main [data-testid="sim-entry"]')].filter((n) => n.getClientRects().length > 0).map((n) => n.matches('a') ? n.getAttribute('href') : n.querySelector('a')?.getAttribute('href')), footer: !!document.querySelector('footer a[href="/${locale}/try"]'), drawer: !!document.querySelector('.nav-mobile a[href="/${locale}/try"]') })`);
         add(`entry:${locale}${route || '/'}`, e.entry.length === 1 && e.entry[0] === `/${locale}/try` && e.footer && e.drawer, e);
         await p.close();
       }

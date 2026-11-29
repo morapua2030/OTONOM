@@ -23,6 +23,7 @@
     "admin-r3": "tsx src/admin-r3.ts",
     "store-r5": "tsx src/store-r5.ts",
     "customer-r6": "tsx src/customer-r6.ts",
+    "home-try-r7": "tsx src/home-try-r7.ts",
     "fixes-20261115": "tsx src/fixes-20261115.ts",
     "hosts": "tsx src/hosts.ts",
     "release:verify": "tsx src/release-gate.ts",
