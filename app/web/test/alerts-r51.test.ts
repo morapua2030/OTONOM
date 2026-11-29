@@ -53,10 +53,10 @@ test('Telegram: one call per chat; SENT if one chat got it, FAILED if all failed
 const MAIL = { OTONOM_EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 'k'.repeat(30), OTONOM_EMAIL_FROM: 'OTONOM <orders@otonomiot.com>', OTONOM_LEADS_NOTIFY_TO: ' A@Example.com, bad, b@example.com ,a@example.com' } as unknown as NodeJS.ProcessEnv;
 const BODY = { subject: 'طلب جديد ORD-2026-ABCDEF — New order', text: 't', html: '<p>t</p>' };
 const mailRecorder = (ok: (to: string) => boolean) => {
-  const seen: Array<{ to: string; key: string }> = [];
+  const seen: Array<{ to: string; idem: string }> = [];
   const f = (async (_url: string, init: RequestInit) => {
     const to = (JSON.parse(String(init.body)) as { to: string[] }).to[0]!;
-    seen.push({ to, key: (init.headers as Record<string, string>)['idempotency-key']! });
+    seen.push({ to, idem: (init.headers as Record<string, string>)['idempotency-key']! });
     return ok(to) ? new Response('{"id":"m1"}', { status: 200 }) : new Response('{}', { status: 500 });
   }) as unknown as typeof fetch;
   return { seen, f };
@@ -71,7 +71,7 @@ test('E-mail: OTONOM_LEADS_NOTIFY_TO is a comma list, each address validated', (
 test('E-mail: one call and one idempotency key per recipient; one-ok SENT, all-fail FAILED, none NOT_CONFIGURED', async () => {
   const all = mailRecorder(() => true);
   assert.equal(await sendTeamMail(BODY, 'otonom-order-ORD-2026-ABCDEF', MAIL, all.f), 'SENT');
-  assert.deepEqual(all.seen, [{ to: 'a@example.com', key: 'otonom-order-ORD-2026-ABCDEF' }, { to: 'b@example.com', key: 'otonom-order-ORD-2026-ABCDEF-1' }]);
+  assert.deepEqual(all.seen, [{ to: 'a@example.com', idem: 'otonom-order-ORD-2026-ABCDEF' }, { to: 'b@example.com', idem: 'otonom-order-ORD-2026-ABCDEF-1' }]);
   assert.equal(await sendTeamMail(BODY, 'k', MAIL, mailRecorder((to) => to === 'b@example.com').f), 'SENT');
   assert.equal(await sendTeamMail(BODY, 'k', MAIL, mailRecorder(() => false).f), 'FAILED');
   const none = mailRecorder(() => true);
