@@ -25,7 +25,7 @@ export const Orders: CollectionConfig = {
     group: false,
     useAsTitle: 'code',
     description: PAGE.orders.line,
-    defaultColumns: ['code', 'name', 'phone', 'totalEgp', 'status', 'paymentStatus', 'createdAt'],
+    defaultColumns: ['code', 'name', 'phone', 'totalEgp', 'status', 'paymentStatus', 'alertStatus', 'createdAt'],
     listSearchableFields: ['code', 'name', 'phone'],
   },
   versions: { maxPerDoc: 100 },
@@ -136,12 +136,12 @@ export const Orders: CollectionConfig = {
         },
       ],
     },
+    { name: 'alertStatus', label: F.alert.label, type: 'select', options: opts(ALERT_STATUSES), access: { update: noClientWrite }, admin: { readOnly: true, position: 'sidebar', description: F.alert.help } },
     {
       type: 'collapsible',
       label: F.technical,
       admin: { initCollapsed: true, position: 'sidebar' },
       fields: [
-        { name: 'alertStatus', label: F.alert.label, type: 'select', options: opts(ALERT_STATUSES), access: { update: noClientWrite }, admin: { readOnly: true } },
         { name: 'locale', label: F.locale.label, type: 'select', required: true, options: (['ar', 'en'] as const).map((v) => ({ value: v, label: LOCALE_COPY[v] })), access: { update: noClientWrite } },
         { name: 'consentAt', label: F.consentAt.label, type: 'date', required: true, access: { update: noClientWrite }, admin: { readOnly: true, components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } } },
         { name: 'idempotencyKey', type: 'text', unique: true, index: true, admin: { hidden: true }, access: { read: noClientWrite, update: noClientWrite } },

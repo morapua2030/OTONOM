@@ -6,7 +6,8 @@ import { auditRow } from '../lib/audit.ts';
 import { checkBookingToken } from '../lib/booking-token.ts';
 import { bookingVisible, LEAD_STATUSES, retentionCutoff, validateLead } from '../lib/leads.ts';
 import { cairoDay, countMetric, isBotAgent, isMetricEvent, METRIC_IP_LIMIT, metricRoute, metricsSummary, PACKAGE_INTEREST_EVENTS } from '../lib/metrics.ts';
-import { digestEmail, inviteEmail, leadAlertEmail, leadsNotifyTo, notificationsConfigured, sendMail, weeklyEmail } from '../lib/notify-email.ts';
+import { digestEmail, inviteEmail, leadAlertEmail, leadsNotifyTo, notificationsConfigured, sendMail, sendTeamMail, weeklyEmail } from '../lib/notify-email.ts';
+import { bookingTelegramText, sendTelegram } from '../lib/telegram.ts';
 import { clientIp, rateLimit } from '../lib/ratelimit.ts';
 import { domainDb, previewLocked, SITE_URL } from '../lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from '../lib/deployment.ts';
@@ -107,9 +108,12 @@ export const finalReleaseEndpoints: Endpoint[] = [
         throw e;
       }
       await auditRow(req, 'lead.created', 'lead', created.id, undefined, { ref, source: i.source, package: i.package });
-      const to = leadsNotifyTo();
-      if (to) await sendMail({ to, idempotencyKey: `otonom-lead-${ref}`, ...leadAlertEmail({ ref, id: created.id, name: i.name, phone: i.phone, package: i.package, source: i.source, hasNote: !!i.message, hasPlan: !!i.plan }, adminOrigin()) }, to).catch(() => undefined);
-      else console.warn('[notify] lead alert skipped: OTONOM_LEADS_NOTIFY_TO not set');
+      // R5.1: Telegram + team e-mail in parallel; a missing or failed alert never fails the booking.
+      const leadLink = `${adminOrigin()}/admin/collections/leads/${encodeURIComponent(String(created.id))}`;
+      await Promise.all([
+        sendTelegram(bookingTelegramText({ ref, package: i.package, phone: i.phone }), leadLink).catch(() => undefined),
+        sendTeamMail(leadAlertEmail({ ref, id: created.id, name: i.name, phone: i.phone, package: i.package, source: i.source, hasNote: !!i.message, hasPlan: !!i.plan }, adminOrigin()), `otonom-lead-${ref}`).catch(() => undefined),
+      ]);
       return jsonRes(201, { ref });
     },
   },
