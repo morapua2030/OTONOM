@@ -52,3 +52,21 @@ When you order a controller we need your name, mobile and delivery address (gove
 We use these only to confirm, deliver and follow up the order, its payment, warranty and returns. We do not sell them or share them, except with the courier as far as delivery needs.
 We keep order data while the order is open, then for as long as the law, invoices and the warranty require.`,
 } as const;
+
+/** R6 privacy «الحسابات» part: a draft for the OWNER to approve (accounts stay hidden until then). */
+export const PRIVACY_ACCOUNTS_DRAFT = {
+  ar: `مسودة — محتاجة موافقة المالك قبل النشر.
+
+## الحسابات (اختياري)
+الحساب اختياري، وتقدر تطلب من غير حساب.
+لو عملت حساب، بنحفظ: الإيميل، والاسم، وبيانات التوصيل اللي تختار تحفظها (الموبايل، المحافظة، المنطقة، العنوان)، والطلبات اللي عملتها وانت داخل أو اللي ربطتها بحسابك.
+الدخول بكود بيوصلك على الإيميل أو بحساب جوجل. من جوجل بناخد الإيميل والاسم بس، ومش بنحفظ أي كلمة سر.
+تقدر تمسح حسابك في أي وقت من صفحة «حسابي». الطلبات نفسها بتفضل عندنا لأنها جزء من سجلات البيع.`,
+  en: `DRAFT — needs the owner's approval before publishing.
+
+## Accounts (optional)
+An account is optional; you can always order without one.
+If you make an account we keep: your e-mail, your name, the delivery details you choose to save (mobile, governorate, area, address), and the orders you placed while signed in or linked to your account.
+You sign in with a code sent to your e-mail or with your Google account. From Google we receive only your e-mail and name; we never store a password.
+You can delete your account at any time from «My account». The orders themselves stay with us as part of the sales records.`,
+} as const;

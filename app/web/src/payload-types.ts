@@ -80,6 +80,7 @@ export interface Config {
     media: Media;
     leads: Lead;
     orders: Order;
+    customers: Customer;
     'catalog-packages': CatalogPackage;
     'catalog-controllers': CatalogController;
     'sim-routines': SimRoutine;
@@ -103,6 +104,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    customers: CustomersSelect<false> | CustomersSelect<true>;
     'catalog-packages': CatalogPackagesSelect<false> | CatalogPackagesSelect<true>;
     'catalog-controllers': CatalogControllersSelect<false> | CatalogControllersSelect<true>;
     'sim-routines': SimRoutinesSelect<false> | SimRoutinesSelect<true>;
@@ -722,6 +724,14 @@ export interface Order {
   paymentStatus: 'PENDING' | 'PAID';
   paidBy?: string | null;
   paidAt?: string | null;
+  confirmedAt?: string | null;
+  shippedAt?: string | null;
+  deliveredAt?: string | null;
+  cancelledAt?: string | null;
+  confirmedBy?: string | null;
+  shippedBy?: string | null;
+  deliveredBy?: string | null;
+  cancelledBy?: string | null;
   /**
    * Notes are added only, never edited or removed.
    */
@@ -733,10 +743,36 @@ export interface Order {
         id?: string | null;
       }[]
     | null;
+  customer?: (number | null) | Customer;
+  /**
+   * Telegram and team e-mail.
+   */
   alertStatus?: ('SENT' | 'FAILED' | 'NOT_CONFIGURED') | null;
   locale: 'ar' | 'en';
   consentAt: string;
   idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Customers with an optional account; read-only, the owner can delete.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: number;
+  email: string;
+  name?: string | null;
+  loginMethod: 'email' | 'google';
+  ordersCount?: number | null;
+  phone?: string | null;
+  governorate?: string | null;
+  area?: string | null;
+  address?: string | null;
+  lastLoginAt?: string | null;
+  googleSub?: string | null;
+  sessionVersion?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1321,6 +1357,14 @@ export interface OrdersSelect<T extends boolean = true> {
   paymentStatus?: T;
   paidBy?: T;
   paidAt?: T;
+  confirmedAt?: T;
+  shippedAt?: T;
+  deliveredAt?: T;
+  cancelledAt?: T;
+  confirmedBy?: T;
+  shippedBy?: T;
+  deliveredBy?: T;
+  cancelledBy?: T;
   notes?:
     | T
     | {
@@ -1329,10 +1373,30 @@ export interface OrdersSelect<T extends boolean = true> {
         at?: T;
         id?: T;
       };
+  customer?: T;
   alertStatus?: T;
   locale?: T;
   consentAt?: T;
   idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers_select".
+ */
+export interface CustomersSelect<T extends boolean = true> {
+  email?: T;
+  name?: T;
+  loginMethod?: T;
+  ordersCount?: T;
+  phone?: T;
+  governorate?: T;
+  area?: T;
+  address?: T;
+  lastLoginAt?: T;
+  googleSub?: T;
+  sessionVersion?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1632,6 +1696,18 @@ export interface PrivacyPolicy {
    * Owner only; without it the store stays closed.
    */
   ordersApproved?: boolean | null;
+  /**
+   * Shown on the privacy page after the owner approves.
+   */
+  accountsSectionAr?: string | null;
+  /**
+   * Shown on the privacy page after the owner approves.
+   */
+  accountsSectionEn?: string | null;
+  /**
+   * Without it accounts stay hidden; any edit withdraws it.
+   */
+  accountsApproved?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1829,6 +1905,9 @@ export interface PrivacyPolicySelect<T extends boolean = true> {
   ordersSectionAr?: T;
   ordersSectionEn?: T;
   ordersApproved?: T;
+  accountsSectionAr?: T;
+  accountsSectionEn?: T;
+  accountsApproved?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

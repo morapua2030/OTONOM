@@ -7,6 +7,8 @@ import type { StorePrices } from '@/components/store.tsx';
 import { issueBookingToken } from '@/lib/booking-token.ts';
 import { GOVERNORATES } from '@/lib/store.ts';
 import { CheckoutForm } from '@/components/store.tsx';
+import { googleConfig } from '@/lib/customer.ts';
+import { pageCustomer } from '@/lib/customer-server.ts';
 
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ locale: string }> };
@@ -25,6 +27,8 @@ export default async function CheckoutPage({ params }: P) {
   const locale = value as Locale;
   const content = await loadSiteContent();
   if (!content.store.visible) notFound();
+  const customer = content.store.accounts ? await pageCustomer() : null;
+  const profile = customer ? Object.fromEntries(Object.entries({ name: customer.name, phone: customer.phone, email: customer.email, governorate: customer.governorate, area: customer.area, address: customer.address }).filter(([, v]) => typeof v === 'string' && v)) : null;
   const prices = Object.fromEntries(Object.entries(content.controllers).map(([m, c]) => [m, { priceEgp: c.priceEgp, available: c.available }])) as StorePrices;
   return (
     <section className="v2-section store-page" data-testid="checkout-page">
@@ -32,6 +36,7 @@ export default async function CheckoutPage({ params }: P) {
       <CheckoutForm
         locale={locale} prices={prices} governorates={GOVERNORATES} fees={content.store.fees as Record<string, number>} freeDelivery={content.store.freeDelivery}
         methods={content.store.methods} token={issueBookingToken()} privacyHref={`/${locale}/legal/privacy`} returnsHref={`/${locale}/legal/returns`}
+        accounts={content.store.accounts} google={!!googleConfig()} signedIn={customer ? { email: customer.email } : null} profile={profile as Record<string, string> | null}
       />
     </section>
   );

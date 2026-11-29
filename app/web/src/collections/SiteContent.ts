@@ -18,7 +18,7 @@ import { GOVERNORATES } from '../lib/store.ts';
 import { can } from '@otonom/domain';
 import { failAfterChangeForTests } from '../lib/test-failures.ts';
 import {
-  ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, CONTROLLER_STORE_F, ORDER_F, PRIVACY_ORDERS_F, STORE_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
+  ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, CONTROLLER_STORE_F, ORDER_F, PRIVACY_ACCOUNTS_F, PRIVACY_ORDERS_F, STORE_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
   MODEL_COPY, NETWORK_COPY, NOT_ON_SITE, optionsOf, ORDER_COPY, PACKAGE_F, PAGE, pairLabels, PRIVACY_F, REVIEW_COPY, ROUTINE_COPY,
   ROUTINE_F, SERVICE_COPY, SIM_RULES_F, type Pair,
 } from '../admin-ui/copy.ts';
@@ -327,12 +327,24 @@ export const PrivacyPolicy: GlobalConfig = {
       access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
       admin: { description: PRIVACY_ORDERS_F.approved.help },
     },
+    // R6: the accounts part, approved separately; accounts stay hidden until the OWNER approves it
+    ...pair('accountsSection', { max: 4000, textarea: true, required: false, label: PRIVACY_ACCOUNTS_F.body.label, help: PRIVACY_ACCOUNTS_F.body.help }),
+    {
+      name: 'accountsApproved',
+      type: 'checkbox',
+      defaultValue: false,
+      label: PRIVACY_ACCOUNTS_F.approved.label,
+      access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
+      admin: { description: PRIVACY_ACCOUNTS_F.approved.help },
+    },
   ],
   hooks: {
     beforeChange: [
       ({ data, originalDoc, req }: BeforeArgs) => {
         const changedOrders = ['ordersSectionAr', 'ordersSectionEn'].some((f) => f in (data ?? {}) && data[f] !== originalDoc?.[f]);
         if (changedOrders && originalDoc?.ordersApproved && !(data?.ordersApproved && can((req.user as StaffUser | null)?.role, 'privacy.approve'))) data.ordersApproved = false;
+        const changedAccounts = ['accountsSectionAr', 'accountsSectionEn'].some((f) => f in (data ?? {}) && data[f] !== originalDoc?.[f]);
+        if (changedAccounts && originalDoc?.accountsApproved && !(data?.accountsApproved && can((req.user as StaffUser | null)?.role, 'privacy.approve'))) data.accountsApproved = false;
         return data;
       },
       ({ data, originalDoc, req }: BeforeArgs) => {

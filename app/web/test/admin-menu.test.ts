@@ -10,7 +10,7 @@ import { ACCOUNT_PAGE, HIDDEN_PAGES, isCurrent, menuFor, NAV } from '../src/admi
 const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> = {
   OWNER: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
     ['catalog', ['packages', 'controllers']],
     ['photos', ['media']],
     ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'simRules', 'privacy', 'returns']],
@@ -18,7 +18,7 @@ const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> 
   ],
   ADMIN: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
     ['catalog', ['packages', 'controllers']],
     ['photos', ['media']],
     ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy', 'returns']],
@@ -34,7 +34,7 @@ const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> 
   ],
   SALES: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
   ],
 };
 

@@ -21,6 +21,7 @@ export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }>
     pages: [
       { key: 'leads', href: '/admin/collections/leads', icon: 'inbox', perms: ['leads.write'] },
       { key: 'orders', href: '/admin/collections/orders', icon: 'cart', perms: ['leads.write'] },
+      { key: 'customers', href: '/admin/collections/customers', icon: 'users', perms: ['leads.write'] },
       { key: 'siteNumbers', href: '/admin/sales', icon: 'chart', perms: ['metrics.read'] },
     ],
   },

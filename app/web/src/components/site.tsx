@@ -68,7 +68,7 @@ function LanguageLink({ locale, place = 'header' }: { locale: Locale; place?: 'h
   return <LangSwitch locale={locale} label={text} name={label(locale, 'English', 'العربية')} className="lang-link" />;
 }
 
-export function SiteHeader({ locale, cart = false }: { locale: Locale; cart?: boolean }) {
+export function SiteHeader({ locale, cart = false, account = false }: { locale: Locale; cart?: boolean; account?: boolean }) {
   const navLabel = label(locale, 'القائمة الرئيسية', 'Main navigation');
   return (
     <header className="header">
@@ -79,6 +79,7 @@ export function SiteHeader({ locale, cart = false }: { locale: Locale; cart?: bo
         <nav className="nav nav-desktop" aria-label={navLabel}><NavLinks locale={locale} /></nav>
         <div className="header-actions">
           <LanguageLink locale={locale} />
+          {account ? <Link className="header-account" href={`/${locale}/account`} data-testid="header-account">{label(locale, 'حسابي', 'My account')}</Link> : null}
           {cart ? <CartLink locale={locale} /> : null}
           <BookVisitLink locale={locale} className="btn btn-sm header-book" />
         </div>
@@ -128,6 +129,9 @@ export function SiteFooter({ locale, content = DEFAULT_SITE_CONTENT }: { locale:
             <a href={social.url} {...EXTERNAL_LINK} key={social.network} data-testid={`footer-social-${social.network}`}>{SOCIAL_LABELS[social.network] ?? social.network}</a>
           ))}
           {content.privacy.approved ? <Link href={L('/legal/privacy')} data-testid="footer-privacy">{label(locale, 'الخصوصية', 'Privacy')}</Link> : null}
+          {/* R6: shown only while the store is open */}
+          {content.store.visible ? <Link href={L('/track')} data-testid="footer-track">{label(locale, 'تابع طلبك', 'Track your order')}</Link> : null}
+          {content.store.visible ? <Link href={L('/legal/returns')} data-testid="footer-returns">{label(locale, 'الاسترجاع والضمان', 'Returns & warranty')}</Link> : null}
         </nav>
       </div>
       <div className="wrap footer-bottom">

@@ -51,6 +51,14 @@ export const PAGE = {
     one: { ar: 'طلب', en: 'Order' },
     line: { ar: 'طلبات الكنترولرز من المتجر؛ كلّم العميل وأكّد الطلب.', en: 'Controller orders from the store; call the customer and confirm.' },
   },
+  customers: {
+    name: { ar: 'الزباين', en: 'Customers' },
+    line: { ar: 'الزباين اللي عملوا حساب اختياري؛ للقراءة بس، والمالك يقدر يمسح.', en: 'Customers with an optional account; read-only, the owner can delete.' },
+  },
+  customer: {
+    name: { ar: 'زبون', en: 'Customer' },
+    line: { ar: 'بيانات حساب الزبون؛ طلباته بتفضل حتى لو الحساب اتمسح.', en: 'Customer account details; orders stay if the account is deleted.' },
+  },
   order: {
     name: { ar: 'طلب', en: 'Order' },
     line: { ar: 'تفاصيل الطلب: أكّد مع العميل، وحدّث الحالة والدفع.', en: 'Order details: confirm with the customer, update status and payment.' },
@@ -497,6 +505,11 @@ export const PRIVACY_ORDERS_F = {
 /** R5 orders (admin words). */
 export const ORDER_F = {
   code: { label: { ar: 'رقم الطلب', en: 'Order code' } },
+  account: { label: { ar: 'حساب الزبون', en: 'Customer account' } },
+  confirmedAt: { label: { ar: 'اتأكد', en: 'Confirmed' } },
+  shippedAt: { label: { ar: 'اتشحن', en: 'Shipped' } },
+  deliveredAt: { label: { ar: 'اتسلّم', en: 'Delivered' } },
+  cancelledAt: { label: { ar: 'اتلغى', en: 'Cancelled' } },
   customer: { ar: 'العميل', en: 'Customer' },
   delivery: { ar: 'التوصيل', en: 'Delivery' },
   items: { ar: 'المنتجات والحساب', en: 'Items and totals' },
@@ -525,6 +538,27 @@ export const ORDER_F = {
   alert: { label: { ar: 'تنبيه الطلب', en: 'Order alert' }, help: { ar: 'تليجرام وإيميل الفريق.', en: 'Telegram and team e-mail.' } },
   locale: { label: { ar: 'لغة العميل', en: "Customer's language" } },
   consentAt: { label: { ar: 'وقت الموافقة على الشروط', en: 'Terms accepted at' } },
+} as const;
+
+/** R6 customer accounts (admin words). */
+export const CUSTOMER_F = {
+  email: { label: { ar: 'الإيميل', en: 'E-mail' } },
+  name: { label: { ar: 'الاسم', en: 'Name' } },
+  loginMethod: { label: { ar: 'طريقة الدخول', en: 'Sign-in method' } },
+  methodEmail: { label: { ar: 'كود على الإيميل', en: 'E-mail code' } },
+  methodGoogle: { label: { ar: 'جوجل', en: 'Google' } },
+  orders: { label: { ar: 'عدد الطلبات', en: 'Orders' } },
+  phone: { label: { ar: 'الموبايل', en: 'Mobile' } },
+  governorate: { label: { ar: 'المحافظة', en: 'Governorate' } },
+  area: { label: { ar: 'المنطقة', en: 'Area' } },
+  address: { label: { ar: 'العنوان', en: 'Address' } },
+  lastLoginAt: { label: { ar: 'آخر دخول', en: 'Last sign-in' } },
+} as const;
+
+/** R6 privacy «الحسابات» part. */
+export const PRIVACY_ACCOUNTS_F = {
+  body: { label: { ar: 'جزء الحسابات', en: 'Accounts part' }, help: { ar: 'بيظهر في صفحة الخصوصية بعد موافقة المالك بس.', en: 'Shown on the privacy page after the owner approves.' } },
+  approved: { label: { ar: 'موافق على جزء الحسابات', en: 'Accounts part approved' }, help: { ar: 'من غيرها «حسابي» مش بيظهر؛ أي تعديل بيلغيها.', en: 'Without it accounts stay hidden; any edit withdraws it.' } },
 } as const;
 
 /** R5 store settings (admin words). */

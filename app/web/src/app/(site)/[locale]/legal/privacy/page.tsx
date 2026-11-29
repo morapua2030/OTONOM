@@ -36,6 +36,7 @@ export default async function PrivacyPage({ params }: P) {
       {privacyBlocks(text).map((block, i) => (block.kind === 'h2' ? <h2 key={i}><Bidi text={block.text} locale={locale} /></h2> : <p key={i}><Bidi text={block.text} locale={locale} /></p>))}
       {/* R5: the orders part, only once the OWNER approved it */}
       {content.privacy.ordersApproved && content.privacy.ordersSection ? privacyBlocks(content.privacy.ordersSection[locale]).map((block, i) => (block.kind === 'h2' ? <h2 key={`o${i}`}><Bidi text={block.text} locale={locale} /></h2> : <p key={`o${i}`}><Bidi text={block.text} locale={locale} /></p>)) : null}
+      {content.privacy.accountsApproved && content.privacy.accountsSection ? privacyBlocks(content.privacy.accountsSection[locale]).map((block, i) => (block.kind === 'h2' ? <h2 key={`a${i}`}><Bidi text={block.text} locale={locale} /></h2> : <p key={`a${i}`}><Bidi text={block.text} locale={locale} /></p>)) : null}
     </article>
   );
 }

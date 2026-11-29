@@ -3,8 +3,9 @@
  * R5 simple store, client side: the cart lives in this browser (localStorage) and only holds model + quantity. Every
  * price, fee and total shown here comes from the server page props; the order API recomputes them anyway.
  */
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import type { Locale } from '@/lib/i18n.ts';
+import { CustomerLogin } from './account.tsx';
 
 type Model = '4r' | '6r' | '16r';
 type Cart = Partial<Record<Model, number>>;
@@ -41,6 +42,28 @@ function useCart(): [Cart, (c: Cart) => void] {
   return [cart, (c) => { setCart(c); writeCart(c); }];
 }
 const count = (c: Cart) => MODELS.reduce((s, m) => s + (c[m] ?? 0), 0);
+
+/** R6 «افتكر بياناتي»: delivery details in this browser only (never the note); every access survives private mode. */
+const ME_KEY = 'otonom-me-v1';
+export const ME_FIELDS = ['name', 'phone', 'email', 'governorate', 'area', 'address'] as const;
+type Me = Partial<Record<(typeof ME_FIELDS)[number], string>>;
+function readMe(): Me | null {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(ME_KEY) ?? 'null');
+    if (!raw || typeof raw !== 'object') return null;
+    const out: Me = {};
+    for (const f of ME_FIELDS) if (typeof raw[f] === 'string') out[f] = raw[f].slice(0, 300);
+    return out;
+  } catch {
+    return null;
+  }
+}
+function writeMe(me: Me | null) {
+  try {
+    if (me) window.localStorage.setItem(ME_KEY, JSON.stringify(me));
+    else window.localStorage.removeItem(ME_KEY);
+  } catch { /* private mode: nothing is remembered */ }
+}
 
 export type StorePrices = Record<Model, { priceEgp: number | null; available: boolean }>;
 
@@ -114,7 +137,7 @@ export function CartView({ locale, prices }: { locale: Locale; prices: StorePric
 
 type Governorate = { value: string; ar: string; en: string };
 type Methods = Record<'cod' | 'vodafone_cash' | 'instapay', boolean>;
-type Receipt = { code: string; items: Array<{ model: Model; qty: number; lineEgp: number }>; subtotalEgp: number; deliveryEgp: number; totalEgp: number; payment: keyof Methods; vodafoneNumber?: string | null; instapayHandle?: string | null };
+type Receipt = { code: string; items: Array<{ model: Model; qty: number; lineEgp: number }>; subtotalEgp: number; deliveryEgp: number; totalEgp: number; payment: keyof Methods; vodafoneNumber?: string | null; instapayHandle?: string | null; trackUrl?: string; claim?: string };
 const METHOD_WORDS: Record<keyof Methods, [string, string]> = { cod: ['الدفع عند الاستلام', 'Cash on delivery'], vodafone_cash: ['فودافون كاش', 'Vodafone Cash'], instapay: ['إنستاباي', 'InstaPay'] };
 const ERROR_WORDS: Record<string, [string, string]> = {
   REQUIRED: ['مطلوب', 'Required'], TOO_SHORT: ['قصير قوي', 'Too short'], TOO_LONG: ['طويل قوي', 'Too long'], INVALID: ['مش صحيح', 'Not valid'],
@@ -125,8 +148,33 @@ const ERROR_WORDS: Record<string, [string, string]> = {
 export function CheckoutForm(props: {
   locale: Locale; prices: StorePrices; governorates: readonly Governorate[]; fees: Record<string, number>; freeDelivery: boolean; methods: Methods;
   token: string; privacyHref: string; returnsHref: string;
+  /** R6: accounts open, Google configured, and the signed-in customer (with saved details) if any */
+  accounts?: boolean; google?: boolean; signedIn?: { email: string } | null; profile?: Me | null;
 }) {
   const { locale, prices } = props;
+  const [remember, setRemember] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const filled = useRef(false);
+  // prefill once the form is on the page: this browser's remembered details first, else the account's saved details
+  const formRef = useCallback((form: HTMLFormElement | null) => {
+    if (!form || filled.current) return;
+    filled.current = true;
+    const me = readMe() ?? props.profile ?? null;
+    if (!me) return;
+    for (const f of ME_FIELDS) {
+      const el = form.elements.namedItem(f) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (el && me[f] && f !== 'governorate') el.value = me[f]!;
+    }
+    if (me.governorate) setGov(me.governorate);
+  }, [props.profile]);
+  function forget(e: MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    writeMe(null);
+    const form = (e.currentTarget as HTMLElement).closest('form');
+    for (const f of ME_FIELDS) { const el = form?.elements.namedItem(f) as HTMLInputElement | null; if (el && f !== 'governorate') el.value = ''; }
+    setGov('');
+    setStatus(tx(locale, 'اتمسحت بياناتك من الجهاز ده.', 'Your details were cleared from this device.'));
+  }
   const [cart, setCart] = useCart();
   const id = useId();
   const [gov, setGov] = useState('');
@@ -147,11 +195,26 @@ export function CheckoutForm(props: {
         <ul className="store-lines">{done.items.map((i) => <li key={i.model} className="store-line"><span dir="ltr">{i.model.toUpperCase()} × {i.qty}</span><span>{egp(i.lineEgp, locale)}</span></li>)}</ul>
         <p className="store-total">{tx(locale, 'الإجمالي: ', 'Total: ')}<strong data-testid="order-total">{egp(done.totalEgp, locale)}</strong></p>
         <p>{tx(locale, 'هنكلمك على الموبايل نأكد الطلب.', 'We will call your mobile to confirm the order.')}</p>
+        {done.trackUrl ? <p><a className="btn" href={done.trackUrl} data-testid="order-track">{tx(locale, 'تابع طلبك', 'Track your order')}</a></p> : null}
         {done.payment !== 'cod' ? (
           <p data-testid="order-pay">
             {tx(locale, 'ادفع بعد ما نأكد معاك: ', 'Pay after we confirm with you: ')}
             {METHOD_WORDS[done.payment][locale === 'ar' ? 0 : 1]} <bdi dir="ltr">{done.vodafoneNumber || done.instapayHandle || tx(locale, 'هنبعتلك البيانات', 'we will send you the details')}</bdi>
           </p>
+        ) : null}
+        {props.accounts && props.signedIn ? <p data-testid="order-in-account">{tx(locale, 'الطلب اتحفظ في حسابك.', 'The order is saved to your account.')} <a href={`/${locale}/account`}>{tx(locale, 'حسابي', 'My account')}</a></p> : null}
+        {props.accounts && !props.signedIn && done.claim ? (
+          <div className="account-card" data-testid="account-card">
+            {saved ? (
+              <p data-testid="account-card-done">{tx(locale, 'اتحفظ طلبك في حسابك.', 'Your order is saved to your account.')} <a href={`/${locale}/account`}>{tx(locale, 'حسابي', 'My account')}</a></p>
+            ) : (
+              <>
+                <h3>{tx(locale, 'احفظ طلبك واعمل حساب في ثانية', 'Save your order with an account in a second')}</h3>
+                <p>{tx(locale, 'اختياري: تتابع طلباتك وبياناتك تتملى لوحدها المرة الجاية.', 'Optional: follow your orders and get your details filled in next time.')}</p>
+                <CustomerLogin locale={locale} google={!!props.google} claim={done.claim} next="stay" onDone={() => setSaved(true)} />
+              </>
+            )}
+          </div>
         ) : null}
       </div>
     );
@@ -168,7 +231,12 @@ export function CheckoutForm(props: {
     const payload = { ...Object.fromEntries(f.entries()), consent: f.get('consent') === 'on', lines, locale, t: props.token, idempotencyKey: key };
     const res = await fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
     const j = await res?.json().catch(() => null);
-    if (res && (res.status === 201 || res.status === 200) && j?.code) { setDone(j); setCart({}); return; }
+    if (res && (res.status === 201 || res.status === 200) && j?.code) {
+      writeMe(remember ? Object.fromEntries(ME_FIELDS.map((k) => [k, String(f.get(k) ?? '').trim()])) : null);
+      setDone(j);
+      setCart({});
+      return;
+    }
     setState('error');
     if (res?.status === 422 && j?.fieldErrors) { setErrors(j.fieldErrors); setStatus(tx(locale, 'راجع الخانات اللي عليها علامة.', 'Check the marked fields.')); }
     else if (res?.status === 409) setStatus(tx(locale, 'فيه كنترولر بقى مش متاح؛ راجع السلة.', 'A controller is no longer available; check your cart.'));
@@ -184,7 +252,14 @@ export function CheckoutForm(props: {
     </div>
   );
   return (
-    <form className="booking-form" onSubmit={submit} noValidate data-testid="checkout-form">
+    <form className="booking-form" onSubmit={submit} noValidate data-testid="checkout-form" ref={formRef}>
+      {props.accounts ? (
+        <p className="checkout-account" data-testid="checkout-account">
+          {props.signedIn
+            ? <>{tx(locale, 'داخل بـ ', 'Signed in as ')}<bdi dir="ltr">{props.signedIn.email}</bdi></>
+            : <>{tx(locale, 'عندك حساب؟ ', 'Have an account? ')}<a href={`/${locale}/account?next=checkout`} data-testid="checkout-login">{tx(locale, 'ادخل', 'Sign in')}</a></>}
+        </p>
+      ) : null}
       <Lines locale={locale} cart={cart} prices={prices} />
       {field('name', 'الاسم', 'Name', { autoComplete: 'name', required: true, maxLength: 60 })}
       {field('phone', 'الموبايل', 'Mobile', { autoComplete: 'tel', inputMode: 'tel', dir: 'ltr', required: true, maxLength: 20 })}
@@ -214,6 +289,11 @@ export function CheckoutForm(props: {
           <label htmlFor={`${id}-consent`}>{tx(locale, 'موافق على ', 'I agree to the ')}<a href={props.privacyHref} target="_blank" rel="noopener">{tx(locale, 'سياسة الخصوصية', 'privacy notice')}</a>{tx(locale, ' و', ' and the ')}<a href={props.returnsHref} target="_blank" rel="noopener">{tx(locale, 'شروط الاسترجاع والضمان', 'returns & warranty terms')}</a></label>
         </div>
         {err('consent')}
+      </div>
+      <div className="booking-check checkout-remember">
+        <input type="checkbox" id={`${id}-remember`} checked={remember} onChange={(e) => setRemember(e.target.checked)} data-testid="remember-me" />
+        <label htmlFor={`${id}-remember`}>{tx(locale, 'افتكر بياناتي على الجهاز ده', 'Remember my details on this device')}</label>
+        <a href="#" onClick={forget} data-testid="forget-me">{tx(locale, 'امسح بياناتي', 'Clear my details')}</a>
       </div>
       <dl className="store-summary" data-testid="checkout-summary">
         <dt>{tx(locale, 'المنتجات', 'Subtotal')}</dt><dd>{egp(subtotal, locale)}</dd>

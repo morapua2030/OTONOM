@@ -5,7 +5,9 @@ import { body, guard, jsonRes, mutationOriginGuard } from '../lib/access.ts';
 import { auditRow } from '../lib/audit.ts';
 import { checkBookingToken } from '../lib/booking-token.ts';
 import { cairoDay } from '../lib/metrics.ts';
-import { orderAlertEmail, sendTeamMail } from '../lib/notify-email.ts';
+import { customerOrderEmail, leadsNotifyList, orderAlertEmail, sendMail, sendTeamMail } from '../lib/notify-email.ts';
+import { claimToken, trackPath } from '../lib/customer.ts';
+import { currentCustomer, emailBudget } from './customer.ts';
 import { clientIp, rateLimit } from '../lib/ratelimit.ts';
 import { previewLocked, SITE_URL } from '../lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from '../lib/deployment.ts';
@@ -32,12 +34,14 @@ export async function storeState(req: PayloadRequest) {
     req.payload.find({ collection: 'catalog-controllers', draft: false, overrideAccess: true, depth: 0, limit: 20, pagination: false, req }).then((r) => r.docs).catch((): CatalogController[] => []),
   ]);
   const rules = storeRulesFrom(store);
-  return {
+  const out = {
     store,
     rules,
     catalog: storeCatalogFrom(controllers),
     visible: storeVisible({ open: rules.open, privacyApproved: privacy?.approved === true, ordersPrivacyApproved: privacy?.ordersApproved === true, returnsApproved: returns?.approved === true }),
   };
+  // R6: customer accounts also need the privacy «الحسابات» part approved
+  return { ...out, accounts: out.visible && privacy?.accountsApproved === true };
 }
 
 export const storeEndpoints: Endpoint[] = [
@@ -71,6 +75,7 @@ export const storeEndpoints: Endpoint[] = [
       const pl = await rateLimit(`order-phone:${createHash('sha256').update(i.phone).digest('hex').slice(0, 32)}`, ORDER_PHONE_LIMIT, 24 * 60 * 60_000);
       if (!pl.allowed) return Response.json({ code: 'PHONE_LIMITED', retryAfterSec: pl.retryAfterSec }, { status: 429, headers: { 'retry-after': String(pl.retryAfterSec), ...noStore } });
       const code = orderCode();
+      const customer = await currentCustomer(req).catch(() => null);
       let created: Order;
       try {
         created = await req.payload.create({
@@ -82,6 +87,7 @@ export const storeEndpoints: Endpoint[] = [
             code, name: i.name, phone: i.phone, email: i.email, governorate: i.governorate, area: i.area, address: i.address, note: i.note,
             items: priced.value.items, subtotalEgp: priced.value.subtotalEgp, deliveryEgp: priced.value.deliveryEgp, totalEgp: priced.value.totalEgp,
             payment: i.payment, status: 'NEW', paymentStatus: 'PENDING', locale: i.locale, consentAt: new Date().toISOString(), idempotencyKey: i.idempotencyKey,
+            ...(customer ? { customer: customer.id } : {}),
           },
         });
       } catch (e) {
@@ -98,9 +104,15 @@ export const storeEndpoints: Endpoint[] = [
         ...(await Promise.all([
           state.store?.alertOn === false ? ('NOT_CONFIGURED' as const) : sendOrderAlert(state.store?.alertPhone, { code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, adminUrl: link }).catch(() => 'FAILED' as const),
           sendTelegram(orderTelegramText({ code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, payment: i.payment }), link).catch(() => 'FAILED' as const),
-          sendTeamMail(orderAlertEmail({ code, id: created.id, summary: itemSummary(priced.value.items), totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov }, adminOrigin()), `otonom-order-${code}`).catch(() => 'FAILED' as const),
+          sendTeamMail(orderAlertEmail({ code, id: created.id, summary: itemSummary(priced.value.items), totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov }, adminOrigin()), `otonom-order-${code}`)
+            .then(async (r) => { if (r !== 'NOT_CONFIGURED') await emailBudget('alert', leadsNotifyList().length); return r; })
+            .catch(() => 'FAILED' as const),
         ])),
       );
+      // R6: the customer's own confirmation, only when they typed an e-mail (within the daily e-mail budget)
+      if (i.email && (await emailBudget('customer'))) {
+        await sendMail({ to: i.email, idempotencyKey: `otonom-order-customer-${code}`, ...customerOrderEmail({ code, summary: itemSummary(priced.value.items, i.locale), totalEgp: priced.value.totalEgp, trackUrl: `${SITE_URL}${trackPath(i.locale, code)}` }, i.locale) }, i.email).catch(() => undefined);
+      }
       await req.payload.update({ collection: 'orders', id: created.id, data: { alertStatus }, overrideAccess: true, req, context: { system: true } }).catch(() => undefined);
       return jsonRes(201, receipt({ ...created, alertStatus }, state.store, false));
     },
@@ -124,11 +136,14 @@ export const storeEndpoints: Endpoint[] = [
 
 /** What the customer gets back: the code, the server's totals, and the wallet details for the chosen method. */
 function receipt(o: Order, store: StoreSetting | null, replay: boolean) {
+  // R6: the signed «تابع طلبك» link and, on a fresh order, the claim that lets this browser save it to an account
+  const r6 = { trackUrl: trackPath(o.locale ?? 'ar', o.code), ...(replay ? {} : { claim: claimToken(o.id) }) };
   const pay = o.payment === 'vodafone_cash' ? { vodafoneNumber: store?.vodafoneNumber || null } : o.payment === 'instapay' ? { instapayHandle: store?.instapayHandle || null } : {};
   return {
     code: o.code,
     items: (o.items ?? []).map((x) => ({ model: x.model, qty: x.qty, unitEgp: x.unitEgp, lineEgp: x.lineEgp })),
     subtotalEgp: o.subtotalEgp, deliveryEgp: o.deliveryEgp, totalEgp: o.totalEgp, payment: o.payment, ...pay,
+    ...r6,
     ...(replay ? { replay: true } : {}),
   };
 }
