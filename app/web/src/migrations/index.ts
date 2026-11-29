@@ -6,6 +6,7 @@ import * as migration_20261015_000822_crm_lookup_indexes from './20261015_000822
 import * as migration_20261016_111606_review_notes from './20261016_111606_review_notes';
 import * as migration_20261104_135512_final_release_content from './20261104_135512_final_release_content';
 import * as migration_20261115_114957_media_blob_storage from './20261115_114957_media_blob_storage';
+import * as migration_20261129_103215_r5_store from './20261129_103215_r5_store';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261115_114957_media_blob_storage.up,
     down: migration_20261115_114957_media_blob_storage.down,
-    name: '20261115_114957_media_blob_storage'
+    name: '20261115_114957_media_blob_storage',
+  },
+  {
+    up: migration_20261129_103215_r5_store.up,
+    down: migration_20261129_103215_r5_store.down,
+    name: '20261129_103215_r5_store'
   },
 ];

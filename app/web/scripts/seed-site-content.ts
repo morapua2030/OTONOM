@@ -7,6 +7,7 @@
 import { getPayload } from 'payload';
 import config from '../src/payload.config.ts';
 import { DEFAULT_SITE_CONTENT, SERVICE_KEYS } from '../src/lib/site-content.ts';
+import { PRIVACY_ORDERS_DRAFT, RETURNS_DRAFT } from '../src/lib/store-drafts.ts';
 
 const dryRun = process.argv.includes('--dry-run');
 const ctx = { systemSeed: true };
@@ -37,7 +38,7 @@ async function main() {
   for (const [model, c] of Object.entries(d.controllers)) {
     const label = `catalog-controllers:${model}`;
     if (await exists('catalog-controllers', { model: { equals: model } })) { report[label] = 'kept'; continue; }
-    await create('catalog-controllers', { model, nameAr: c.name.ar, nameEn: c.name.en, channels: c.channels, inPackages: c.inPackages }, label);
+    await create('catalog-controllers', { model, nameAr: c.name.ar, nameEn: c.name.en, channels: c.channels, inPackages: c.inPackages, priceEgp: c.priceEgp, available: c.available }, label);
   }
   for (const [i, r] of d.routines.entries()) {
     const label = `sim-routines:${r.id}`;
@@ -66,7 +67,9 @@ async function main() {
   await seedGlobal('contact-settings', { phoneE164: d.contact.phoneE164, whatsappE164: d.contact.whatsappE164, addressAr: d.contact.address.ar, addressEn: d.contact.address.en, socials: [] });
   await seedGlobal('announcement', { enabled: false });
   await seedGlobal('sim-rules', { ...d.simRules });
-  await seedGlobal('privacy-policy', { bodyAr: d.privacy.body.ar, bodyEn: d.privacy.body.en, lastUpdated: `${d.privacy.lastUpdated}T12:00:00.000Z`, approved: false }, false);
+  await seedGlobal('privacy-policy', { bodyAr: d.privacy.body.ar, bodyEn: d.privacy.body.en, lastUpdated: `${d.privacy.lastUpdated}T12:00:00.000Z`, approved: false, ordersSectionAr: PRIVACY_ORDERS_DRAFT.ar, ordersSectionEn: PRIVACY_ORDERS_DRAFT.en, ordersApproved: false }, false);
+  await seedGlobal('returns-policy', { bodyAr: RETURNS_DRAFT.ar, bodyEn: RETURNS_DRAFT.en, approved: false }, false);
+  await seedGlobal('store-settings', { open: true, freeDelivery: true, cod: true, vodafoneCash: true, instapay: true, alertOn: true }, false);
   await seedGlobal('intake-settings', { enabled: false, retentionMonths: 12 }, false);
 
   console.log(JSON.stringify({ dryRun, report }, null, 1));

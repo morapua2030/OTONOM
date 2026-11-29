@@ -10,18 +10,18 @@ import { ACCOUNT_PAGE, HIDDEN_PAGES, isCurrent, menuFor, NAV } from '../src/admi
 const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> = {
   OWNER: [
     ['home', ['home']],
-    ['bookings', ['leads', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'siteNumbers']],
     ['catalog', ['packages', 'controllers']],
     ['photos', ['media']],
-    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'simRules', 'privacy']],
-    ['settings', ['bookingForm', 'users', 'reports', 'settings', 'hidden']],
+    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'simRules', 'privacy', 'returns']],
+    ['settings', ['bookingForm', 'store', 'users', 'reports', 'settings', 'hidden']],
   ],
   ADMIN: [
     ['home', ['home']],
-    ['bookings', ['leads', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'siteNumbers']],
     ['catalog', ['packages', 'controllers']],
     ['photos', ['media']],
-    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy']],
+    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy', 'returns']],
     ['settings', ['reports']],
   ],
   ENGINEER: [['home', ['home']]],
@@ -30,11 +30,11 @@ const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> 
     ['home', ['home']],
     ['catalog', ['packages', 'controllers']],
     ['photos', ['media']],
-    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy']],
+    ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy', 'returns']],
   ],
   SALES: [
     ['home', ['home']],
-    ['bookings', ['leads', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'siteNumbers']],
   ],
 };
 

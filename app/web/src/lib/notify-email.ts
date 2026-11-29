@@ -79,6 +79,16 @@ export function leadAlertEmail(lead: { ref: string; name: string; phone: string;
   return { subject, text, html };
 }
 
+/** R5 new-order alert: code, items, total, mobile, governorate and the admin link (the address stays in the admin). */
+export function orderAlertEmail(o: { code: string; id: string | number; summary: string; totalEgp: number; phone: string; governorate: string }, adminOrigin: string) {
+  const link = `${adminOrigin}/admin/collections/orders/${encodeURIComponent(String(o.id))}`;
+  const subject = `طلب جديد ${o.code} — New order`;
+  const rows: Array<[string, string]> = [['المنتجات / Items', o.summary], ['الإجمالي / Total', `${o.totalEgp.toLocaleString('en-US')} EGP`], ['الموبايل / Mobile', o.phone], ['المحافظة / Governorate', o.governorate]];
+  const text = `${subject}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${link}`;
+  const html = page(subject, `<table style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 8px;color:#5a6b7e">${escapeHtml(k)}</td><td style="padding:4px 8px" dir="auto">${escapeHtml(v)}</td></tr>`).join('')}</table><p><a href="${escapeHtml(link)}">افتح الطلب في لوحة الإدارة — Open in the admin</a></p>`);
+  return { subject, text, html };
+}
+
 /** Daily 9:00 Cairo digest of leads still NEW after 24 hours (references and age only, no personal data). */
 export function digestEmail(waiting: Array<{ ref: string; hours: number }>, adminOrigin: string) {
   const subject = `طلبات مستنية أكتر من 24 ساعة: ${waiting.length} — Leads waiting > 24h`;

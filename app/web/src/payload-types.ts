@@ -79,6 +79,7 @@ export interface Config {
     'private-files': PrivateFile;
     media: Media;
     leads: Lead;
+    orders: Order;
     'catalog-packages': CatalogPackage;
     'catalog-controllers': CatalogController;
     'sim-routines': SimRoutine;
@@ -101,6 +102,7 @@ export interface Config {
     'private-files': PrivateFilesSelect<false> | PrivateFilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
     'catalog-packages': CatalogPackagesSelect<false> | CatalogPackagesSelect<true>;
     'catalog-controllers': CatalogControllersSelect<false> | CatalogControllersSelect<true>;
     'sim-routines': SimRoutinesSelect<false> | SimRoutinesSelect<true>;
@@ -120,6 +122,8 @@ export interface Config {
     'sim-rules': SimRule;
     'privacy-policy': PrivacyPolicy;
     'intake-settings': IntakeSetting;
+    'returns-policy': ReturnsPolicy;
+    'store-settings': StoreSetting;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
@@ -128,6 +132,8 @@ export interface Config {
     'sim-rules': SimRulesSelect<false> | SimRulesSelect<true>;
     'privacy-policy': PrivacyPolicySelect<false> | PrivacyPolicySelect<true>;
     'intake-settings': IntakeSettingsSelect<false> | IntakeSettingsSelect<true>;
+    'returns-policy': ReturnsPolicySelect<false> | ReturnsPolicySelect<true>;
+    'store-settings': StoreSettingsSelect<false> | StoreSettingsSelect<true>;
   };
   locale: 'ar' | 'en';
   widgets: {
@@ -650,6 +656,91 @@ export interface Lead {
   createdAt: string;
 }
 /**
+ * Controller orders from the store; call the customer and confirm.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  code: string;
+  name: string;
+  /**
+   * Egyptian mobile, stored as +20…
+   */
+  phone: string;
+  email?: string | null;
+  governorate:
+    | 'cairo'
+    | 'giza'
+    | 'alexandria'
+    | 'qalyubia'
+    | 'sharqia'
+    | 'dakahlia'
+    | 'gharbia'
+    | 'monufia'
+    | 'beheira'
+    | 'kafr-el-sheikh'
+    | 'damietta'
+    | 'port-said'
+    | 'ismailia'
+    | 'suez'
+    | 'north-sinai'
+    | 'south-sinai'
+    | 'red-sea'
+    | 'matrouh'
+    | 'new-valley'
+    | 'faiyum'
+    | 'beni-suef'
+    | 'minya'
+    | 'asyut'
+    | 'sohag'
+    | 'qena'
+    | 'luxor'
+    | 'aswan';
+  area: string;
+  address: string;
+  note?: string | null;
+  items: {
+    model: '4r' | '6r' | '16r';
+    qty: number;
+    unitEgp: number;
+    lineEgp: number;
+    id?: string | null;
+  }[];
+  subtotalEgp: number;
+  deliveryEgp: number;
+  /**
+   * Computed by the server when ordered.
+   */
+  totalEgp: number;
+  payment: 'cod' | 'vodafone_cash' | 'instapay';
+  status: 'NEW' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+  /**
+   * Set Paid once the money is confirmed.
+   */
+  paymentStatus: 'PENDING' | 'PAID';
+  paidBy?: string | null;
+  paidAt?: string | null;
+  /**
+   * Notes are added only, never edited or removed.
+   */
+  notes?:
+    | {
+        text: string;
+        by?: string | null;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  alertStatus?: ('SENT' | 'FAILED' | 'NOT_CONFIGURED') | null;
+  locale: 'ar' | 'en';
+  consentAt: string;
+  idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Packages and prices shown on the website; edit, then publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -756,6 +847,14 @@ export interface CatalogController {
    * Internal — not shown on the site.
    */
   inPackages?: boolean | null;
+  /**
+   * Whole pounds; shown on the site.
+   */
+  priceEgp?: number | null;
+  /**
+   * When off: "not available now", no button.
+   */
+  available?: boolean | null;
   /**
    * Draft, then in review, then published.
    */
@@ -1194,6 +1293,51 @@ export interface LeadsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  code?: T;
+  name?: T;
+  phone?: T;
+  email?: T;
+  governorate?: T;
+  area?: T;
+  address?: T;
+  note?: T;
+  items?:
+    | T
+    | {
+        model?: T;
+        qty?: T;
+        unitEgp?: T;
+        lineEgp?: T;
+        id?: T;
+      };
+  subtotalEgp?: T;
+  deliveryEgp?: T;
+  totalEgp?: T;
+  payment?: T;
+  status?: T;
+  paymentStatus?: T;
+  paidBy?: T;
+  paidAt?: T;
+  notes?:
+    | T
+    | {
+        text?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  alertStatus?: T;
+  locale?: T;
+  consentAt?: T;
+  idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "catalog-packages_select".
  */
 export interface CatalogPackagesSelect<T extends boolean = true> {
@@ -1236,6 +1380,8 @@ export interface CatalogControllersSelect<T extends boolean = true> {
   noteAr?: T;
   noteEn?: T;
   inPackages?: T;
+  priceEgp?: T;
+  available?: T;
   reviewState?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1474,6 +1620,18 @@ export interface PrivacyPolicy {
   approved?: boolean | null;
   approvedBy?: string | null;
   approvedAt?: string | null;
+  /**
+   * A draft; shown only after the owner approves it.
+   */
+  ordersSectionAr?: string | null;
+  /**
+   * A draft; shown only after the owner approves it.
+   */
+  ordersSectionEn?: string | null;
+  /**
+   * Owner only; without it the store stays closed.
+   */
+  ordersApproved?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1493,6 +1651,100 @@ export interface IntakeSetting {
    * Deleted this many months after its last update.
    */
   retentionMonths: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Returns and warranty terms; approve them so the store opens.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "returns-policy".
+ */
+export interface ReturnsPolicy {
+  id: number;
+  /**
+   * A draft; shown only after the owner approves it.
+   */
+  bodyAr: string;
+  /**
+   * A draft; shown only after the owner approves it.
+   */
+  bodyEn: string;
+  lastUpdated?: string | null;
+  /**
+   * Owner only; without it the store stays closed.
+   */
+  approved?: boolean | null;
+  approvedBy?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Store on or off, delivery, payment methods and the WhatsApp alert.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-settings".
+ */
+export interface StoreSetting {
+  id: number;
+  /**
+   * Shown only when the privacy and returns texts are approved.
+   */
+  open?: boolean | null;
+  /**
+   * When off, the governorate fee below applies.
+   */
+  freeDelivery?: boolean | null;
+  fees?:
+    | {
+        governorate:
+          | 'cairo'
+          | 'giza'
+          | 'alexandria'
+          | 'qalyubia'
+          | 'sharqia'
+          | 'dakahlia'
+          | 'gharbia'
+          | 'monufia'
+          | 'beheira'
+          | 'kafr-el-sheikh'
+          | 'damietta'
+          | 'port-said'
+          | 'ismailia'
+          | 'suez'
+          | 'north-sinai'
+          | 'south-sinai'
+          | 'red-sea'
+          | 'matrouh'
+          | 'new-valley'
+          | 'faiyum'
+          | 'beni-suef'
+          | 'minya'
+          | 'asyut'
+          | 'sohag'
+          | 'qena'
+          | 'luxor'
+          | 'aswan';
+        feeEgp: number;
+        id?: string | null;
+      }[]
+    | null;
+  cod?: boolean | null;
+  vodafoneCash?: boolean | null;
+  instapay?: boolean | null;
+  /**
+   * Shown to the customer after ordering.
+   */
+  vodafoneNumber?: string | null;
+  /**
+   * Shown to the customer after ordering.
+   */
+  instapayHandle?: string | null;
+  alertOn?: boolean | null;
+  /**
+   * International format, like +2010…
+   */
+  alertPhone?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1574,6 +1826,9 @@ export interface PrivacyPolicySelect<T extends boolean = true> {
   approved?: T;
   approvedBy?: T;
   approvedAt?: T;
+  ordersSectionAr?: T;
+  ordersSectionEn?: T;
+  ordersApproved?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -1585,6 +1840,45 @@ export interface PrivacyPolicySelect<T extends boolean = true> {
 export interface IntakeSettingsSelect<T extends boolean = true> {
   enabled?: T;
   retentionMonths?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "returns-policy_select".
+ */
+export interface ReturnsPolicySelect<T extends boolean = true> {
+  bodyAr?: T;
+  bodyEn?: T;
+  lastUpdated?: T;
+  approved?: T;
+  approvedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-settings_select".
+ */
+export interface StoreSettingsSelect<T extends boolean = true> {
+  open?: T;
+  freeDelivery?: T;
+  fees?:
+    | T
+    | {
+        governorate?: T;
+        feeEgp?: T;
+        id?: T;
+      };
+  cod?: T;
+  vodafoneCash?: T;
+  instapay?: T;
+  vodafoneNumber?: T;
+  instapayHandle?: T;
+  alertOn?: T;
+  alertPhone?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -1,0 +1,128 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { Endpoint, PayloadRequest } from 'payload';
+import type { CatalogController, Order, PrivacyPolicy, ReturnsPolicy, StoreSetting } from '../payload-types.ts';
+import { body, guard, jsonRes, mutationOriginGuard } from '../lib/access.ts';
+import { auditRow } from '../lib/audit.ts';
+import { checkBookingToken } from '../lib/booking-token.ts';
+import { cairoDay } from '../lib/metrics.ts';
+import { leadsNotifyTo, orderAlertEmail, sendMail } from '../lib/notify-email.ts';
+import { clientIp, rateLimit } from '../lib/ratelimit.ts';
+import { previewLocked, SITE_URL } from '../lib/server.ts';
+import { protectedAdminOrigin, publicMarketingOnly } from '../lib/deployment.ts';
+import { GOVERNORATES, itemSummary, priceOrder, storeCatalogFrom, storeRulesFrom, storeVisible, validateOrder } from '../lib/store.ts';
+import { sendOrderAlert } from '../lib/whatsapp.ts';
+import { csvCell } from './final-release.ts';
+
+const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const orderCode = () => `ORD-${new Date().getUTCFullYear()}-${Array.from(randomBytes(6), (b) => B32[b % 32]).join('')}`;
+const noStore = { 'cache-control': 'no-store' };
+const adminOrigin = () => (publicMarketingOnly() && protectedAdminOrigin()) || SITE_URL;
+/** Same abuse limits as bookings: a generous per-network ceiling and a per-customer limit on the mobile. */
+export const ORDER_IP_LIMIT = 30;
+export const ORDER_PHONE_LIMIT = 3;
+export const ORDER_MAX_BYTES = 8 * 1024;
+
+/** Everything the order needs, read fresh from the database (never from the public cache). */
+export async function storeState(req: PayloadRequest) {
+  const [store, privacy, returns, controllers] = await Promise.all([
+    req.payload.findGlobal({ slug: 'store-settings', overrideAccess: true, depth: 0 }).catch((): StoreSetting | null => null),
+    req.payload.findGlobal({ slug: 'privacy-policy', overrideAccess: true, depth: 0 }).catch((): PrivacyPolicy | null => null),
+    req.payload.findGlobal({ slug: 'returns-policy', overrideAccess: true, depth: 0 }).catch((): ReturnsPolicy | null => null),
+    req.payload.find({ collection: 'catalog-controllers', draft: false, overrideAccess: true, depth: 0, limit: 20, pagination: false, req }).then((r) => r.docs).catch((): CatalogController[] => []),
+  ]);
+  const rules = storeRulesFrom(store);
+  return {
+    store,
+    rules,
+    catalog: storeCatalogFrom(controllers),
+    visible: storeVisible({ open: rules.open, privacyApproved: privacy?.approved === true, ordersPrivacyApproved: privacy?.ordersApproved === true, returnsApproved: returns?.approved === true }),
+  };
+}
+
+export const storeEndpoints: Endpoint[] = [
+  // ---------------- Public: an order (shown only when the store is open and both texts are approved) ----------------
+  {
+    path: '/order',
+    method: 'post',
+    handler: async (req) => {
+      if (previewLocked()) return jsonRes(404, { code: 'STORE_CLOSED' });
+      const state = await storeState(req);
+      if (!state.visible) return jsonRes(404, { code: 'STORE_CLOSED' });
+      const csrf = mutationOriginGuard(req);
+      if (csrf) return csrf;
+      if (Number(req.headers.get('content-length') ?? '0') > ORDER_MAX_BYTES) return jsonRes(413, { code: 'TOO_LARGE' });
+      const rl = await rateLimit(`order-ip:${clientIp(req.headers)}`, ORDER_IP_LIMIT, 60 * 60_000);
+      if (!rl.allowed) return Response.json({ code: 'RATE_LIMITED', retryAfterSec: rl.retryAfterSec }, { status: 429, headers: { 'retry-after': String(rl.retryAfterSec), ...noStore } });
+      const b = await body(req);
+      // honeypot and too-fast submissions: answered like a success, nothing is stored or sent
+      if (typeof b.website === 'string' && b.website.length > 0) return jsonRes(202, { code: 'ORD-ACCEPTED' });
+      const timing = checkBookingToken(b.t);
+      if (timing === 'TOO_FAST') return jsonRes(202, { code: 'ORD-ACCEPTED' });
+      if (timing !== 'OK') return jsonRes(422, { code: 'FORM_EXPIRED' });
+      const v = validateOrder(b, state.rules);
+      if (!v.ok) return jsonRes(422, { code: 'VALIDATION_FAILED', fieldErrors: v.errors });
+      const i = v.value;
+      const existing = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, overrideAccess: true, depth: 0, limit: 1, req });
+      if (existing.docs[0]) return jsonRes(200, receipt(existing.docs[0], state.store, true));
+      // the price is the server's: the client's prices and totals are ignored
+      const priced = priceOrder(i.lines, i.governorate, state.catalog, state.rules);
+      if (!priced.ok) return jsonRes(409, { code: 'UNAVAILABLE', models: priced.models });
+      const pl = await rateLimit(`order-phone:${createHash('sha256').update(i.phone).digest('hex').slice(0, 32)}`, ORDER_PHONE_LIMIT, 24 * 60 * 60_000);
+      if (!pl.allowed) return Response.json({ code: 'PHONE_LIMITED', retryAfterSec: pl.retryAfterSec }, { status: 429, headers: { 'retry-after': String(pl.retryAfterSec), ...noStore } });
+      const code = orderCode();
+      let created: Order;
+      try {
+        created = await req.payload.create({
+          collection: 'orders',
+          overrideAccess: true,
+          req,
+          context: { system: true },
+          data: {
+            code, name: i.name, phone: i.phone, email: i.email, governorate: i.governorate, area: i.area, address: i.address, note: i.note,
+            items: priced.value.items, subtotalEgp: priced.value.subtotalEgp, deliveryEgp: priced.value.deliveryEgp, totalEgp: priced.value.totalEgp,
+            payment: i.payment, status: 'NEW', paymentStatus: 'PENDING', locale: i.locale, consentAt: new Date().toISOString(), idempotencyKey: i.idempotencyKey,
+          },
+        });
+      } catch (e) {
+        const again = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, overrideAccess: true, depth: 0, limit: 1, req });
+        if (again.docs[0]) return jsonRes(200, receipt(again.docs[0], state.store, true));
+        throw e;
+      }
+      await auditRow(req, 'order.created', 'order', created.id, undefined, { code, totalEgp: priced.value.totalEgp, payment: i.payment });
+      // Alerts after the order is saved; a missing or failed alert never fails the order.
+      const gov = GOVERNORATES.find((g) => g.value === i.governorate)?.ar ?? i.governorate;
+      const link = `${adminOrigin()}/admin/collections/orders/${encodeURIComponent(String(created.id))}`;
+      const alertStatus = state.store?.alertOn === false ? 'NOT_CONFIGURED' : await sendOrderAlert(state.store?.alertPhone, { code, items: priced.value.items, totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov, adminUrl: link }).catch(() => 'FAILED' as const);
+      await req.payload.update({ collection: 'orders', id: created.id, data: { alertStatus }, overrideAccess: true, req, context: { system: true } }).catch(() => undefined);
+      const to = leadsNotifyTo();
+      if (to) await sendMail({ to, idempotencyKey: `otonom-order-${code}`, ...orderAlertEmail({ code, id: created.id, summary: itemSummary(priced.value.items), totalEgp: priced.value.totalEgp, phone: i.phone, governorate: gov }, adminOrigin()) }, to).catch(() => undefined);
+      return jsonRes(201, receipt({ ...created, alertStatus }, state.store, false));
+    },
+  },
+  // ---------------- Staff (OWNER): order export, same rules as the bookings CSV ----------------
+  {
+    path: '/orders-export',
+    method: 'get',
+    handler: async (req) => {
+      const g = guard(req, 'leads.export');
+      if (g) return g;
+      const r = await req.payload.find({ collection: 'orders', overrideAccess: true, depth: 0, limit: 5000, pagination: false, sort: '-createdAt', req });
+      const head = ['code', 'createdAt', 'status', 'paymentStatus', 'payment', 'name', 'phone', 'email', 'governorate', 'area', 'address', 'items', 'subtotalEgp', 'deliveryEgp', 'totalEgp', 'note'];
+      const rows = r.docs.map((d) => [d.code, d.createdAt, d.status, d.paymentStatus, d.payment, d.name, d.phone, d.email, d.governorate, d.area, d.address, itemSummary(d.items ?? [], 'en'), d.subtotalEgp, d.deliveryEgp, d.totalEgp, d.note]);
+      await auditRow(req, 'order.export', 'order', 'all', undefined, { rows: rows.length });
+      const csv = '﻿' + [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+      return new Response(csv, { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="otonom-orders-${cairoDay()}.csv"`, ...noStore } });
+    },
+  },
+];
+
+/** What the customer gets back: the code, the server's totals, and the wallet details for the chosen method. */
+function receipt(o: Order, store: StoreSetting | null, replay: boolean) {
+  const pay = o.payment === 'vodafone_cash' ? { vodafoneNumber: store?.vodafoneNumber || null } : o.payment === 'instapay' ? { instapayHandle: store?.instapayHandle || null } : {};
+  return {
+    code: o.code,
+    items: (o.items ?? []).map((x) => ({ model: x.model, qty: x.qty, unitEgp: x.unitEgp, lineEgp: x.lineEgp })),
+    subtotalEgp: o.subtotalEgp, deliveryEgp: o.deliveryEgp, totalEgp: o.totalEgp, payment: o.payment, ...pay,
+    ...(replay ? { replay: true } : {}),
+  };
+}

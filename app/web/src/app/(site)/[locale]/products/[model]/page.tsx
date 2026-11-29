@@ -24,5 +24,6 @@ export default async function ProductPage({ params }: P) {
   if (!isLocale(value) || !product) notFound();
   const locale = value as Locale;
   const content = await loadSiteContent();
-  return <ProductV3 locale={locale} model={product.model} photo={content.controllers[product.model]?.photo ?? null} />;
+  const c = content.controllers[product.model];
+  return <ProductV3 locale={locale} model={product.model} photo={c?.photo ?? null} store={content.store.visible ? { priceEgp: c?.priceEgp ?? null, available: !!c?.available } : null} />;
 }

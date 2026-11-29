@@ -1,3 +1,5 @@
+import { AddToCart } from '@/components/store.tsx';
+import { egp } from '@/lib/store.ts';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n.ts';
@@ -63,7 +65,7 @@ const CONTROLLER_NOTES: Record<string, [string, string]> = {
 };
 
 /** One row card per controller (design v2 "02 Controllers"); facts come from the product registry only. */
-export function ControllerRows({ locale }: { locale: Locale }) {
+export function ControllerRows({ locale, store }: { locale: Locale; store?: Record<string, { priceEgp: number | null; available: boolean }> | null }) {
   return (
     <ul className="v2-ctrl-list">
       {PRODUCTS.map((product, index) => {
@@ -79,6 +81,12 @@ export function ControllerRows({ locale }: { locale: Locale }) {
               <span className="v2-ctrl-label">{tx(locale, 'وحدة تحكم ذكية', 'Smart controller')}</span>
               <span className="v2-pill"><Bidi text={tx(locale, `${product.channels} قنوات تحكم`, `${product.channels} control channels`)} locale={locale} /></span>
               {note ? <p><Bidi text={tx(locale, note[0], note[1])} locale={locale} /></p> : null}
+              {store?.[product.model] ? (
+                <div className="v2-actions store-buy" data-testid={`list-store-${product.model}`}>
+                  {store[product.model].priceEgp ? <span className="store-price">{egp(store[product.model].priceEgp as number, locale)}</span> : null}
+                  <AddToCart locale={locale} model={product.model} available={store[product.model].available && !!store[product.model].priceEgp} />
+                </div>
+              ) : null}
               <div className="v2-actions">
                 <a className="btn" href={`/${locale}/contact`}><Bidi text={tx(locale, `اسأل عن ${name}`, `Ask about ${name}`)} locale={locale} /></a>
                 {product.model === '16r' ? <a className="btn secondary" href={`/${locale}/smart-home/packages`}>{tx(locale, 'عرض الباقات', 'See packages')}</a> : null}

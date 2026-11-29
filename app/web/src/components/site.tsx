@@ -1,3 +1,4 @@
+import { CartLink } from '@/components/store.tsx';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { t, type Locale } from '@/lib/i18n.ts';
@@ -67,7 +68,7 @@ function LanguageLink({ locale, place = 'header' }: { locale: Locale; place?: 'h
   return <LangSwitch locale={locale} label={text} name={label(locale, 'English', 'العربية')} className="lang-link" />;
 }
 
-export function SiteHeader({ locale }: { locale: Locale }) {
+export function SiteHeader({ locale, cart = false }: { locale: Locale; cart?: boolean }) {
   const navLabel = label(locale, 'القائمة الرئيسية', 'Main navigation');
   return (
     <header className="header">
@@ -78,6 +79,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <nav className="nav nav-desktop" aria-label={navLabel}><NavLinks locale={locale} /></nav>
         <div className="header-actions">
           <LanguageLink locale={locale} />
+          {cart ? <CartLink locale={locale} /> : null}
           <BookVisitLink locale={locale} className="btn btn-sm header-book" />
         </div>
         <EscapableDetails className="menu-mobile">

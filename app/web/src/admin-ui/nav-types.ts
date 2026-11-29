@@ -3,10 +3,11 @@ import type { Permission } from '@otonom/domain';
 /** Menu types and the "current page" rule, with no runtime imports (safe in client components). */
 export type NavPageKey =
   | 'home' | 'leads' | 'siteNumbers' | 'packages' | 'controllers' | 'media' | 'announcement' | 'faqs' | 'contact'
-  | 'simRoutines' | 'simRules' | 'privacy' | 'bookingForm' | 'users' | 'accountSecurity' | 'reports' | 'settings' | 'hidden';
+  | 'simRoutines' | 'simRules' | 'privacy' | 'bookingForm' | 'users' | 'accountSecurity' | 'reports' | 'settings' | 'hidden'
+  | 'orders' | 'returns' | 'store';
 export type NavIcon =
   | 'home' | 'inbox' | 'chart' | 'box' | 'chip' | 'image' | 'megaphone' | 'help' | 'phone' | 'route' | 'sliders'
-  | 'shield' | 'form' | 'users' | 'lock' | 'report' | 'gear' | 'eyeOff';
+  | 'shield' | 'form' | 'users' | 'lock' | 'report' | 'gear' | 'eyeOff' | 'cart';
 
 export type NavPage = {
   key: NavPageKey;

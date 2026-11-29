@@ -3,6 +3,7 @@ import type { NavIcon } from './nav-types.ts';
 /** Admin line icons: 24×24, stroke 1.6, round caps — the same outline style as the site's icons (components/v3.tsx). */
 const PATHS: Record<NavIcon | 'phoneCall' | 'whatsapp' | 'logout' | 'arrow' | 'clock' | 'check' | 'off' | 'plus' | 'edit', string> = {
   home: "<path d='M3 10.5 12 3l9 7.5'/><path d='M5 9.5V21h14V9.5'/><path d='M9.5 21v-6h5v6'/>",
+  cart: "<path d='M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2'/><circle cx='9' cy='20' r='1.3'/><circle cx='17' cy='20' r='1.3'/>",
   inbox: "<path d='M3 13h5l1.5 3h5L16 13h5'/><path d='M5 5h14l2 8v6H3v-6z'/>",
   chart: "<path d='M4 20V10M10 20V4M16 20v-7M22 20H2'/>",
   box: "<path d='M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'/>",

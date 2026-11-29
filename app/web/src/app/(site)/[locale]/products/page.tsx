@@ -4,7 +4,7 @@ import { isLocale, type Locale } from '@/lib/i18n.ts';
 import { pageMetadata } from '@/lib/seo.ts';
 import { ControllerRows } from '@/components/products.tsx';
 import { SwashText } from '@/components/v2.tsx';
-import { PRODUCT_REVIEW_NOTICE, localProductText } from '@/lib/products.ts';
+import { PRODUCT_REVIEW_NOTICE, PRODUCT_REVIEW_NOTICE_STORE, localProductText } from '@/lib/products.ts';
 import { Bidi, isolateText } from '@/components/bidi.tsx';
 import { SmartProductSelector } from '@/components/SmartProductSelector.tsx';
 import { loadSiteContent } from '@/lib/site-content.ts';
@@ -35,11 +35,11 @@ export default async function ProductsPage({ params }: P) {
         <span className="v2-eyebrow"><Bidi text={locale === 'ar' ? 'وحدات تحكم OTONOM' : 'OTONOM Controllers'} locale={locale} /></span>
         <h1><SwashText text={locale === 'ar' ? 'وحدة تحكم لكل مساحة.' : 'One controller for every room size.'} word={locale === 'ar' ? 'مساحة.' : 'controller'} locale={locale} /></h1>
         <a className="btn secondary sim-entry-btn" href={`/${locale}/try`} data-testid="sim-entry">{SIM_ENTRY[locale].cta}</a>
-        <p className="hero-note"><Bidi text={localProductText(PRODUCT_REVIEW_NOTICE, locale)} locale={locale} /></p>
+        <p className="hero-note"><Bidi text={localProductText(content.store.visible ? PRODUCT_REVIEW_NOTICE_STORE : PRODUCT_REVIEW_NOTICE, locale)} locale={locale} /></p>
       </section>
       <section className="v2-section product-list-section" aria-labelledby="product-list-title">
         <h2 id="product-list-title" className="sr-only">{isolateText(locale === 'ar' ? '4R و6R و16R' : '4R, 6R and 16R', locale)}</h2>
-        <ControllerRows locale={locale} />
+        <ControllerRows locale={locale} store={content.store.visible ? Object.fromEntries(Object.entries(content.controllers).map(([m, c]) => [m, { priceEgp: c.priceEgp, available: c.available }])) : null} />
       </section>
       <section className="v2-section product-selector-section" aria-labelledby="product-selector-title">
         <div className="v2-section-head">
