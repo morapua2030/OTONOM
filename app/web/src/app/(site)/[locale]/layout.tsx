@@ -53,7 +53,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             </div>
           </div>
         ) : null}
-        <SiteHeader locale={locale} />
+        <SiteHeader locale={locale} cart={content.store.visible} />
         {/* tabIndex -1: the skip link moves focus into <main>, not only the scroll position */}
         <main id="main" className="wrap" tabIndex={-1}>
           {children}

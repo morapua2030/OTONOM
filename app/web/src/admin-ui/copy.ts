@@ -46,6 +46,23 @@ export const PAGE = {
     name: { ar: 'طلب حجز', en: 'Booking request' },
     line: { ar: 'بيانات الحجز: كلّم العميل، اكتب ملاحظة، وحدّث الحالة.', en: 'Booking details: call the customer, add a note, update the status.' },
   },
+  orders: {
+    name: { ar: 'الطلبات', en: 'Orders' },
+    one: { ar: 'طلب', en: 'Order' },
+    line: { ar: 'طلبات الكنترولرز من المتجر؛ كلّم العميل وأكّد الطلب.', en: 'Controller orders from the store; call the customer and confirm.' },
+  },
+  order: {
+    name: { ar: 'طلب', en: 'Order' },
+    line: { ar: 'تفاصيل الطلب: أكّد مع العميل، وحدّث الحالة والدفع.', en: 'Order details: confirm with the customer, update status and payment.' },
+  },
+  store: {
+    name: { ar: 'المتجر', en: 'Store' },
+    line: { ar: 'فتح المتجر، التوصيل، طرق الدفع، ورقم تنبيه الواتساب.', en: 'Store on or off, delivery, payment methods and the WhatsApp alert.' },
+  },
+  returns: {
+    name: { ar: 'نص الاسترجاع والضمان', en: 'Returns text' },
+    line: { ar: 'شروط الاسترجاع والضمان؛ لازم توافق عليه علشان المتجر يفتح.', en: 'Returns and warranty terms; approve them so the store opens.' },
+  },
   siteNumbers: {
     name: { ar: 'أرقام الموقع', en: 'Site numbers' },
     line: { ar: 'أرقام الزيارات والحجوزات، من غير ما نعرف مين الزائر.', en: 'Visit and booking numbers; no visitor is identified.' },
@@ -171,6 +188,8 @@ export const HOME = {
   cards: {
     newBookings: { ar: 'حجوزات جديدة مستنياك', en: 'New bookings waiting' },
     newBookingsAction: { ar: 'افتح الجديدة', en: 'Open new ones' },
+    newOrders: { ar: 'طلبات جديدة مستنياك', en: 'New orders waiting' },
+    newOrdersAction: { ar: 'افتح الطلبات', en: 'Open orders' },
     week: { ar: 'حجوزات آخر 7 أيام', en: 'Bookings in the last 7 days' },
     photos: { ar: 'صور مستنية موافقة', en: 'Photos waiting for approval' },
     photosAction: { ar: 'راجع الصور', en: 'Review photos' },
@@ -467,6 +486,66 @@ export const PRIVACY_F = {
   approved: { label: { ar: 'الموافقة على نص الخصوصية', en: 'Approve the privacy text' }, help: { ar: 'للمالك بس؛ لو اتشالت، فورم الحجز بيختفي.', en: 'Owner only; switching it off hides the booking form.' } },
   approvedBy: { label: { ar: 'وافق عليه', en: 'Approved by' } },
   approvedAt: { label: { ar: 'وقت الموافقة', en: 'Approved at' } },
+} as const;
+
+/** R5: the orders part of the privacy text, approved on its own (the store needs it). */
+export const PRIVACY_ORDERS_F = {
+  body: { label: { ar: 'جزء الطلبات في نص الخصوصية', en: 'Orders part of the privacy text' }, help: { ar: 'مسودة؛ بتظهر بس بعد موافقة المالك.', en: 'A draft; shown only after the owner approves it.' } },
+  approved: { label: { ar: 'الموافقة على جزء الطلبات', en: 'Approve the orders part' }, help: { ar: 'للمالك بس؛ من غيرها المتجر مقفول.', en: 'Owner only; without it the store stays closed.' } },
+} as const;
+
+/** R5 orders (admin words). */
+export const ORDER_F = {
+  code: { label: { ar: 'رقم الطلب', en: 'Order code' } },
+  customer: { ar: 'العميل', en: 'Customer' },
+  delivery: { ar: 'التوصيل', en: 'Delivery' },
+  items: { ar: 'المنتجات والحساب', en: 'Items and totals' },
+  followUp: { ar: 'المتابعة', en: 'Follow-up' },
+  technical: { ar: 'تفاصيل تقنية', en: 'Technical details' },
+  name: { label: { ar: 'الاسم', en: 'Name' } },
+  phone: { label: { ar: 'الموبايل', en: 'Mobile' }, help: { ar: `موبايل مصري، متخزّن ${ltr('+20…')}.`, en: 'Egyptian mobile, stored as +20…' } },
+  email: { label: { ar: 'الإيميل', en: 'E-mail' } },
+  governorate: { label: { ar: 'المحافظة', en: 'Governorate' } },
+  area: { label: { ar: 'المنطقة', en: 'Area' } },
+  address: { label: { ar: 'العنوان', en: 'Address' } },
+  note: { label: { ar: 'ملاحظة العميل', en: 'Customer note' } },
+  lines: { label: { ar: 'المنتجات', en: 'Items' }, one: { ar: 'منتج', en: 'Item' } },
+  model: { label: { ar: 'الكنترولر', en: 'Controller' } },
+  qty: { label: { ar: 'العدد', en: 'Qty' } },
+  unit: { label: { ar: 'سعر الواحدة (ج.م)', en: 'Unit price (EGP)' } },
+  line: { label: { ar: 'الإجمالي (ج.م)', en: 'Line total (EGP)' } },
+  subtotal: { label: { ar: 'المنتجات (ج.م)', en: 'Subtotal (EGP)' } },
+  deliveryFee: { label: { ar: 'التوصيل (ج.م)', en: 'Delivery (EGP)' } },
+  total: { label: { ar: 'الإجمالي (ج.م)', en: 'Total (EGP)' }, help: { ar: 'اتحسب على السيرفر وقت الطلب.', en: 'Computed by the server when ordered.' } },
+  payment: { label: { ar: 'طريقة الدفع', en: 'Payment method' } },
+  status: { label: { ar: 'حالة الطلب', en: 'Order status' } },
+  paymentStatus: { label: { ar: 'الدفع', en: 'Payment' }, help: { ar: 'غيّرها لـ «اتدفع» بعد ما تتأكد من الفلوس.', en: 'Set Paid once the money is confirmed.' } },
+  paidBy: { label: { ar: 'أكّد الدفع', en: 'Payment confirmed by' } },
+  paidAt: { label: { ar: 'وقت تأكيد الدفع', en: 'Payment confirmed at' } },
+  alert: { label: { ar: 'تنبيه الواتساب', en: 'WhatsApp alert' } },
+  locale: { label: { ar: 'لغة العميل', en: "Customer's language" } },
+  consentAt: { label: { ar: 'وقت الموافقة على الشروط', en: 'Terms accepted at' } },
+} as const;
+
+/** R5 store settings (admin words). */
+export const STORE_F = {
+  open: { label: { ar: 'المتجر مفتوح', en: 'Store open' }, help: { ar: 'بيظهر بس لو نص الخصوصية والاسترجاع متوافق عليهم.', en: 'Shown only when the privacy and returns texts are approved.' } },
+  freeDelivery: { label: { ar: 'التوصيل مجاني', en: 'Free delivery' }, help: { ar: 'لو اتقفل، بيتحسب سعر المحافظة من الجدول.', en: 'When off, the governorate fee below applies.' } },
+  fees: { label: { ar: 'سعر التوصيل لكل محافظة', en: 'Delivery fee per governorate' }, one: { ar: 'محافظة', en: 'Governorate' } },
+  feeEgp: { label: { ar: 'سعر التوصيل (ج.م)', en: 'Delivery fee (EGP)' } },
+  cod: { label: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' } },
+  vodafoneCash: { label: { ar: 'فودافون كاش', en: 'Vodafone Cash' } },
+  vodafoneNumber: { label: { ar: 'رقم فودافون كاش', en: 'Vodafone Cash number' }, help: { ar: 'بيظهر للعميل بعد الطلب.', en: 'Shown to the customer after ordering.' } },
+  instapay: { label: { ar: 'إنستاباي', en: 'InstaPay' } },
+  instapayHandle: { label: { ar: 'عنوان إنستاباي', en: 'InstaPay address' }, help: { ar: 'بيظهر للعميل بعد الطلب.', en: 'Shown to the customer after ordering.' } },
+  alertOn: { label: { ar: 'تنبيه واتساب بالطلبات الجديدة', en: 'WhatsApp alert for new orders' } },
+  alertPhone: { label: { ar: 'رقم واتساب التنبيه', en: 'Alert WhatsApp number' }, help: { ar: `بالشكل الدولي، زي ${ltr('+2010…')}.`, en: 'International format, like +2010…' } },
+} as const;
+
+/** R5 controllers: price and availability. */
+export const CONTROLLER_STORE_F = {
+  price: { label: { ar: 'السعر (ج.م)', en: 'Price (EGP)' }, help: { ar: 'رقم صحيح بالجنيه؛ بيظهر على الموقع.', en: 'Whole pounds; shown on the site.' } },
+  available: { label: { ar: 'متاح للطلب', en: 'Available to order' }, help: { ar: 'لو اتقفل: «مش متاح دلوقتي» ومفيش زرار.', en: 'When off: "not available now", no button.' } },
 } as const;
 
 export const BOOKING_FORM_F = {

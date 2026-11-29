@@ -12,10 +12,10 @@ test('public marketing mode is fail-closed outside Vercel Production', () => {
 });
 
 test('public marketing routing blocks all private application surfaces', () => {
-  for (const path of ['/api/ready', '/api/graphql', '/graphql', '/ar/account', '/en/cart', '/ar/checkout', '/en/shop', '/ar/support/warranty', '/en/preview/bidi-samples']) {
+  for (const path of ['/api/ready', '/api/graphql', '/graphql', '/ar/account', '/en/shop', '/ar/support/warranty', '/en/preview/bidi-samples']) {
     assert.equal(isPrivatePublicRoute(path), true, path);
   }
-  for (const path of ['/ar', '/en/products/4r', '/ar/solutions', '/en/business/request-a-proposal', '/robots.txt']) {
+  for (const path of ['/ar', '/en/products/4r', '/ar/solutions', '/en/business/request-a-proposal', '/robots.txt', '/en/cart', '/ar/checkout', '/ar/legal/returns']) {
     assert.equal(isPrivatePublicRoute(path), false, path);
   }
   assert.equal(isAdministrativePath('/staff/login'), true);
@@ -77,7 +77,7 @@ test('public host: marketing pages only; /admin and /staff go to the admin host;
   }
   assert.equal(isPublicHostEndpoint('POST', '/api/e'), true);
   assert.equal(isPublicHostEndpoint('GET', '/api/e'), false);
-  assert.deepEqual(PUBLIC_HOST_ENDPOINTS.map((e) => `${e.method} ${e.path}`), ['POST /api/e', 'POST /api/booking', 'GET /api/cron/daily']);
+  assert.deepEqual(PUBLIC_HOST_ENDPOINTS.map((e) => `${e.method} ${e.path}`), ['POST /api/e', 'POST /api/booking', 'POST /api/order', 'GET /api/cron/daily']);
   assert.deepEqual(decide('GET', '/api/cron/daily', PUBLIC_HOST), { kind: 'pass', noindex: true });
   assert.deepEqual(decide('POST', '/api/cron/daily', PUBLIC_HOST), { kind: 'not-found' });
 });

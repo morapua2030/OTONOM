@@ -20,6 +20,7 @@ export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }>
     key: 'bookings',
     pages: [
       { key: 'leads', href: '/admin/collections/leads', icon: 'inbox', perms: ['leads.write'] },
+      { key: 'orders', href: '/admin/collections/orders', icon: 'cart', perms: ['leads.write'] },
       { key: 'siteNumbers', href: '/admin/sales', icon: 'chart', perms: ['metrics.read'] },
     ],
   },
@@ -40,12 +41,14 @@ export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }>
       { key: 'simRoutines', href: '/admin/collections/sim-routines', icon: 'route', perms: ['content.edit'] },
       { key: 'simRules', href: '/admin/globals/sim-rules', icon: 'sliders', perms: ['settings.stage'] },
       { key: 'privacy', href: '/admin/globals/privacy-policy', icon: 'shield', perms: ['content.edit'] },
+      { key: 'returns', href: '/admin/globals/returns-policy', icon: 'shield', perms: ['content.edit'] },
     ],
   },
   {
     key: 'settings',
     pages: [
       { key: 'bookingForm', href: '/admin/globals/intake-settings', icon: 'form', perms: ['intake.settings'] },
+      { key: 'store', href: '/admin/globals/store-settings', icon: 'cart', perms: ['intake.settings'] },
       { key: 'users', href: '/admin/collections/users', icon: 'users', perms: ['user.role_change'] },
       { key: 'reports', href: '/admin/kpi', icon: 'report', perms: ['kpi.read'] },
       { key: 'settings', href: '/admin/globals/settings', icon: 'gear', perms: ['settings.stage'] },

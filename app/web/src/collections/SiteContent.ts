@@ -1,4 +1,4 @@
-import type { Access, CollectionConfig, Field, GlobalConfig } from 'payload';
+import type { Access, CollectionConfig, Field, GlobalAfterChangeHook, GlobalBeforeChangeHook, GlobalConfig } from 'payload';
 import { exposeDomainErrorCodes } from '../lib/errors.ts';
 import { mfaOk, nobody, perm, staffOnly } from '../lib/access.ts';
 import { auditRow } from '../lib/audit.ts';
@@ -14,10 +14,11 @@ import {
 import { PACKAGE_ITEM_KEYS, SMART_HOME_PACKAGE_IDS } from '../lib/smart-home-packages.ts';
 import { PRODUCT_MODELS } from '../lib/products.ts';
 import { RORDER } from '../lib/simulator/rules.ts';
+import { GOVERNORATES } from '../lib/store.ts';
 import { can } from '@otonom/domain';
 import { failAfterChangeForTests } from '../lib/test-failures.ts';
 import {
-  ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
+  ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, CONTROLLER_STORE_F, ORDER_F, PRIVACY_ORDERS_F, STORE_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
   MODEL_COPY, NETWORK_COPY, NOT_ON_SITE, optionsOf, ORDER_COPY, PACKAGE_F, PAGE, pairLabels, PRIVACY_F, REVIEW_COPY, ROUTINE_COPY,
   ROUTINE_F, SERVICE_COPY, SIM_RULES_F, type Pair,
 } from '../admin-ui/copy.ts';
@@ -55,8 +56,12 @@ const review = {
   admin: { ...REVIEW_FIELD.admin, description: REVIEW_COPY.help },
 } as unknown as Field;
 
+type BeforeArgs = Parameters<GlobalBeforeChangeHook>[0];
+type AfterArgs = Parameters<GlobalAfterChangeHook>[0];
+type StaffUser = NonNullable<Parameters<typeof mfaOk>[0]>;
+
 /** Published content is public (it is shown on the site); staff with MFA also see drafts. */
-const publishedOrStaff: Access = ({ req }) => (req.user && mfaOk(req.user as any) && staffOnly({ req } as any) ? true : { _status: { equals: 'published' } });
+const publishedOrStaff: Access = ({ req }) => (req.user && mfaOk(req.user as StaffUser) && staffOnly({ req } as any) ? true : { _status: { equals: 'published' } });
 
 const contentAccess = {
   read: publishedOrStaff,
@@ -129,12 +134,20 @@ export const CatalogControllers: CollectionConfig = {
       label: CONTROLLER_F.override.label,
       type: 'checkbox',
       defaultValue: false,
-      access: { create: ({ req }) => !!req.user && can((req.user as any).role, 'settings.stage'), update: ({ req }) => !!req.user && can((req.user as any).role, 'settings.stage') },
+      access: { create: ({ req }) => !!req.user && can((req.user as StaffUser).role, 'settings.stage'), update: ({ req }) => !!req.user && can((req.user as StaffUser).role, 'settings.stage') },
       admin: { description: CONTROLLER_F.override.help },
     },
     { name: 'photo', label: CONTROLLER_F.photo.label, type: 'upload', relationTo: 'media', admin: { description: CONTROLLER_F.photo.help } },
     ...pair('note', { max: 400, textarea: true, required: false, label: CONTROLLER_F.note.label, help: INTERNAL }),
     { name: 'inPackages', label: CONTROLLER_F.inPackages.label, type: 'checkbox', defaultValue: false, admin: { description: INTERNAL } },
+    // R5 store: the price shown on the site and the per-board order switch (no stock counts in the testing phase)
+    {
+      type: 'row',
+      fields: [
+        { name: 'priceEgp', label: CONTROLLER_STORE_F.price.label, type: 'number', validate: (v: unknown) => (v === null || v === undefined ? true : intIn(1, 1_000_000, 'Price (EGP)')(v)), admin: { width: '50%', description: CONTROLLER_STORE_F.price.help } },
+        { name: 'available', label: CONTROLLER_STORE_F.available.label, type: 'checkbox', defaultValue: true, admin: { width: '50%', description: CONTROLLER_STORE_F.available.help } },
+      ],
+    },
     review,
   ],
   hooks: {
@@ -253,7 +266,7 @@ export const Announcement: GlobalConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data }: any) => {
+      ({ data }: BeforeArgs) => {
         if (data?.enabled && !(String(data.textAr ?? '').trim() && String(data.textEn ?? '').trim())) invalid('ANNOUNCEMENT_TEXT_REQUIRED');
         if (data?.activeFrom && data?.activeTo && new Date(data.activeTo) < new Date(data.activeFrom)) invalid('ANNOUNCEMENT_DATES');
         return data;
@@ -294,7 +307,7 @@ export const PrivacyPolicy: GlobalConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: PRIVACY_F.approved.label,
-      access: { update: ({ req }) => !!req.user && mfaOk(req.user as any) && can((req.user as any).role, 'privacy.approve') },
+      access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
       admin: { description: PRIVACY_F.approved.help },
     },
     {
@@ -304,13 +317,28 @@ export const PrivacyPolicy: GlobalConfig = {
         { name: 'approvedAt', label: PRIVACY_F.approvedAt.label, type: 'date', admin: { readOnly: true, width: '50%', components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } } },
       ],
     },
+    // R5: the orders part, approved separately so a draft never changes the approved booking text
+    ...pair('ordersSection', { max: 4000, textarea: true, required: false, label: PRIVACY_ORDERS_F.body.label, help: PRIVACY_ORDERS_F.body.help }),
+    {
+      name: 'ordersApproved',
+      type: 'checkbox',
+      defaultValue: false,
+      label: PRIVACY_ORDERS_F.approved.label,
+      access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
+      admin: { description: PRIVACY_ORDERS_F.approved.help },
+    },
   ],
   hooks: {
     beforeChange: [
-      ({ data, originalDoc, req }: any) => {
+      ({ data, originalDoc, req }: BeforeArgs) => {
+        const changedOrders = ['ordersSectionAr', 'ordersSectionEn'].some((f) => f in (data ?? {}) && data[f] !== originalDoc?.[f]);
+        if (changedOrders && originalDoc?.ordersApproved && !(data?.ordersApproved && can((req.user as StaffUser | null)?.role, 'privacy.approve'))) data.ordersApproved = false;
+        return data;
+      },
+      ({ data, originalDoc, req }: BeforeArgs) => {
         const changedText = ['bodyAr', 'bodyEn'].some((f) => f in (data ?? {}) && data[f] !== originalDoc?.[f]);
         // editing the approved text withdraws the approval until the OWNER approves the new wording
-        if (changedText && originalDoc?.approved && !(data?.approved && can((req.user as any)?.role, 'privacy.approve'))) data.approved = false;
+        if (changedText && originalDoc?.approved && !(data?.approved && can((req.user as StaffUser | null)?.role, 'privacy.approve'))) data.approved = false;
         if (data?.approved && !originalDoc?.approved) {
           data.approvedBy = req.user ? String(req.user.id) : 'system';
           data.approvedAt = new Date().toISOString();
@@ -323,7 +351,7 @@ export const PrivacyPolicy: GlobalConfig = {
       },
     ],
     afterChange: [
-      async ({ doc, previousDoc, req, context }: any) => {
+      async ({ doc, previousDoc, req, context }: AfterArgs) => {
         if (!context?.systemSeed && !!previousDoc?.approved !== !!doc.approved) await auditRow(req, doc.approved ? 'privacy.approved' : 'privacy.withdrawn', 'privacy_policy', 'privacy-policy', { approved: !!previousDoc?.approved }, { approved: !!doc.approved });
         else if (!context?.systemSeed) await auditRow(req, 'privacy.edited', 'privacy_policy', 'privacy-policy', undefined, { approved: !!doc.approved });
         revalidateSiteContent();
@@ -346,7 +374,7 @@ export const IntakeSettings: GlobalConfig = {
   ],
   hooks: {
     afterChange: [
-      async ({ doc, previousDoc, req, context }: any) => {
+      async ({ doc, previousDoc, req, context }: AfterArgs) => {
         if (!context?.systemSeed) await auditRow(req, 'intake.settings', 'intake_settings', 'intake-settings', { enabled: !!previousDoc?.enabled, retentionMonths: previousDoc?.retentionMonths ?? null }, { enabled: !!doc.enabled, retentionMonths: doc.retentionMonths });
         revalidateSiteContent();
         return doc;
@@ -355,5 +383,117 @@ export const IntakeSettings: GlobalConfig = {
   },
 };
 
+/** R5 returns & warranty text (same owner-approval gate as the privacy text; the store needs it approved). */
+export const ReturnsPolicy: GlobalConfig = {
+  slug: 'returns-policy',
+  label: PAGE.returns.name,
+  admin: { group: GROUP.site, description: PAGE.returns.line },
+  versions: { max: 100 },
+  access: { read: () => true, readVersions: staffOnly, update: perm('content.edit') },
+  fields: [
+    ...pair('body', { max: 12000, textarea: true, label: PAGE.returns.name, help: PRIVACY_ORDERS_F.body.help }),
+    { name: 'lastUpdated', label: PRIVACY_F.lastUpdated.label, type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
+    {
+      name: 'approved',
+      type: 'checkbox',
+      defaultValue: false,
+      label: PRIVACY_F.approved.label,
+      access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
+      admin: { description: PRIVACY_ORDERS_F.approved.help },
+    },
+    { name: 'approvedBy', label: PRIVACY_F.approvedBy.label, type: 'text', admin: { readOnly: true } },
+  ],
+  hooks: {
+    beforeChange: [
+      ({ data, originalDoc, req }: BeforeArgs) => {
+        const changedText = ['bodyAr', 'bodyEn'].some((f) => f in (data ?? {}) && data[f] !== originalDoc?.[f]);
+        if (changedText && originalDoc?.approved && !(data?.approved && can((req.user as StaffUser | null)?.role, 'privacy.approve'))) data.approved = false;
+        data.approvedBy = data?.approved ? (originalDoc?.approved ? originalDoc.approvedBy : String(req.user?.id ?? 'system')) : null;
+        return data;
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req }: AfterArgs) => {
+        await auditRow(req, !!previousDoc?.approved !== !!doc.approved ? (doc.approved ? 'returns.approved' : 'returns.withdrawn') : 'returns.edited', 'returns_policy', 'returns-policy', { approved: !!previousDoc?.approved }, { approved: !!doc.approved });
+        revalidateSiteContent();
+        return doc;
+      },
+    ],
+  },
+};
+
+/** R5 store settings (OWNER, audited). Read only by staff; the public site gets the public parts through the server. */
+export const StoreSettings: GlobalConfig = {
+  slug: 'store-settings',
+  label: PAGE.store.name,
+  admin: { group: GROUP.settings, description: PAGE.store.line },
+  versions: { max: 100 },
+  access: { read: staffOnly, update: perm('intake.settings') },
+  fields: [
+    {
+      type: 'row',
+      fields: [
+        { name: 'open', type: 'checkbox', defaultValue: true, label: STORE_F.open.label, admin: { width: '50%', description: STORE_F.open.help } },
+        { name: 'freeDelivery', type: 'checkbox', defaultValue: true, label: STORE_F.freeDelivery.label, admin: { width: '50%', description: STORE_F.freeDelivery.help } },
+      ],
+    },
+    {
+      name: 'fees',
+      label: STORE_F.fees.label,
+      labels: { singular: STORE_F.fees.one, plural: STORE_F.fees.label },
+      type: 'array',
+      maxRows: 27,
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'governorate', label: ORDER_F.governorate.label, type: 'select', required: true, options: GOVERNORATES.map((g) => ({ value: g.value, label: { ar: g.ar, en: g.en } })) },
+            { name: 'feeEgp', label: STORE_F.feeEgp.label, type: 'number', required: true, defaultValue: 0, validate: intIn(0, 100_000, 'Delivery fee (EGP)') },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'cod', type: 'checkbox', defaultValue: true, label: STORE_F.cod.label },
+        { name: 'vodafoneCash', type: 'checkbox', defaultValue: true, label: STORE_F.vodafoneCash.label },
+        { name: 'instapay', type: 'checkbox', defaultValue: true, label: STORE_F.instapay.label },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'vodafoneNumber', label: STORE_F.vodafoneNumber.label, type: 'text', maxLength: 20, admin: { width: '50%', description: STORE_F.vodafoneNumber.help } },
+        { name: 'instapayHandle', label: STORE_F.instapayHandle.label, type: 'text', maxLength: 80, admin: { width: '50%', description: STORE_F.instapayHandle.help } },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'alertOn', type: 'checkbox', defaultValue: true, label: STORE_F.alertOn.label, admin: { width: '50%' } },
+        { name: 'alertPhone', label: STORE_F.alertPhone.label, type: 'text', maxLength: 20, validate: (v: unknown) => (!v || (typeof v === 'string' && /^\+[1-9]\d{7,14}$/.test(v.trim())) ? true : 'Alert number must be like +2010…'), admin: { width: '50%', description: STORE_F.alertPhone.help } },
+      ],
+    },
+  ],
+  hooks: {
+    beforeChange: [
+      ({ data }: BeforeArgs) => {
+        // one row per governorate: the last row for a governorate wins
+        if (Array.isArray(data?.fees)) data.fees = [...new Map(data.fees.map((r: { governorate?: string }) => [r.governorate, r])).values()];
+        return data;
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, req }: AfterArgs) => {
+        const pick = (g: Record<string, unknown> | undefined) => ({ open: !!g?.open, freeDelivery: !!g?.freeDelivery, cod: !!g?.cod, vodafoneCash: !!g?.vodafoneCash, instapay: !!g?.instapay, alertOn: !!g?.alertOn, fees: ((g?.fees as unknown[] | undefined) ?? []).length });
+        await auditRow(req, 'store.settings', 'store_settings', 'store-settings', pick(previousDoc), pick(doc));
+        revalidateSiteContent();
+        return doc;
+      },
+    ],
+  },
+};
+
 export const siteContentCollections: CollectionConfig[] = [CatalogPackages, CatalogControllers, SimRoutines, ServiceFaqs];
-export const siteContentGlobals: GlobalConfig[] = [ContactSettings, Announcement, SimRules, PrivacyPolicy, IntakeSettings];
+export const siteContentGlobals: GlobalConfig[] = [ContactSettings, Announcement, SimRules, PrivacyPolicy, IntakeSettings, ReturnsPolicy, StoreSettings];

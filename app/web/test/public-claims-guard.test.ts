@@ -11,7 +11,8 @@ function publicSources(): Array<[string, string]> {
   for (const root of PUBLIC_ROOTS) {
     for (const entry of readdirSync(new URL(`${root}/`, SRC), { recursive: true }) as string[]) {
       const rel = `${root}/${entry.replaceAll('\\', '/')}`;
-      if (!/\.(ts|tsx)$/.test(rel) || rel.startsWith('components/admin/') || GATED.test(rel)) continue;
+      // R5 (owner 2026-11-29): the store component is the one place that offers a cart (gated, checked below)
+      if (!/\.(ts|tsx)$/.test(rel) || rel.startsWith('components/admin/') || rel === 'components/store.tsx' || GATED.test(rel)) continue;
       files.push([rel, readFileSync(new URL(rel, SRC), 'utf8')]);
     }
   }
@@ -26,6 +27,15 @@ test('public components and copy never offer a cart or an immediate purchase', (
       assert.doesNotMatch(source, phrase, `${rel} contains a purchase claim`);
     }
   }
+});
+
+test('R5: the cart is offered only while the store is open (pages pass store data only behind content.store.visible)', () => {
+  for (const page of ['products/page.tsx', 'products/[model]/page.tsx', 'cart/page.tsx', 'checkout/page.tsx', 'legal/returns/page.tsx']) {
+    const source = readFileSync(new URL(`app/(site)/[locale]/${page}`, SRC), 'utf8');
+    assert.match(source, /content\.store\.visible/, page);
+  }
+  const layout = readFileSync(new URL('app/(site)/[locale]/layout.tsx', SRC), 'utf8');
+  assert.match(layout, /<SiteHeader locale=\{locale\} cart=\{content\.store\.visible\} \/>/);
 });
 
 test('gated commerce and portal pages stay out of the sitemap and always send noindex', () => {

@@ -98,10 +98,16 @@ async function main() {
     const r = await anon.req(m, p, m === 'POST' ? { json: {} } : {});
     rec.add(`APP-G1-${p}`, 'G-1', `${p} disabled server-side in PREVIEW`, r.status === 404, r.status);
   }
-  for (const p of ['shop', 'cart', 'checkout', 'account', 'support/warranty'])
+  for (const p of ['shop', 'account', 'support/warranty'])
     for (const l of ['ar', 'en']) {
       const r = await anon.get(`/${l}/${p}`);
       rec.add(`APP-G2-${l}-${p}`, 'G-2', `/${l}/${p} informational, noindex, no form`, r.status === 200 && r.text.includes('data-stage="PREVIEW"') && /noindex/.test(r.text) && !/<form/i.test(r.text), r.status);
+    }
+  // R5 (owner 2026-11-29): /cart and /checkout are the simple store's pages; while the store is closed they do not exist
+  for (const p of ['cart', 'checkout'])
+    for (const l of ['ar', 'en']) {
+      const r = await anon.get(`/${l}/${p}`);
+      rec.add(`APP-G2-${l}-${p}`, 'G-2', `/${l}/${p} answers 404 while the store is closed`, r.status === 404 && !/<form/i.test(r.text), r.status);
     }
   // ---------- RFQ intake (P-A) ----------
   const okBody = rfqBody();

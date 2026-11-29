@@ -1,6 +1,7 @@
 import type { AdminViewServerProps } from 'payload';
 import { LEAD_STATUSES } from '@/lib/leads.ts';
 import { metricsSummary, type MetricEvent } from '@/lib/metrics.ts';
+import { egp, ORDER_STATUSES } from '@/lib/store.ts';
 import { domainDb } from '@/lib/server.ts';
 import { EVENT_COPY, LEAD_PACKAGE_COPY, LEAD_STATUS_COPY, PAGE, pick, SALES_V } from '@/admin-ui/copy.ts';
 import { count as fmt } from '@/admin-ui/format.ts';
@@ -35,6 +36,14 @@ export async function SalesView(props: AdminViewServerProps) {
     ]);
     leads = { newToday, waiting, byStatus: LEAD_STATUSES.map((st, i) => [pick(LEAD_STATUS_COPY[st.value].label, lang), byStatus[i] ?? 0]) };
   }
+  // R5: orders by status and this month's confirmed total (confirmed, shipped or delivered)
+  let orders: { byStatus: Array<[string, number]>; monthTotal: number } | null = null;
+  if (staff.can('leads.read')) {
+    const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+    const counts = await Promise.all(ORDER_STATUSES.map((st) => payload.count({ collection: 'orders', where: { status: { equals: st.value } }, overrideAccess: true }).then((r) => r.totalDocs).catch(() => 0)));
+    const confirmed = await payload.find({ collection: 'orders', where: { and: [{ status: { in: ['CONFIRMED', 'SHIPPED', 'DELIVERED'] } }, { createdAt: { greater_than_equal: month.toISOString() } }] }, overrideAccess: true, depth: 0, limit: 5000, pagination: false, select: { totalEgp: true } }).then((r) => r.docs as Array<{ totalEgp?: number | null }>).catch((): Array<{ totalEgp?: number | null }> => []);
+    orders = { byStatus: ORDER_STATUSES.map((st, i) => [lang === 'ar' ? st.ar : st.en, counts[i] ?? 0]), monthTotal: confirmed.reduce((sum, d) => sum + (typeof d.totalEgp === 'number' ? d.totalEgp : 0), 0) };
+  }
   const metrics = staff.can('metrics.read') ? await metricsSummary(domainDb()).catch(() => null) : null;
   return (
     <StaffShell {...shell}>
@@ -55,6 +64,24 @@ export async function SalesView(props: AdminViewServerProps) {
           <div className={s.actions}>
             <a className={s.btn} href="/admin/collections/leads">{t('openBookings')}</a>
             {staff.can('leads.export') ? <a className={`${s.btn} ${s.btnSecondary}`} href="/api/leads-export" data-testid="sales-export">{t('export')}</a> : null}
+          </div>
+        </section>
+      ) : null}
+      {orders ? (
+        <section className={s.section} data-testid="sales-orders">
+          <h2>{lang === 'ar' ? 'الطلبات' : 'Orders'}</h2>
+          <div className={s.grid}>
+            <div className={s.card}><span className={s.muted}>{lang === 'ar' ? 'المؤكد الشهر ده' : 'Confirmed this month'}</span><strong className={s.securityValue} data-testid="sales-orders-month">{egp(orders.monthTotal, lang)}</strong></div>
+          </div>
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead><tr><th scope="col">{t('status')}</th><th scope="col">{lang === 'ar' ? 'طلبات' : 'Orders'}</th></tr></thead>
+              <tbody>{orders.byStatus.map(([label, n]) => <tr key={label}><td data-label={t('status')}>{label}</td><td>{fmt(Number(n))}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div className={s.actions}>
+            <a className={s.btn} href="/admin/collections/orders">{lang === 'ar' ? 'افتح الطلبات' : 'Open orders'}</a>
+            {staff.can('leads.export') ? <a className={`${s.btn} ${s.btnSecondary}`} href="/api/orders-export" data-testid="orders-export">{lang === 'ar' ? 'نزّل الطلبات CSV' : 'Download orders CSV'}</a> : null}
           </div>
         </section>
       ) : null}

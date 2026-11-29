@@ -2,7 +2,7 @@ import { testHarnessBuild } from './test-harness.ts';
 
 const ADMIN_PREFIXES = ['/admin', '/staff'];
 const PRIVATE_PREFIXES = ['/api', '/graphql'];
-const PRIVATE_LOCALIZED_PREFIXES = ['/account', '/cart', '/checkout', '/shop', '/preview', '/support/warranty'];
+const PRIVATE_LOCALIZED_PREFIXES = ['/account', '/shop', '/preview', '/support/warranty'];
 const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/forgot', '/admin/reset', '/admin/logout', '/admin/unauthorized'];
 
 const STATIC_PREFIXES = ['/brand', '/fonts', '/products'];
@@ -75,6 +75,7 @@ export function hostRole(host: string | null | undefined, env: NodeJS.ProcessEnv
 export const PUBLIC_HOST_ENDPOINTS: ReadonlyArray<{ method: 'POST' | 'GET'; path: string }> = [
   { method: 'POST', path: '/api/e' },
   { method: 'POST', path: '/api/booking' },
+  { method: 'POST', path: '/api/order' },
   { method: 'GET', path: '/api/cron/daily' },
 ];
 export const isPublicHostEndpoint = (method: string, pathname: string) =>

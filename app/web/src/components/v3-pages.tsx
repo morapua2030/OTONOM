@@ -1,3 +1,5 @@
+import { AddToCart } from '@/components/store.tsx';
+import { egp } from '@/lib/store.ts';
 import Image from 'next/image';
 import type { Locale } from '@/lib/i18n.ts';
 import { SITE_COPY } from '@/lib/site-copy.ts';
@@ -159,7 +161,7 @@ export function SmartHomeLanding({ locale, packages }: { locale: Locale; package
 const MODEL_KEY: Record<ProductModel, '16R' | '4R' | '6R'> = { '16r': '16R', '4r': '4R', '6r': '6R' };
 
 /** Design v3.1 "06 Product" (no spec table: specs are out of scope, DR-106). */
-export function ProductV3({ locale, model, photo }: { locale: Locale; model: ProductModel; photo?: MediaImage | null }) {
+export function ProductV3({ locale, model, photo, store }: { locale: Locale; model: ProductModel; photo?: MediaImage | null; store?: { priceEgp: number | null; available: boolean } | null }) {
   const t = INNER[locale];
   const copy = SITE_COPY[locale].prod;
   const p = copy[MODEL_KEY[model]];
@@ -174,6 +176,13 @@ export function ProductV3({ locale, model, photo }: { locale: Locale; model: Pro
           <h1><Bidi text={p.h1} locale={locale} /></h1>
           <span className="v2-pill"><Bidi text={p.ch} locale={locale} /></span>
           <p className="v2-lead"><Bidi text={p.line} locale={locale} /></p>
+          {/* R5 store: price and order button, only while the store is open */}
+          {store ? (
+            <div className="v2-actions store-buy" data-testid="product-store">
+              {store.priceEgp ? <span className="store-price" data-testid="product-price">{egp(store.priceEgp, locale)}</span> : null}
+              <AddToCart locale={locale} model={model} available={store.available && !!store.priceEgp} />
+            </div>
+          ) : null}
           <div className="v2-actions">
             <a className="btn" href={whatsappHref(talk)} {...EXTERNAL_LINK}>{t.bookVisit}</a>
             <a className="btn secondary" href={L(locale, '/smart-home/packages')}>{t.seePackages}</a>

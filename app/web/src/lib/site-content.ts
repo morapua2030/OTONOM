@@ -17,6 +17,7 @@ import { SIMD } from './simulator/copy.ts';
 import { AC_CHANNELS, CHANNELS_PER_DEVICE, ENGINEER_REVIEW_ABOVE, RORDER, routine, type RoutineId } from './simulator/rules.ts';
 import { PRIVACY_DRAFT } from './privacy-draft.ts';
 import { SITE_CONTENT_TAG } from './content-workflow.ts';
+import { DEFAULT_PRICES, storeRulesFrom, storeVisible, validPrice, type Governorate, type PaymentMethod } from './store.ts';
 
 export type Pair = { ar: string; en: string };
 /** An approved admin-uploaded image (owner 2026-11-15): its URL, bilingual alt text and intrinsic size. */
@@ -26,13 +27,16 @@ export const SERVICE_KEYS: readonly ServiceKey[] = ['iot', 'soft', 'custom'];
 
 export type SiteContent = {
   packages: SmartHomePackage[];
-  controllers: Record<ProductModel, { name: Pair; channels: number; note: Pair | null; inPackages: boolean; photo?: MediaImage | null }>;
+  controllers: Record<ProductModel, { name: Pair; channels: number; note: Pair | null; inPackages: boolean; photo?: MediaImage | null; priceEgp: number | null; available: boolean }>;
   contact: { phoneE164: string; whatsappE164: string; email: string | null; address: Pair; hours: Pair | null; socials: Array<{ network: string; url: string }> };
   announcement: { text: Pair; link: string | null } | null;
   routines: Array<{ id: RoutineId; title: Pair; trigger: Pair; actions: { ar: string[]; en: string[] }; premium: boolean }>;
   faqs: Record<ServiceKey, Array<{ q: Pair; a: Pair }>>;
   simRules: { acChannels: number; channelsPerDevice: number; engineerReviewAbove: number };
-  privacy: { approved: boolean; body: Pair; lastUpdated: string };
+  privacy: { approved: boolean; body: Pair; lastUpdated: string; ordersApproved?: boolean; ordersSection?: Pair | null };
+  /** R5 store: public parts only (the alert number never leaves the server). Closed unless everything is approved. */
+  store: { visible: boolean; freeDelivery: boolean; fees: Partial<Record<Governorate, number>>; methods: Record<PaymentMethod, boolean>; vodafoneNumber: string | null; instapayHandle: string | null };
+  returns: { approved: boolean; body: Pair; lastUpdated: string } | null;
   intakeEnabled: boolean;
   /** Which sections came from the admin (the rest are the built-in values). */
   fromAdmin: string[];
@@ -44,7 +48,7 @@ const faqOf = (locale: Locale, key: ServiceKey) => ((SITE_COPY as any)[locale].s
 export const DEFAULT_SITE_CONTENT: SiteContent = Object.freeze({
   packages: SMART_HOME_PACKAGES.map((p) => ({ ...p, items: p.items.map((i) => ({ ...i })) })),
   controllers: Object.fromEntries(
-    PRODUCTS.map((p) => [p.model, { name: { ar: p.name, en: p.name }, channels: p.channels, note: null, inPackages: p.model === '16r' }]),
+    PRODUCTS.map((p) => [p.model, { name: { ar: p.name, en: p.name }, channels: p.channels, note: null, inPackages: p.model === '16r', priceEgp: DEFAULT_PRICES[p.model], available: true }]),
   ) as SiteContent['controllers'],
   contact: { phoneE164: PHONE_E164, whatsappE164: PHONE_E164, email: null, address: { ar: ADDRESS.ar, en: ADDRESS.en }, hours: null, socials: [] },
   announcement: null,
@@ -61,6 +65,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = Object.freeze({
   simRules: { acChannels: AC_CHANNELS, channelsPerDevice: CHANNELS_PER_DEVICE, engineerReviewAbove: ENGINEER_REVIEW_ABOVE },
   privacy: { approved: false, body: { ar: PRIVACY_DRAFT.ar, en: PRIVACY_DRAFT.en }, lastUpdated: '2026-11-04' },
   intakeEnabled: false,
+  store: { visible: false, freeDelivery: true, fees: {}, methods: { cod: false, vodafone_cash: false, instapay: false }, vodafoneNumber: null, instapayHandle: null },
+  returns: null,
   fromAdmin: [],
 }) as SiteContent;
 
@@ -130,7 +136,7 @@ export function controllersFrom(docs: any[]): SiteContent['controllers'] | null 
     const name = pairOf(d, 'name', 60);
     const channels = int(d?.channels, 1, 64);
     if (!name || !channels) return null;
-    base[model] = { name, channels, note: pairOf(d, 'note', 400), inPackages: !!d.inPackages, photo: mediaImageFrom(d.photo) };
+    base[model] = { name, channels, note: pairOf(d, 'note', 400), inPackages: !!d.inPackages, photo: mediaImageFrom(d.photo), priceEgp: validPrice(d.priceEgp) ? d.priceEgp : null, available: d.available !== false };
     any = true;
   }
   return any ? base : null;
@@ -205,7 +211,23 @@ export function privacyFrom(g: any): SiteContent['privacy'] | null {
   const body = pairOf(g, 'body', 12000);
   if (!body) return null;
   const lastUpdated = cairoDate(g?.lastUpdated) ?? DEFAULT_SITE_CONTENT.privacy.lastUpdated;
-  return { approved: g?.approved === true, body, lastUpdated };
+  return { approved: g?.approved === true, body, lastUpdated, ordersApproved: g?.ordersApproved === true, ordersSection: pairOf(g, 'ordersSection', 4000) };
+}
+
+export function returnsFrom(g: Record<string, unknown> | null | undefined): SiteContent['returns'] {
+  const body = pairOf(g, 'body', 12000);
+  if (!body) return null;
+  return { approved: g?.approved === true, body, lastUpdated: cairoDate(g?.lastUpdated) ?? cairoDate(g?.updatedAt) ?? '' };
+}
+
+/** The public part of the store settings; closed unless the store is on AND the privacy (with its orders part) and returns texts are approved. */
+export function storeFrom(g: (NonNullable<Parameters<typeof storeRulesFrom>[0]> & { vodafoneNumber?: unknown; instapayHandle?: unknown }) | null | undefined, privacy: SiteContent['privacy'], returns: SiteContent['returns']): SiteContent['store'] {
+  const r = storeRulesFrom(g);
+  const s = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim() : null);
+  return {
+    visible: storeVisible({ open: r.open, privacyApproved: privacy.approved, ordersPrivacyApproved: privacy.ordersApproved === true, returnsApproved: returns?.approved === true }),
+    freeDelivery: r.freeDelivery, fees: r.fees, methods: r.methods, vodafoneNumber: s(g?.vodafoneNumber, 20), instapayHandle: s(g?.instapayHandle, 80),
+  };
 }
 
 // ---- Reading -----------------------------------------------------------------------------------------------------
@@ -221,7 +243,7 @@ async function readPublished(): Promise<SiteContent> {
       .find({ collection: collection as any, draft: false, overrideAccess: false, depth: withMedia ? 1 : 0, ...(withMedia ? { locale: 'all' } : {}), limit: 200, pagination: false } as any)
       .then((r: any) => r.docs as any[]);
   const global = (slug: string, overrideAccess = false) => payload.findGlobal({ slug: slug as any, draft: false, overrideAccess, depth: 0 } as any).catch(() => null);
-  const [pk, ct, rt, fq, contact, ann, rules, privacy, intake] = await Promise.all([
+  const [pk, ct, rt, fq, contact, ann, rules, privacy, intake, store, returns] = await Promise.all([
     list('catalog-packages'),
     list('catalog-controllers', true),
     list('sim-routines'),
@@ -231,12 +253,14 @@ async function readPublished(): Promise<SiteContent> {
     global('sim-rules'),
     global('privacy-policy'),
     global('intake-settings', true), // staff-only read access; only the on/off value is used
+    global('store-settings', true), // staff-only read access; only the public parts are used (storeFrom)
+    global('returns-policy'),
   ]);
-  return mergeContent({ packages: pk, controllers: ct, routines: rt, faqs: fq, contact, announcement: ann, simRules: rules, privacy, intake });
+  return mergeContent({ packages: pk, controllers: ct, routines: rt, faqs: fq, contact, announcement: ann, simRules: rules, privacy, intake, store: store as unknown as Parameters<typeof storeFrom>[0], returns: returns as unknown as Parameters<typeof returnsFrom>[0] });
 }
 
 /** Builds the site content from raw published data; every section falls back to the built-in value on its own. */
-export function mergeContent(raw: { packages?: any[]; controllers?: any[]; routines?: any[]; faqs?: any[]; contact?: any; announcement?: any; simRules?: any; privacy?: any; intake?: any }, now = new Date()): SiteContent {
+export function mergeContent(raw: { packages?: any[]; controllers?: any[]; routines?: any[]; faqs?: any[]; contact?: any; announcement?: any; simRules?: any; privacy?: any; intake?: any; store?: Parameters<typeof storeFrom>[0]; returns?: Parameters<typeof returnsFrom>[0] }, now = new Date()): SiteContent {
   const d = DEFAULT_SITE_CONTENT;
   const fromAdmin: string[] = [];
   const pick = <T,>(name: string, value: T | null | undefined, fallback: T): T => {
@@ -255,6 +279,8 @@ export function mergeContent(raw: { packages?: any[]; controllers?: any[]; routi
     simRules: pick('simRules', isPublished(raw.simRules) ? simRulesFrom(raw.simRules) : null, d.simRules),
     privacy: pick('privacy', raw.privacy ? privacyFrom(raw.privacy) : null, d.privacy),
     intakeEnabled: raw.intake?.enabled === true,
+    returns: raw.returns ? returnsFrom(raw.returns) : null,
+    store: storeFrom(raw.store, (raw.privacy && privacyFrom(raw.privacy)) || d.privacy, raw.returns ? returnsFrom(raw.returns) : null),
     fromAdmin,
   };
 }

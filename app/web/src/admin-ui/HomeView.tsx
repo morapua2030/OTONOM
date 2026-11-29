@@ -24,7 +24,7 @@ async function HomeBody({ req }: { req: PayloadRequest }) {
   const seesBookings = can(role, 'leads.read') && can(role, 'leads.write');
   const seesPhotos = can(role, 'content.edit') || can(role, 'content.publish');
   const seesForm = seesBookings || can(role, 'intake.settings');
-  const countOf = async (collection: 'leads' | 'media', where: Where) => (await payload.count({ collection, where, req, overrideAccess: false })).totalDocs;
+  const countOf = async (collection: 'leads' | 'media' | 'orders', where: Where) => (await payload.count({ collection, where, req, overrideAccess: false })).totalDocs;
 
   const cards: Card[] = [];
   let latest: Latest[] = [];
@@ -36,6 +36,9 @@ async function HomeBody({ req }: { req: PayloadRequest }) {
       payload.find({ collection: 'leads', sort: '-createdAt', limit: 5, depth: 0, req, overrideAccess: false, select: { ref: true, name: true, package: true, status: true, createdAt: true } }),
     ]);
     cards.push({ key: 'new', icon: 'inbox', label: pick(HOME.cards.newBookings, lang), value: fmtCount(fresh), tone: fresh > 0 ? 'attention' : undefined, href: leadsHref('NEW'), action: pick(HOME.cards.newBookingsAction, lang) });
+    // R5: new store orders, next to the bookings
+    const newOrders = await countOf('orders', { status: { equals: 'NEW' } }).catch(() => 0);
+    cards.push({ key: 'new-orders', icon: 'cart', label: pick(HOME.cards.newOrders, lang), value: fmtCount(newOrders), tone: newOrders > 0 ? 'attention' : undefined, href: '/admin/collections/orders?where%5Bstatus%5D%5Bequals%5D=NEW', action: pick(HOME.cards.newOrdersAction, lang) });
     cards.push({ key: 'week', icon: 'chart', label: pick(HOME.cards.week, lang), value: fmtCount(week), href: leadsHref() });
     latest = (list.docs as unknown as Latest[]).map((d) => ({ id: d.id, ref: d.ref, name: d.name, package: d.package, status: d.status, createdAt: d.createdAt }));
   }

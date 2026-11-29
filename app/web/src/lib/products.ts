@@ -116,6 +116,12 @@ const CHANNEL_LABELS: Record<PublicProduct['channels'], Localized> = {
 };
 export const productChannelLabel = (product: Pick<PublicProduct, 'channels'>, locale: Locale) => CHANNEL_LABELS[product.channels][locale];
 
+/** R5: the same notice once the store shows prices (the price is published; the rest still awaits approval). */
+export const PRODUCT_REVIEW_NOTICE_STORE: Localized = {
+  ar: 'المواصفات الكهربائية والميكانيكية والتوافق والضمان بانتظار اعتماد المالك والمراجعة الهندسية، وليست منشورة على موقع المعلومات العام.',
+  en: 'Electrical, mechanical, compatibility and warranty details await owner approval and engineering validation and are not published on the public information site.',
+};
+
 export const PRODUCT_REVIEW_NOTICE: Localized = {
   ar: 'المواصفات الكهربائية والميكانيكية والتوافق والسعر والضمان بانتظار اعتماد المالك والمراجعة الهندسية، وليست منشورة على موقع المعلومات العام.',
   en: 'Electrical, mechanical, compatibility, price and warranty details await owner approval and engineering validation and are not published on the public information site.',

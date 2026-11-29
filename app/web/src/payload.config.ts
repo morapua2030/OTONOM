@@ -12,6 +12,7 @@ import { Settings } from './globals/Settings.ts';
 import { siteContentGlobals } from './collections/SiteContent.ts';
 import { endpoints } from './endpoints/index.ts';
 import { finalReleaseEndpoints } from './endpoints/final-release.ts';
+import { storeEndpoints } from './endpoints/store.ts';
 import { cmsConnString, payloadSecret, SITE_URL, trustedCsrfOrigins } from './lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from './lib/deployment.ts';
 import { blobStorageEnabled } from './lib/blob-origin.ts';
@@ -76,7 +77,7 @@ export default buildConfig({
   // Trade-off: the admin no longer warns that someone else is editing the same document.
   collections: collections.map((collection) => ({ ...collection, lockDocuments: false as const })),
   globals: [Settings, ...siteContentGlobals].map((global) => ({ ...global, lockDocuments: false as const })),
-  endpoints: [...endpoints, ...finalReleaseEndpoints],
+  endpoints: [...endpoints, ...finalReleaseEndpoints, ...storeEndpoints],
   // expected business-rule refusals are not server faults (see lib/errors.ts BusinessRuleError)
   // custom error name (not in Payload's ErrorName union) — matched at runtime by err.name in logError
   loggingLevels: { BusinessRuleError: 'info' } as Record<string, 'info'>,
