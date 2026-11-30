@@ -3,11 +3,10 @@ import type { Metadata } from 'next';
 import { isLocale, type Locale } from '@/lib/i18n.ts';
 import { pageMetadata } from '@/lib/seo.ts';
 import { loadSiteContent } from '@/lib/site-content.ts';
-import { GOVERNORATES } from '@/lib/store.ts';
-import { googleConfig, trackView } from '@/lib/customer.ts';
+import { egp, GOVERNORATES } from '@/lib/store.ts';
+import { googleConfig, trackPath } from '@/lib/customer.ts';
 import { customerOrders, pageCustomer } from '@/lib/customer-server.ts';
-import { AccountPanel, CustomerLogin } from '@/components/account.tsx';
-import { TrackResult, type TrackData } from '@/components/track.tsx';
+import { AccountPanel, CustomerLogin, type AccountOrder } from '@/components/account.tsx';
 
 export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -21,7 +20,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 /**
  * R6 «حسابي»: optional; shown only when the store is open AND the OWNER approved the privacy «الحسابات» part.
- * Signed out: sign in (e-mail code or Google). Signed in: my orders with the stepper, saved details, sign out, delete.
+ * Signed out: sign in (e-mail code or Google). Signed in (R8 layout): account card, my orders (code, Cairo date, status,
+ * total and the signed «تابع طلبك» link, the same link the thank-you page and the order e-mail give), saved details,
+ * sign out, delete.
  */
 export default async function AccountPage({ params, searchParams }: P) {
   const { locale: value } = await params;
@@ -42,20 +43,16 @@ export default async function AccountPage({ params, searchParams }: P) {
       </section>
     );
   }
-  const orders = await customerOrders(customer.id);
+  // newest first (customerOrders sorts by -createdAt); only what the card shows leaves the server
+  const orders: AccountOrder[] = (await customerOrders(customer.id)).map((o) => ({
+    id: String(o.id), code: o.code, at: o.createdAt, status: o.status, total: egp(o.totalEgp, locale), track: trackPath(locale, o.code),
+  }));
   return (
-    <section className="v2-section store-page account-page" data-testid="account-page">
-      <h1>{TITLE[locale]}</h1>
-      <h2>{tx('طلباتي', 'My orders')}</h2>
-      {orders.length ? (
-        <div className="account-orders" data-testid="account-orders">
-          {orders.map((o) => <TrackResult key={o.id} data={trackView(o) as TrackData} locale={locale} governorates={GOVERNORATES} />)}
-        </div>
-      ) : (
-        <p data-testid="account-no-orders">{tx('لسه ما طلبتش حاجة وانت داخل.', 'No orders on this account yet.')} <a href={`/${locale}/products`}>{tx('شوف الكنترولرز', 'See the controllers')}</a></p>
-      )}
+    <section className="v2-section store-page account-page acct-page" data-testid="account-page">
       <AccountPanel
         locale={locale}
+        title={TITLE[locale]}
+        orders={orders}
         governorates={GOVERNORATES}
         profile={{ email: customer.email, name: customer.name ?? '', phone: customer.phone ?? '', governorate: customer.governorate ?? '', area: customer.area ?? '', address: customer.address ?? '' }}
       />

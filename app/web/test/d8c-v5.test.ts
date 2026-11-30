@@ -56,7 +56,8 @@ test('the localized 404 has its own title in both locales; the unknown-locale 40
 test('footer language link says "English" / "عربي" as in the design; the header keeps "EN" / "عربي"', () => {
   const site = read('components/site.tsx');
   assert.match(site, /place === 'footer' \? label\(locale, 'English', 'عربي'\) : label\(locale, 'EN', 'عربي'\)/);
-  assert.match(site, /<div className="footer-bottom-end">\s*<LanguageLink locale=\{locale\} place="footer" \/>/);
+  // R8: the language link closes the bottom row (after the admin social links, none by default)
+  assert.match(site, /<div className="footer-bottom-end">[\s\S]*?<LanguageLink locale=\{locale\} place="footer" \/>\s*<\/div>/);
   assert.match(site, /<div className="header-actions">[\s\S]*?<LanguageLink locale=\{locale\} \/>/);
 });
 

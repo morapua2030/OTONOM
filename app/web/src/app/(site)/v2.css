@@ -942,3 +942,122 @@ html[lang='en'] .v3-selector .selector-room-name { font-family: var(--font-engli
 .home-try-bar-line { color: var(--v2-pale); font-size: 14px; line-height: 1.4; }
 .home-try-bar-go { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--v2-rule-navy); border-radius: 50%; }
 html[dir='rtl'] .home-try-bar-go svg { transform: scaleX(-1); }
+
+/* ===== R8 footer (owner 2026-11-30) ===== */
+/* R8 (owner 2026-11-30): r8-footer. Scoped selectors only; tokens from v2.css. */
+/* The footer is one .wrap with three rows (top, columns, bottom); v2.css already draws the hairlines under .footer-top
+   and above .footer-bottom, and keeps the .footer padding for the R7 home bar on phones. */
+
+/* Top row: logo at the start, phone (outline on navy) and WhatsApp (sky) at the end; stacks on narrow screens. */
+.footer .footer-top { padding-block-end: 24px; }
+.footer .footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.footer .footer-actions a.btn { min-height: 46px; font-size: 16px; font-weight: 600; }
+/* .footer a (v2.css) paints every footer link white; the sky button keeps the navy text of .btn, also on hover */
+.footer .footer-actions a.footer-whatsapp,
+.footer .footer-actions a.footer-whatsapp:hover { color: var(--v2-navy); }
+
+/* Columns: Store and Company side by side with Help under them on phones, three columns from 640 px. */
+.footer .footer-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; padding-block: 24px 28px; }
+@media (min-width: 640px) {
+  .footer .footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.footer .footer-cols nav { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.footer .footer-cols strong { color: #fff; font-size: 16px; font-weight: 700; line-height: 1.5; margin-block-end: 4px; }
+.footer .footer-cols a { color: var(--v2-pale); font-size: 16px; line-height: 1.4; }
+.footer .footer-cols a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Bottom row: the copy line at the start (it may wrap), the language link at the end. */
+.footer .footer-bottom .footer-copy { flex: 1 1 14rem; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; }
+.footer .footer-bottom-end { flex-wrap: wrap; }
+.footer .footer-bottom-end .footer-social { color: var(--v2-lightblue); font-size: 14px; }
+.footer .footer-bottom-end .footer-social:hover { color: #fff; }
+/* ===== end R8 footer ===== */
+
+/* ===== R8 account (owner 2026-11-30) ===== */
+/* R8 (owner 2026-11-30): r8-account. Scoped selectors only; tokens from v2.css. */
+/* «حسابي» signed in (PDF page 12). Every selector starts with an .acct* class that only the signed-in account panel
+   renders, so the signed-out page and every other page stay as they are. Mobile first; logical properties (RTL + LTR).
+   Colours: v2 tokens, --c-err (site.css) for delete, and #8597ab, the existing booking/checkout field line (v2.css). */
+.acct { display: grid; gap: 28px; min-inline-size: 0; }
+.acct p { margin: 0; }
+.acct-muted { color: var(--c-muted); font-size: 14px; line-height: 1.6; }
+
+/* header row + account card */
+.acct-top { display: grid; gap: 16px; }
+.acct-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.acct-head h1 { margin: 0; min-inline-size: 0; color: var(--v2-navy); font-size: clamp(32px, 4vw, 44px); line-height: 1.2; }
+.acct .acct-logout { flex: none; min-height: 44px; padding: 8px 18px; font-size: 15px; }
+.acct-card { display: flex; align-items: center; gap: 16px; padding: clamp(16px, 3vw, 24px); background: var(--v2-card); border: 1px solid var(--v2-hairline); border-radius: 18px; }
+.acct-avatar { flex: none; display: grid; place-items: center; inline-size: 54px; block-size: 54px; box-sizing: border-box; border: 1px solid var(--v2-navy); border-radius: 50%; background: var(--v2-ice); color: var(--v2-navy); font-size: 22px; font-weight: 600; line-height: 1; }
+.acct-who { display: grid; gap: 2px; min-inline-size: 0; }
+.acct-email { color: var(--v2-navy); font-size: 18px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* section headings (beat `main .v2-section h2` and its Arabic size) */
+.acct-page .acct .acct-h2 { margin: 0; color: var(--v2-navy); font-size: clamp(24px, 2.6vw, 30px); line-height: 1.3; }
+.acct-group { display: grid; gap: 12px; }
+.acct-group-head { display: grid; gap: 4px; }
+.acct-group-head .acct-muted { font-size: 16px; }
+
+/* «طلباتي»: one card per order, or the dashed empty card */
+.acct-orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.acct-order { display: grid; gap: 6px; padding: 16px clamp(16px, 3vw, 22px); background: var(--v2-card); border: 1px solid var(--v2-hairline); border-radius: 18px; }
+.acct-order-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.acct-order-code { color: var(--v2-navy); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.acct .acct-chip { padding: 4px 12px; font-size: 14px; white-space: normal; }
+.acct .acct-chip[data-status='DELIVERED'] { background: var(--v2-navy); color: #fff; }
+.acct .acct-chip[data-status='CANCELLED'] { background: var(--v2-card); border-color: var(--c-err); color: var(--c-err); }
+.acct-order-total { color: var(--v2-body); }
+.acct-order-total strong { color: var(--v2-navy); font-weight: 600; }
+.acct-order-track { display: inline-flex; align-items: center; min-height: 44px; color: var(--v2-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.acct-empty { display: grid; justify-items: center; gap: 16px; padding: 28px 20px; text-align: center; background: var(--v2-card); border: 1px dashed #8597ab; border-radius: 18px; color: var(--v2-navy); font-size: 17px; }
+
+/* «بيانات التوصيل»: the booking/checkout field style, 50 px fields (the select too), full-width «احفظ» */
+.acct-form .booking-field :is(input, select) { box-sizing: border-box; inline-size: 100%; min-height: 50px; padding: 10px 14px; border: 1px solid #8597ab; border-radius: 12px; font: inherit; font-size: 17px; line-height: 1.4; color: var(--v2-navy); background: #fff; }
+.acct-save { display: grid; gap: 8px; }
+.acct .booking-status:empty { min-height: 0; }
+
+/* delete: a red link under a hairline, then the inline confirm panel */
+.acct-delete { display: grid; justify-items: center; gap: 0; padding-block-start: 12px; border-block-start: 1px solid var(--v2-hairline); text-align: center; }
+.acct-delete-open { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--c-err); font: inherit; font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.acct-delete-open:hover { text-decoration-thickness: 2px; }
+.acct-delete-panel { display: grid; justify-items: center; gap: 14px; box-sizing: border-box; inline-size: 100%; margin-block-start: 12px; padding: 18px 20px; background: var(--v2-card); border: 1px solid var(--v2-hairline); border-radius: 18px; color: var(--v2-navy); font-weight: 600; }
+.acct-delete-panel[hidden] { display: none; }
+.acct-delete-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.acct .btn.secondary.acct-delete-confirm, .acct .btn.secondary.acct-delete-confirm:hover { border-color: var(--c-err); color: var(--c-err); }
+/* ===== end R8 account ===== */
+
+/* ===== R8 packages (owner 2026-11-30) ===== */
+/* R8 (owner 2026-11-30): r8-packages. Scoped selectors only; tokens from v2.css. */
+
+/*
+ * Packages page, "Compare what's included" table on phones: the whole table fits the screen (no swipe, no sticky
+ * item column), so the three package names and prices are fully visible. Every rule sits inside this query, so the
+ * desktop table is untouched. Selectors are prefixed with the scroll region to out-rank site.css
+ * (table.data th/td), hybrid03.css and v2.css whatever order the stylesheets end up in.
+ */
+@media (max-width: 640px) {
+  /* The table no longer scrolls sideways, so the swipe hint has nothing to explain. */
+  .package-compare-title + .package-compare-hint { display: none; }
+
+  .package-compare-scroll .package-compare { min-width: 0; width: 100%; table-layout: fixed; }
+  .package-compare-scroll .package-compare :is(th, td) { padding: 9px 4px; }
+  .package-compare-scroll .package-compare :is(th[scope='row'], thead th:first-child) { position: static; }
+
+  /* Fixed layout takes the column widths from the header row: item 40%, the three packages equal. */
+  .package-compare-scroll .package-compare thead th { font-size: 12.5px; }
+  .package-compare-scroll .package-compare thead th:first-child { width: 40%; }
+  /* A centred name looks the same with or without inline padding; dropping it on these three cells lets the Latin
+     names in the Arabic font (about 63px for "Essential") fit whole on 360px screens instead of overflowing. */
+  .package-compare-scroll .package-compare thead th + th { width: 20%; padding-inline: 0; text-align: center; white-space: nowrap; }
+  .package-compare-scroll .package-compare td { text-align: center; }
+
+  .package-compare-scroll .package-compare-item { gap: 8px; }
+  .package-compare-scroll .package-compare-thumb { width: 30px; height: 30px; }
+  .package-compare-scroll .package-compare-thumb img { max-width: 26px; max-height: 26px; }
+  .package-compare-scroll .package-compare-thumb svg { width: 18px; height: 18px; }
+
+  /* Price: the number on one line, the currency (the text after it) on the next. */
+  .package-compare-scroll .package-compare-price td { font-size: 14px; font-weight: 700; }
+  .package-compare-scroll .package-compare-price td > bdi { display: block; }
+}
+/* ===== end R8 packages ===== */

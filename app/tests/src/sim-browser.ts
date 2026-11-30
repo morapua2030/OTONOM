@@ -117,7 +117,7 @@ async function main() {
     const afterLines = await run.eval<any>(`({ ch: document.querySelector('[data-testid="sim-total"] .sim-need-num')?.textContent, pkg: document.querySelector('[data-testid="sim-pkg"]')?.textContent, ctrl: document.querySelector('[data-testid="sim-ctrl"]')?.textContent, up: document.querySelector('[data-testid="sim-up"]')?.textContent })`);
     // Rooms: add until 12
     for (let i = 0; i < 8; i++) {
-      if (await run.exists('[data-testid="sim-add-room"]')) { await run.click('[data-testid="sim-add-room"]'); await run.click('.sim-add-type[data-type="office"]'); }
+      if (await run.exists('[data-testid="sim-add-room"]')) { await run.click('[data-testid="sim-add-room"]'); await run.click('.sim-add-type[data-type="bed"]'); }
     }
     const rooms12 = await run.eval<any>(`({ n: document.querySelectorAll('[data-testid="sim-room"]').length, addBtn: !!document.querySelector('[data-testid="sim-add-room"]'), full: document.querySelector('[data-testid="sim-rooms-full"]')?.textContent, count: document.querySelector('[data-testid="sim-room-count"]')?.textContent })`);
     await run.click('[data-testid="sim-room"]:nth-child(12) .sim-icon-btn');
@@ -135,11 +135,13 @@ async function main() {
     await run.click('[data-testid="sim-day-play"]');
     await run.fill('[data-testid="sim-scrub"]', '19');
     const clock = await run.text('[data-testid="sim-clock"]');
-    for (let i = 0; i < 4; i++) await run.click(`.sim-cmd:nth-child(${i + 1})`);
+    // R8: the commands come from the home (up to 5); the last one shown is «تصبح على خير»
+    const cmdCount = await run.eval<number>(`document.querySelectorAll(".sim-cmd").length`);
+    for (let i = 0; i < cmdCount; i++) await run.click(`.sim-cmd:nth-child(${i + 1})`);
     const bubble = await run.text('[data-testid="sim-bubble"]');
     await run.click('.sim-routine[data-routine="morning"] .sim-play');
-    await run.click('.sim-routine[data-routine="morning"] .sim-heart');
-    await run.click('.sim-routine[data-routine="gas"] .sim-heart');
+    await run.click('.sim-routine[data-routine="morning"] [data-testid="sim-plan-add"]');
+    await run.click('.sim-routine[data-routine="gas"] [data-testid="sim-plan-add"]');
     await run.click('[data-testid="sim-copy"]');
     await run.waitFor(`document.querySelector('[data-testid="sim-copy"]')?.textContent === 'اتنسخت'`, 5000).catch(() => null);
     const copied = await run.text('[data-testid="sim-copy"]');
@@ -331,7 +333,7 @@ async function main() {
     steps.tile = await tabTo(kb, '.sim-floor .sim-ctl');
     await kb.press('Enter');
     steps.tilePressed = await kb.eval<string>(`document.activeElement.getAttribute('aria-pressed')`);
-    steps.heart = await tabTo(kb, '.sim-routine[data-routine="guests"] .sim-heart');
+    steps.heart = await tabTo(kb, '.sim-routine[data-routine="guests"] [data-testid="sim-plan-add"]');
     await kb.press('Enter');
     steps.wa = await tabTo(kb, '[data-testid="sim-whatsapp"]');
     steps.liked = await kb.eval<string>(`[...document.querySelectorAll('.sim-plan .sim-tag')].map((n) => n.textContent).join('|')`);

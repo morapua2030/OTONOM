@@ -60,9 +60,11 @@ test('status hints: one per status, at most 12 words, no technical words', () =>
 test('field help: at most 10 words per language and no technical words', () => {
   const help = all.filter(({ path }) => /\.help$/.test(path) || /^(NOT_ON_SITE|INTERNAL)$/.test(path) || /^REVIEW_COPY\.help$/.test(path));
   assert.ok(help.length >= 40, `found ${help.length} help texts`);
+  // R8 (owner 2026-11-30): the routine editor's two help lines are the owner's own final wording, longer than 10 words
+  const OWNER_WORDING = new Set(['ROUTINE_F.steps.help', 'ROUTINE_F.requires.help']);
   for (const { path, pair } of help) {
     for (const lang of ['ar', 'en'] as const) {
-      assert.ok(C.wordCount(strip(pair[lang])) <= 10, `${path}.${lang}: ${C.wordCount(pair[lang])} words — ${pair[lang]}`);
+      if (!OWNER_WORDING.has(path)) assert.ok(C.wordCount(strip(pair[lang])) <= 10, `${path}.${lang}: ${C.wordCount(pair[lang])} words — ${pair[lang]}`);
       assert.deepEqual(banned(pair[lang]), [], `${path}.${lang}`);
     }
   }

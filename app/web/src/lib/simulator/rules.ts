@@ -8,6 +8,7 @@
  * It is a demonstration only: nothing here talks to a device, the network or storage.
  */
 import { SMART_HOME_PACKAGES, type SmartHomePackage, type SmartHomePackageId } from '../smart-home-packages.ts';
+import { routineShows, shownSteps, START_OPS, type AlexaId, type RoutineSteps, type StepsInput } from './steps.ts';
 
 // ---- Owner facts (DR-110) -------------------------------------------------------------------------------------------
 /** 1 lighting line = 1 channel. */
@@ -73,28 +74,23 @@ export const PRESETS: Record<HomeKey, readonly PresetRow[]> = {
   villa: [['reception', 5, 1, { curtain: 2 }], ['bed', 2, 1, {}], ['bed', 2, 1, {}], ['bed', 2, 1, {}], ['bed', 2, 1, {}], ['kitchen', 3, 0, { fan: 1 }], ['bath', 1, 0, { heater: 1 }], ['bath', 1, 0, { heater: 1 }], ['bath', 1, 0, {}], ['garden', 4, 0, { pump: 1 }], ['garage', 1, 0, { garage: 1 }]],
 };
 
+/** Rooms an operation targets: a room type, every room, `hall` (corridor or stairs) or one room by its id. */
+export type OpRoom = RoomTypeKey | 'all' | 'hall' | number;
 export type Op =
   | readonly ['all']
   | readonly ['night' | 'lock' | 'gas', 0 | 1]
-  | readonly ['light' | 'ac', RoomTypeKey | 'all', 0 | 1]
-  | readonly ['dev', DevKey, 0 | 1];
-export type Routine = { lock?: 'all' | 'partial'; lockStep?: number; steps: ReadonlyArray<ReadonlyArray<Op>> };
+  | readonly ['light' | 'ac', OpRoom, 0 | 1]
+  | readonly ['dev', DevKey, 0 | 1]
+  | readonly ['dev', DevKey, 0 | 1, OpRoom];
+/** R8: a routine's steps live in steps.ts (built-in table, or the admin's steps); only its smart-lock rule is here. */
+export type Routine = { lock?: 'all' | 'partial' };
 
-export const ROUT = {
-  morning: { steps: [[['night', 0], ['light', 'bed', 1]], [['dev', 'curtain', 1]], [['dev', 'heater', 1]]] },
-  leave: { lock: 'all', steps: [[['lock', 1], ['light', 'all', 0]], [['ac', 'all', 0]], [['dev', 'heater', 0]], [['dev', 'garage', 0]]] },
-  arrive: { lock: 'all', steps: [[['lock', 0], ['light', 'corridor', 1], ['light', 'reception', 1]], [['ac', 'reception', 1]]] },
-  night: { lock: 'partial', lockStep: 2, steps: [[['night', 1], ['light', 'all', 0], ['light', 'corridor', 1]], [['ac', 'all', 0], ['ac', 'bed', 1]], [['lock', 1]]] },
-  guests: { steps: [[['light', 'reception', 1]], [['dev', 'curtain', 0]], [['ac', 'reception', 1]]] },
-  suhoor: { steps: [[['night', 1], ['all'], ['light', 'kitchen', 1], ['light', 'corridor', 1]], []] },
-  travel: { steps: [[['night', 1], ['all'], ['light', 'reception', 1]], [['light', 'reception', 0], ['light', 'bed', 1]], [['light', 'bed', 0], ['light', 'kitchen', 1]]] },
-  pump: { steps: [[['dev', 'pump', 1]], [['dev', 'pump', 0]]] },
-  gas: { steps: [[['gas', 1]], [], [['dev', 'fan', 1]], [['light', 'kitchen', 1]]] },
-} as const satisfies Record<string, Routine>;
-export type RoutineId = keyof typeof ROUT;
-export const RORDER: readonly RoutineId[] = ['morning', 'leave', 'arrive', 'night', 'guests', 'suhoor', 'travel', 'pump', 'gas'];
+export const RORDER = ['morning', 'leave', 'arrive', 'night', 'guests', 'suhoor', 'travel', 'pump', 'gas'] as const;
+export type RoutineId = (typeof RORDER)[number];
+/** leave and arrive need the smart lock for every step; night's lock step needs it (the line shows «في Premium»). */
+const ROUT_LOCK: Partial<Record<RoutineId, 'all' | 'partial'>> = { leave: 'all', arrive: 'all', night: 'partial' };
 export const MARKS: ReadonlyArray<{ t: number; r: RoutineId }> = [{ t: 7, r: 'morning' }, { t: 8.5, r: 'leave' }, { t: 18, r: 'arrive' }, { t: 21, r: 'guests' }, { t: 23.5, r: 'night' }];
-export const routine = (id: RoutineId): Routine => ROUT[id] as Routine;
+export const routine = (id: RoutineId): Routine => ({ lock: ROUT_LOCK[id] });
 /** A routine that needs the smart lock for every step (leave, arrive) cannot run without Premium. */
 export const needsLockAll = (id: RoutineId) => routine(id).lock === 'all';
 
@@ -173,16 +169,30 @@ export function simApply(base: SimDeviceState, rooms: readonly SimRoom[], ops: R
     if (name === 'night') night = !!a;
     if (name === 'lock') door = !!a;
     if (name === 'gas') gas = !!a;
-    if (name === 'light' || name === 'ac') rooms.forEach((r) => { if ((a === 'all' || r.type === a) && (name === 'light' ? r.lines > 0 : r.ac)) on[r.id + (name === 'light' ? ':l' : ':a')] = !!b; });
-    if (name === 'dev') rooms.forEach((r) => { for (let i = 0; i < (r.dev[a as DevKey] || 0); i++) on[r.id + ':' + a + i] = !!b; });
+    if (name === 'light' || name === 'ac') rooms.forEach((r) => { if (inTarget(a as OpRoom, r) && (name === 'light' ? r.lines > 0 : r.ac)) on[r.id + (name === 'light' ? ':l' : ':a')] = !!b; });
+    if (name === 'dev') rooms.forEach((r) => { if (!inTarget((op[3] ?? 'all') as OpRoom, r)) return; for (let i = 0; i < (r.dev[a as DevKey] || 0); i++) on[r.id + ':' + a + i] = !!b; });
   });
   return { on, door, night, gas };
 }
+const inTarget = (target: OpRoom, r: SimRoom) => target === 'all' || (typeof target === 'number' ? r.id === target : target === 'hall' ? r.type === 'corridor' || r.type === 'stairs' : r.type === target);
+
+/**
+ * Plays one routine on the house (R8): its start (night, all off, lock, gas alarm), then every step that shows in this
+ * home; the smart-lock step only with Premium. `upTo` stops after that many shown steps (the routine demo).
+ */
+export function simRoutine(base: SimDeviceState, rooms: readonly SimRoom[], id: RoutineId, prem: boolean, input?: RoutineSteps, upTo = Infinity): SimDeviceState {
+  let st = simApply(base, rooms, START_OPS[id] ?? []);
+  shownSteps(id, rooms, input).forEach((step, k) => { if (k < upTo && !(step.lock && !prem)) st = simApply(st, rooms, step.ops); });
+  return st;
+}
 
 /** House state at time `t` (0–24) of "A day in your home": every marker up to `t`; lock steps only with Premium. */
-export function simAt(t: number, rooms: readonly SimRoom[], prem: boolean): SimDeviceState {
+export function simAt(t: number, rooms: readonly SimRoom[], prem: boolean, steps?: StepsInput): SimDeviceState {
   let st: SimDeviceState = { on: {}, door: false, night: false, gas: false };
-  MARKS.forEach((m) => { if (m.t > t) return; const R = routine(m.r); if (R.lock === 'all' && !prem) return; R.steps.forEach((ops, k) => { if (R.lockStep === k && !prem) return; st = simApply(st, rooms, ops); }); });
+  MARKS.forEach((m) => {
+    if (m.t > t || (needsLockAll(m.r) && !prem) || !routineShows(m.r, rooms, steps?.[m.r])) return;
+    st = simRoutine(st, rooms, m.r, prem, steps?.[m.r]);
+  });
   st.night = t < 6 || t >= 18.5;
   return st;
 }
@@ -205,7 +215,8 @@ export { isSimDemo, SIM_DEMOS, type SimDemo } from './demo.ts';
 
 export type SimCoreState = {
   home: HomeKey | null; rooms: SimRoom[]; on: OnMap; night: boolean; gas: boolean; door: boolean; lock: boolean;
-  bubble: number | null; play: RoutineId | null; step: number; up: RoutineId | null; dayMode: boolean; liked: RoutineId[]; t: number;
+  /** The Alexa command in the bubble (steps.ts `AlexaId`). */
+  bubble: AlexaId | null; play: RoutineId | null; step: number; up: RoutineId | null; dayMode: boolean; liked: RoutineId[]; t: number;
 };
 export const FRESH_STATE: SimCoreState = { home: null, rooms: [], on: {}, night: false, gas: false, door: false, lock: false, bubble: null, play: null, step: 0, up: null, dayMode: false, liked: [], t: 7 };
 
@@ -220,9 +231,10 @@ export function simDemoState(d: SimDemo, nextId: () => number): { state: SimCore
   if (d === 'over') { rooms[0]!.lines = 8; rooms.push({ id: nextId(), type: 'office', lines: 3, ac: true, dev: {} }); }
   const x: SimCoreState = { ...FRESH_STATE, home: villa ? 'villa' : 'apt', rooms, on: {}, liked: [] };
   const ap = (ops: ReadonlyArray<Op>) => { const r = simApply({ on: x.on, door: x.door, night: x.night, gas: x.gas }, x.rooms, ops); Object.assign(x, r); };
-  if (d === 'night') { ap([['night', 1], ['light', 'reception', 1], ['light', 'corridor', 1], ['ac', 'bed', 1]]); x.bubble = 0; }
-  if (d === 'routine') { x.play = 'morning'; x.step = 1; ROUT.morning.steps.slice(0, 2).forEach(ap); }
-  if (d === 'gas') { ROUT.gas.steps.forEach(ap); x.play = 'gas'; x.step = 4; }
+  const play = (id: RoutineId, upTo = Infinity) => Object.assign(x, simRoutine({ on: x.on, door: x.door, night: x.night, gas: x.gas }, x.rooms, id, false, undefined, upTo));
+  if (d === 'night') { ap([['night', 1], ['light', 'reception', 1], ['light', 'corridor', 1], ['ac', 'bed', 1]]); x.bubble = 'light'; }
+  if (d === 'routine') { x.play = 'morning'; x.step = 1; play('morning', 2); }
+  if (d === 'gas') { play('gas'); x.play = 'gas'; x.step = shownSteps('gas', x.rooms).length; }
   if (d === 'day') { const st = simAt(19, rooms, false); Object.assign(x, { t: 19, dayMode: true, on: st.on, door: st.door, night: st.night }); }
   if (d === 'plan') { x.liked = ['morning', 'gas']; }
   const target = ({ apartment: 's2', over: 's2', plan: 's4' } as const)[d as 'apartment' | 'over' | 'plan'] ?? 's3';

@@ -59,7 +59,7 @@ test('no Privacy link unless the OWNER approved the privacy text in the admin (D
   // footer: the only privacy link is rendered behind the approval switch
   const site = read('components/site.tsx');
   assert.equal((site.match(/legal\/privacy/g) ?? []).length, 1);
-  assert.match(site, /\{content\.privacy\.approved \? <Link href=\{L\('\/legal\/privacy'\)\}/);
+  assert.match(site, /if \(content\.privacy\.approved\) help\.push\(\[label\(locale, 'الخصوصية', 'Privacy'\), '\/legal\/privacy', 'footer-privacy'\]\);/);
   // the page itself keeps redirecting to /contact until approved
   assert.match(read('app/(site)/[locale]/legal/privacy/page.tsx'), /if \(!content\.privacy\.approved\) redirect\(`\/\$\{locale\}\/contact`\);/);
 });

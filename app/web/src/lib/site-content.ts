@@ -15,6 +15,7 @@ import { PACKAGE_ITEM_KEYS, SMART_HOME_PACKAGE_IDS, SMART_HOME_PACKAGES, type Pa
 import { SITE_COPY } from './site-copy.ts';
 import { SIMD } from './simulator/copy.ts';
 import { AC_CHANNELS, CHANNELS_PER_DEVICE, ENGINEER_REVIEW_ABOVE, RORDER, routine, type RoutineId } from './simulator/rules.ts';
+import { REQUIRES, SEED_REQUIRES, SEED_STEPS, STEP_DEVICES, STEP_ROOMS, type Requires, type RoutineStep, type StepDevice, type StepRoom } from './simulator/steps.ts';
 import { PRIVACY_DRAFT } from './privacy-draft.ts';
 import { SITE_CONTENT_TAG } from './content-workflow.ts';
 import { DEFAULT_PRICES, storeRulesFrom, storeVisible, validPrice, type Governorate, type PaymentMethod } from './store.ts';
@@ -30,7 +31,8 @@ export type SiteContent = {
   controllers: Record<ProductModel, { name: Pair; channels: number; note: Pair | null; inPackages: boolean; photo?: MediaImage | null; priceEgp: number | null; available: boolean }>;
   contact: { phoneE164: string; whatsappE164: string; email: string | null; address: Pair; hours: Pair | null; socials: Array<{ network: string; url: string }> };
   announcement: { text: Pair; link: string | null } | null;
-  routines: Array<{ id: RoutineId; title: Pair; trigger: Pair; actions: { ar: string[]; en: string[] }; premium: boolean }>;
+  /** R8: `steps` and `requires` (an empty or invalid list uses the built-in table, lib/simulator/steps.ts). */
+  routines: Array<{ id: RoutineId; title: Pair; trigger: Pair; steps: RoutineStep[]; requires: Requires; premium: boolean }>;
   faqs: Record<ServiceKey, Array<{ q: Pair; a: Pair }>>;
   simRules: { acChannels: number; channelsPerDevice: number; engineerReviewAbove: number };
   privacy: { approved: boolean; body: Pair; lastUpdated: string; ordersApproved?: boolean; ordersSection?: Pair | null; accountsApproved?: boolean; accountsSection?: Pair | null };
@@ -41,6 +43,22 @@ export type SiteContent = {
   /** Which sections came from the admin (the rest are the built-in values). */
   fromAdmin: string[];
 };
+
+const builtinSteps = (id: RoutineId): RoutineStep[] => SEED_STEPS[id].map(({ ar, en, device, room }) => ({ ar, en, device, room }));
+
+/** R8: the admin's steps of one routine, or null when the list is empty or a step is not valid (the built-in table is used). */
+export function stepsFrom(raw: unknown): RoutineStep[] | null {
+  if (!Array.isArray(raw) || !raw.length) return null;
+  const out: RoutineStep[] = [];
+  for (const r of raw as Array<Record<string, unknown> | null>) {
+    const ar = typeof r?.textAr === 'string' ? r.textAr.trim() : '', en = typeof r?.textEn === 'string' ? r.textEn.trim() : '';
+    if (!ar || !en || ar.length > 200 || en.length > 200) return null;
+    const device = (STEP_DEVICES as readonly unknown[]).includes(r?.device) ? (r?.device as StepDevice) : 'none';
+    const room = (STEP_ROOMS as readonly unknown[]).includes(r?.room) ? (r?.room as StepRoom) : 'any';
+    out.push({ ar, en, device, room });
+  }
+  return out;
+}
 
 const faqOf = (locale: Locale, key: ServiceKey) => ((SITE_COPY as any)[locale].svc[key].faq as Array<[string, string]>) ?? [];
 
@@ -56,7 +74,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = Object.freeze({
     id,
     title: { ar: SIMD.ar.routines[id].t, en: SIMD.en.routines[id].t },
     trigger: { ar: SIMD.ar.routines[id].tr, en: SIMD.en.routines[id].tr },
-    actions: { ar: [...SIMD.ar.routines[id].a], en: [...SIMD.en.routines[id].a] },
+    steps: builtinSteps(id),
+    requires: SEED_REQUIRES[id],
     premium: routine(id).lock === 'all',
   })),
   faqs: Object.fromEntries(
@@ -148,10 +167,14 @@ export function routinesFrom(docs: any[]): SiteContent['routines'] | null {
     if (d?.active === false) continue;
     const id = d?.routineId as RoutineId;
     if (!(RORDER as readonly string[]).includes(id)) return null;
-    const title = pairOf(d, 'title', 60), trigger = pairOf(d, 'trigger', 120), actions = pairOf(d, 'actions', 400);
-    if (!title || !trigger || !actions) return null;
-    const lines = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-    out.push({ id, title, trigger, actions: { ar: lines(actions.ar), en: lines(actions.en) }, premium: !!d.premium, order: typeof d.order === 'number' ? d.order : 0 });
+    const title = pairOf(d, 'title', 60), trigger = pairOf(d, 'trigger', 120);
+    if (!title || !trigger) return null;
+    // R8: the old `actions` texts are no longer read; empty or invalid steps use the built-in table for this routine
+    // (an admin save always has at least one step, so empty steps mean a never-seeded row: its `requires` is only the
+    // column default and the built-in one is used with the built-in steps)
+    const steps = stepsFrom(d.steps);
+    const requires: Requires = steps && (REQUIRES as readonly string[]).includes(d.requires) ? d.requires : SEED_REQUIRES[id];
+    out.push({ id, title, trigger, steps: steps ?? builtinSteps(id), requires, premium: !!d.premium, order: typeof d.order === 'number' ? d.order : 0 });
   }
   if (!out.length) return null;
   return out.sort((a, b) => a.order - b.order).map(({ order: _o, ...r }) => r);
@@ -210,7 +233,9 @@ export function cairoDate(v: unknown): string | null {
 export function privacyFrom(g: any): SiteContent['privacy'] | null {
   const body = pairOf(g, 'body', 12000);
   if (!body) return null;
-  const lastUpdated = cairoDate(g?.lastUpdated) ?? DEFAULT_SITE_CONTENT.privacy.lastUpdated;
+  // R8: «آخر تحديث» is the newest of the text date and the approval times (YYYY-MM-DD in Cairo; no backfill)
+  const dates = [g?.lastUpdated, g?.approvedAt, g?.ordersApprovedAt, g?.accountsApprovedAt].map(cairoDate).filter((x): x is string => !!x);
+  const lastUpdated = dates.length ? dates.reduce((a, b) => (b > a ? b : a)) : DEFAULT_SITE_CONTENT.privacy.lastUpdated;
   return { approved: g?.approved === true, body, lastUpdated, ordersApproved: g?.ordersApproved === true, ordersSection: pairOf(g, 'ordersSection', 4000), accountsApproved: g?.accountsApproved === true, accountsSection: pairOf(g, 'accountsSection', 4000) };
 }
 
@@ -307,7 +332,7 @@ export async function loadSiteContent(): Promise<SiteContent> {
       const { unstable_cache } = await import('next/cache');
       // The cache key carries the database name, so servers sharing one build but pointing at different databases (test
       // clones, a restored backup) never read each other's snapshot.
-      cachedLoader = unstable_cache(() => withTimeout(readPublished(), READ_TIMEOUT_MS), ['site-content-v1', `db:${process.env.OTONOM_DB ?? 'default'}`], { tags: [SITE_CONTENT_TAG], revalidate: 300 });
+      cachedLoader = unstable_cache(() => withTimeout(readPublished(), READ_TIMEOUT_MS), ['site-content-v2', `db:${process.env.OTONOM_DB ?? 'default'}`], { tags: [SITE_CONTENT_TAG], revalidate: 300 });
     }
     const content = await cachedLoader();
     setActiveContact({ phoneE164: content.contact.phoneE164, whatsappE164: content.contact.whatsappE164, address: content.contact.address });

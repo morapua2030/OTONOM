@@ -90,7 +90,7 @@ export function PackageComparison({ locale, packages = SMART_HOME_PACKAGES }: { 
             ))}
             <tr className="package-compare-price">
               <th scope="row">{tx(locale, 'السعر الإجمالي', 'Total price')}</th>
-              {packages.map((entry) => <td key={entry.id}><bdi dir="ltr">{formatPackageAmount(entry.priceEgp)}</bdi> {packageCurrency(locale)}</td>)}
+              {packages.map((entry) => <td key={entry.id} data-testid={`package-price-${entry.id}`}><bdi dir="ltr">{formatPackageAmount(entry.priceEgp)}</bdi> {packageCurrency(locale)}</td>)}
             </tr>
           </tbody>
         </table>

@@ -907,22 +907,27 @@ export interface CatalogController {
  */
 export interface SimRoutine {
   id: number;
-  /**
-   * Its steps are built in; only its texts live here.
-   */
   routineId: 'morning' | 'leave' | 'arrive' | 'night' | 'guests' | 'suhoor' | 'travel' | 'pump' | 'gas';
   titleAr: string;
   titleEn: string;
   triggerAr: string;
   triggerEn: string;
+  actionsAr?: string | null;
+  actionsEn?: string | null;
   /**
-   * One step per line.
+   * A step shows only if the customer's home has this device. Write {room} in the sentence and it becomes the room's name (like “Bedroom 1”).
    */
-  actionsAr: string;
+  steps: {
+    device: 'light' | 'ac' | 'curtain' | 'heater' | 'fan' | 'pump' | 'garage' | 'lock' | 'none';
+    room: 'any' | 'reception' | 'bedroom' | 'kitchen' | 'bathroom' | 'hall' | 'garden' | 'garage';
+    textAr: string;
+    textEn: string;
+    id?: string | null;
+  }[];
   /**
-   * One step per line.
+   * For example, “Water pump schedule” shows only if the home has a water pump.
    */
-  actionsEn: string;
+  requires: 'none' | 'light' | 'ac' | 'curtain' | 'heater' | 'fan' | 'pump' | 'garage';
   premium?: boolean | null;
   /**
    * Smaller numbers show first.
@@ -1463,6 +1468,16 @@ export interface SimRoutinesSelect<T extends boolean = true> {
   triggerEn?: T;
   actionsAr?: T;
   actionsEn?: T;
+  steps?:
+    | T
+    | {
+        device?: T;
+        room?: T;
+        textAr?: T;
+        textEn?: T;
+        id?: T;
+      };
+  requires?: T;
   premium?: T;
   order?: T;
   active?: T;
@@ -1696,6 +1711,7 @@ export interface PrivacyPolicy {
    * Owner only; without it the store stays closed.
    */
   ordersApproved?: boolean | null;
+  ordersApprovedAt?: string | null;
   /**
    * Shown on the privacy page after the owner approves.
    */
@@ -1708,6 +1724,7 @@ export interface PrivacyPolicy {
    * Without it accounts stay hidden; any edit withdraws it.
    */
   accountsApproved?: boolean | null;
+  accountsApprovedAt?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1905,9 +1922,11 @@ export interface PrivacyPolicySelect<T extends boolean = true> {
   ordersSectionAr?: T;
   ordersSectionEn?: T;
   ordersApproved?: T;
+  ordersApprovedAt?: T;
   accountsSectionAr?: T;
   accountsSectionEn?: T;
   accountsApproved?: T;
+  accountsApprovedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

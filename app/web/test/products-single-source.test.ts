@@ -24,7 +24,7 @@ test('every registry product keeps its confirmed core fields', () => {
     assert.ok(product.model, 'model');
     assert.ok(product.name, `${product.model} name`);
     assert.ok([4, 6, 16].includes(product.channels), `${product.model} channels`);
-    assert.match(product.image, /^\/products\/otonom-(4r|6r|16r)\.png$/);
+    assert.match(product.image, /^\/products\/otonom-(4r-v2|6r-v2|16r)\.png$/);
     assert.equal(requireProductByModel(product.model), product);
   }
   assert.throws(() => requireProductByModel('99r' as ProductModel), /missing model "99r"/);

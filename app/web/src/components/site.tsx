@@ -99,48 +99,65 @@ export function SiteHeader({ locale, cart = false, account = false }: { locale: 
 
 const SOCIAL_LABELS: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', youtube: 'YouTube', tiktok: 'TikTok', x: 'X' };
 
+/** A footer column link: [text, path under /{locale}, optional data-testid]. */
+type FooterLink = [text: string, href: string, testId?: string];
+export type FooterColumn = { id: 'store' | 'company' | 'help'; title: string; links: FooterLink[] };
+
+/**
+ * R8 footer columns (owner, 2026-11-30): Store · Company · Help, 11 links when everything is visible. The links the
+ * footer no longer lists (smart home, the four services, developers, contractors, start a project, 16R/4R/6R) stay in
+ * the header menu and on the pages that lead to them.
+ */
+export function footerColumns(locale: Locale, content: SiteContent): FooterColumn[] {
+  const c = SITE_COPY[locale];
+  const help: FooterLink[] = [];
+  // R6: tracking and returns are shown only while the store is open
+  if (content.store.visible) help.push([label(locale, 'تابع طلبك', 'Track your order'), '/track', 'footer-track'], [label(locale, 'الاسترجاع والضمان', 'Returns & warranty'), '/legal/returns', 'footer-returns']);
+  // the privacy page only once the OWNER approved it in the admin
+  if (content.privacy.approved) help.push([label(locale, 'الخصوصية', 'Privacy'), '/legal/privacy', 'footer-privacy']);
+  help.push([c.nav.support, '/support']);
+  return [
+    { id: 'store', title: label(locale, 'المتجر', 'Store'), links: [[c.nav.ctrl, '/products'], [c.nav.pk, '/smart-home/packages'], [SIM_ENTRY[locale].cta, '/try']] },
+    { id: 'company', title: c.foot.c3, links: [[label(locale, 'عن OTONOM', 'About OTONOM'), '/about'], [c.nav.work, '/projects'], [c.nav.svc, '/services'], [c.nav.contact, '/contact']] },
+    { id: 'help', title: label(locale, 'المساعدة', 'Help'), links: help },
+  ];
+}
+
+/** R8 footer (owner, 2026-11-30): logo + phone + WhatsApp, three link columns, then the copy line and the language. */
 export function SiteFooter({ locale, content = DEFAULT_SITE_CONTENT }: { locale: Locale; publicRelease?: boolean; content?: SiteContent }) {
   const c = SITE_COPY[locale];
   const contact = content.contact;
   const L = (p: string) => `/${locale}${p}`;
-  const columns: Array<{ title: string; links: Array<[string, string]> }> = [
-    { title: c.foot.c1, links: [[c.nav.smart, '/services/smart-home-automation'], [c.nav.ctrl, '/products'], [c.nav.pk, '/smart-home/packages'], [SIM_ENTRY[locale].cta, '/try'], ['16R', '/products/16r'], ['4R', '/products/4r'], ['6R', '/products/6r']] },
-    { title: c.foot.c2, links: serviceItems(locale).map((item) => [item.title, item.href] as [string, string]) },
-    { title: c.foot.c3, links: [[c.nav.about, '/about'], [c.nav.work, '/projects'], [c.nav.dev, '/business/developers'], [c.nav.contr, '/business/contractors'], [c.nav.start, '/start-project']] },
-  ];
   return (
     <footer className="footer">
-      <div className="wrap footer-grid">
-        {columns.map((column) => (
-          <nav aria-label={column.title} key={column.title}>
-            <strong>{column.title}</strong>
-            {column.links.map(([text, href]) => <Link href={L(href)} key={href}>{/^\d+R$/.test(text) ? <bdi dir="ltr">{text}</bdi> : text}</Link>)}
-          </nav>
-        ))}
-        <nav aria-label={c.foot.c4} className="footer-contact-col">
-          <strong>{c.foot.c4}</strong>
-          <a href={telHref(contact.phoneE164)} className="footer-phone"><bdi dir="ltr">{phoneDisplay(contact.phoneE164)}</bdi></a>
-          <p className="footer-address"><Bidi text={contact.address[locale]} locale={locale} /></p>
-          <a href={whatsappHref(bookVisitMessage(locale), contact.whatsappE164)} {...EXTERNAL_LINK}>{c.foot.wa}</a>
-          <Link href={L('/contact')}>{c.nav.contact}</Link>
-          <Link href={L('/support')}>{c.nav.support}</Link>
-          {/* Social links appear only when the admin fills them; the privacy page only once the OWNER approved it. */}
-          {contact.socials.map((social) => (
-            <a href={social.url} {...EXTERNAL_LINK} key={social.network} data-testid={`footer-social-${social.network}`}>{SOCIAL_LABELS[social.network] ?? social.network}</a>
+      {/* one .wrap holds the three rows, so the hairlines between them run the content width */}
+      <div className="wrap">
+        <div className="footer-top" data-testid="footer-top">
+          <Link className="brand" href={L('')} aria-label={label(locale, 'OTONOM — الصفحة الرئيسية', 'OTONOM — home')}>
+            <BrandLogo className="brand-logo brand-logo-footer" variant="primary-dark" decorative />
+          </Link>
+          <div className="footer-actions">
+            <a className="btn btn-on-dark footer-phone" href={telHref(contact.phoneE164)} data-testid="footer-phone"><bdi dir="ltr">{phoneDisplay(contact.phoneE164)}</bdi></a>
+            <a className="btn footer-whatsapp" href={whatsappHref(bookVisitMessage(locale), contact.whatsappE164)} {...EXTERNAL_LINK} data-testid="footer-whatsapp">{c.foot.wa}</a>
+          </div>
+        </div>
+        <div className="footer-cols">
+          {footerColumns(locale, content).map((column) => (
+            <nav aria-label={column.title} key={column.id} data-testid={`footer-col-${column.id}`}>
+              <strong>{column.title}</strong>
+              {column.links.map(([text, href, testId]) => <Link href={L(href)} key={href} data-testid={testId}><Bidi text={text} locale={locale} /></Link>)}
+            </nav>
           ))}
-          {content.privacy.approved ? <Link href={L('/legal/privacy')} data-testid="footer-privacy">{label(locale, 'الخصوصية', 'Privacy')}</Link> : null}
-          {/* R6: shown only while the store is open */}
-          {content.store.visible ? <Link href={L('/track')} data-testid="footer-track">{label(locale, 'تابع طلبك', 'Track your order')}</Link> : null}
-          {content.store.visible ? <Link href={L('/legal/returns')} data-testid="footer-returns">{label(locale, 'الاسترجاع والضمان', 'Returns & warranty')}</Link> : null}
-        </nav>
-      </div>
-      <div className="wrap footer-bottom">
-        <Link className="brand footer-brand" href={L('')} aria-label={label(locale, 'OTONOM — الصفحة الرئيسية', 'OTONOM — home')}>
-          <BrandLogo className="brand-logo brand-logo-footer" variant="primary-dark" decorative />
-        </Link>
-        <div className="footer-bottom-end">
-          <LanguageLink locale={locale} place="footer" />
-          <span dir="ltr" className="footer-copy">© 2026 OTONOM</span>
+        </div>
+        <div className="footer-bottom" data-testid="footer-bottom">
+          <p className="footer-copy"><bdi dir="ltr">© 2026 OTONOM</bdi> · <Bidi text={contact.address[locale]} locale={locale} /></p>
+          <div className="footer-bottom-end">
+            {/* Social links appear only when the admin fills them (none by default). */}
+            {contact.socials.map((social) => (
+              <a className="footer-social" href={social.url} {...EXTERNAL_LINK} key={social.network} data-testid={`footer-social-${social.network}`}>{SOCIAL_LABELS[social.network] ?? social.network}</a>
+            ))}
+            <LanguageLink locale={locale} place="footer" />
+          </div>
         </div>
       </div>
       {/* Renders nothing. Loads the site metrics after the page load event (owner, 2026-11-04); imported here so it
