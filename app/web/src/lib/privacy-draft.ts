@@ -53,7 +53,8 @@ export function privacyBlocks(text: string): Array<{ kind: 'h2' | 'p'; text: str
     .flatMap((b) => {
       const head = /^#{1,3}[ \t]+(.*)$/m.exec(b.split('\n')[0] ?? '');
       if (!head) return [{ kind: 'p' as const, text: b }];
-      const body = b.split('\n').slice(1).join('\n').trim();
-      return [{ kind: 'h2' as const, text: (head[1] ?? '').trim() }, ...(body ? [{ kind: 'p' as const, text: body }] : [])];
+      // each body line is its own paragraph, as in the owner-approved «after» page (R8 PDF page 16)
+      const body = b.split('\n').slice(1).map((line) => line.trim()).filter(Boolean);
+      return [{ kind: 'h2' as const, text: (head[1] ?? '').trim() }, ...body.map((line) => ({ kind: 'p' as const, text: line }))];
     });
 }

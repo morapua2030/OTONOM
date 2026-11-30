@@ -189,6 +189,8 @@ test('admin steps: empty or invalid lists use the built-in table; valid lists re
   assert.ok(!('actions' in morning), 'the old actions are not read');
   // a published routine without the new columns (read before the migration) keeps the built-in requires
   assert.equal(mergeContent({ routines: [doc('pump')] }).routines[0]!.requires, 'pump');
+  // migrated but not seeded (steps empty, column default 'none'): the built-in steps AND the built-in requires
+  assert.equal(mergeContent({ routines: [doc('pump', { requires: 'none', steps: [] })] }).routines[0]!.requires, 'pump');
   assert.deepEqual(DEFAULT_SITE_CONTENT.routines.find((r) => r.id === 'pump')!.requires, 'pump');
   // an unknown admin step still animates its own device (turning it on)
   const villa = home('villa');
@@ -198,7 +200,8 @@ test('admin steps: empty or invalid lists use the built-in table; valid lists re
 
 test('legal renderer: only the first line of a # block is the heading', () => {
   assert.deepEqual(privacyBlocks('## A\nbody'), [{ kind: 'h2', text: 'A' }, { kind: 'p', text: 'body' }]);
-  assert.deepEqual(privacyBlocks('# A\nline 1\nline 2\n\n### B\n\nplain'), [{ kind: 'h2', text: 'A' }, { kind: 'p', text: 'line 1\nline 2' }, { kind: 'h2', text: 'B' }, { kind: 'p', text: 'plain' }]);
+  assert.deepEqual(privacyBlocks('# A\nline 1\nline 2\n\n### B\n\nplain'), [{ kind: 'h2', text: 'A' }, { kind: 'p', text: 'line 1' }, { kind: 'p', text: 'line 2' }, { kind: 'h2', text: 'B' }, { kind: 'p', text: 'plain' }]);
+  assert.deepEqual(privacyBlocks('plain 1\nplain 2'), [{ kind: 'p', text: 'plain 1\nplain 2' }], 'a block without a heading is unchanged');
   assert.deepEqual(privacyBlocks('## Only a heading\n\nA paragraph.'), [{ kind: 'h2', text: 'Only a heading' }, { kind: 'p', text: 'A paragraph.' }], 'the older sections render as before');
   assert.deepEqual(privacyBlocks('#hashtag text'), [{ kind: 'p', text: '#hashtag text' }]);
   // both legal pages use this renderer (and nothing else does)

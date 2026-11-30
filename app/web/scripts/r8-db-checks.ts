@@ -13,6 +13,8 @@ import config from '../src/payload.config.ts';
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 /** Tables the R8 step is expected to grow: the migration log, the new step tables and the routine versions. */
 export const R8_GROWS = ['cms.payload_migrations', 'cms.sim_routines_steps', 'cms._sim_routines_v', 'cms._sim_routines_v_version_steps'];
+/** Short-lived rows the running site adds and removes on its own (limits, sessions, codes, locks, preferences). */
+const VOLATILE = /rate_limit|session|login|otp|code|attempt|lock|preference|nonce|token/i;
 const NEW_COLUMNS: Array<[string, string]> = [
   ['sim_routines', 'requires'], ['_sim_routines_v', 'version_requires'],
   ['privacy_policy', 'orders_approved_at'], ['privacy_policy', 'accounts_approved_at'],
@@ -53,9 +55,14 @@ async function main() {
     const before = arg('--compare');
     if (before) {
       const prev = JSON.parse(readFileSync(before, 'utf8')).counts as Record<string, number | null>;
-      const changed = Object.keys(prev).filter((t) => !R8_GROWS.includes(t) && prev[t] !== counts[t]).map((t) => `${t}: ${prev[t]} -> ${counts[t]}`);
+      const others = Object.keys(prev).filter((t) => !R8_GROWS.includes(t) && prev[t] !== counts[t]);
+      const changed = others.map((t) => `${t}: ${prev[t]} -> ${counts[t]}`);
+      // The live site keeps working during the step: a new order, booking or page metric only ADDS rows, and the
+      // short-lived tables (rate limits, sessions, login codes) come and go. The R8 step itself never removes a row,
+      // so a table that LOST rows (other than those short-lived ones) is the failure signal.
+      const lost = others.filter((t) => (counts[t] ?? -1) < (prev[t] ?? 0) && !VOLATILE.test(t)).map((t) => `${t}: ${prev[t]} -> ${counts[t]}`);
       const grew = R8_GROWS.map((t) => `${t}: ${prev[t] ?? 'none'} -> ${counts[t] ?? 'none'}`);
-      out.compare = { existingRowCountsUnchanged: changed.length === 0, changed, grew };
+      out.compare = { existingRowCountsUnchanged: changed.length === 0, noRowsLost: lost.length === 0, lost, changed, grew, sim_routines: `${prev['cms.sim_routines']} -> ${counts['cms.sim_routines']}` };
     }
     const file = arg('--out');
     if (file) writeFileSync(file, JSON.stringify(out, null, 2) + '\n');

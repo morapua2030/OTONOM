@@ -170,8 +170,11 @@ export function routinesFrom(docs: any[]): SiteContent['routines'] | null {
     const title = pairOf(d, 'title', 60), trigger = pairOf(d, 'trigger', 120);
     if (!title || !trigger) return null;
     // R8: the old `actions` texts are no longer read; empty or invalid steps use the built-in table for this routine
-    const requires: Requires = (REQUIRES as readonly string[]).includes(d.requires) ? d.requires : SEED_REQUIRES[id];
-    out.push({ id, title, trigger, steps: stepsFrom(d.steps) ?? builtinSteps(id), requires, premium: !!d.premium, order: typeof d.order === 'number' ? d.order : 0 });
+    // (an admin save always has at least one step, so empty steps mean a never-seeded row: its `requires` is only the
+    // column default and the built-in one is used with the built-in steps)
+    const steps = stepsFrom(d.steps);
+    const requires: Requires = steps && (REQUIRES as readonly string[]).includes(d.requires) ? d.requires : SEED_REQUIRES[id];
+    out.push({ id, title, trigger, steps: steps ?? builtinSteps(id), requires, premium: !!d.premium, order: typeof d.order === 'number' ? d.order : 0 });
   }
   if (!out.length) return null;
   return out.sort((a, b) => a.order - b.order).map(({ order: _o, ...r }) => r);
