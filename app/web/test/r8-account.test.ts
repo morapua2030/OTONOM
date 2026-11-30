@@ -145,7 +145,10 @@ test('scoped CSS: .acct* selectors only, tokens (no new hex), the specified size
   assert.match(rule('.acct-email'), /font-size: 18px; font-weight: 600;.*overflow-wrap: anywhere;/);
   assert.doesNotMatch(rule('.acct-email') + rule('.acct-who'), /overflow: hidden|text-overflow|white-space: nowrap/, 'the e-mail is never cut');
   assert.match(rule('.acct-empty'), /border: 1px dashed/);
-  assert.match(rule('.acct-form .booking-field :is(input, select)'), /min-height: 50px;.*border-radius: 12px;/);
+  // R8.1: the delivery fields use the shared .booking-field rule; the account block keeps no copy of it
+  assert.doesNotMatch(css, /\.acct-form \.booking-field/);
+  const v2all = readFileSync(new URL('../src/app/(site)/v2.css', import.meta.url), 'utf8');
+  assert.match(v2all, /\.booking-field :is\(input:not\(\[type='checkbox'\], \[type='radio'\], \[type='hidden'\], \[type='range'\], \[type='file'\]\), select, textarea\) \{ box-sizing: border-box; inline-size: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #8597ab; border-radius: 12px;/);
   assert.match(rule('.acct-delete'), /border-block-start: 1px solid var\(--v2-hairline\)/);
   assert.match(rule('.acct-delete-open'), /color: var\(--c-err\);.*text-decoration: underline;/);
   assert.match(rule('.acct-delete-panel[hidden]'), /display: none;/);

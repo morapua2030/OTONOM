@@ -175,3 +175,5 @@ html[dir='rtl' i] .template-default { overflow-x: clip; }
   .template-default--nav-hydrated.template-default--nav-open { grid-template-columns: 0 auto; }
   .template-default--nav-open .nav { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: var(--z-nav); width: 100vw; }
 }
+/* R8.1: English sentence inputs read left to right in the Arabic admin (display only) */
+.otn-ltr-input input, .otn-ltr-input textarea { direction: ltr; text-align: left; }

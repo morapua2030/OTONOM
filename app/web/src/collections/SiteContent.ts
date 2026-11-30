@@ -201,7 +201,7 @@ export const SimRoutines: CollectionConfig = {
           ],
         },
         { name: 'textAr', label: false, type: 'text', required: true, maxLength: 200, admin: { rtl: true }, validate: (v: unknown) => (typeof v === 'string' && v.trim() ? true : 'textAr is required (Arabic and English)') },
-        { name: 'textEn', label: false, type: 'text', required: true, maxLength: 200, validate: (v: unknown) => (typeof v === 'string' && v.trim() ? true : 'textEn is required (Arabic and English)') },
+        { name: 'textEn', label: false, type: 'text', required: true, maxLength: 200, admin: { rtl: false, className: 'otn-ltr-input' }, validate: (v: unknown) => (typeof v === 'string' && v.trim() ? true : 'textEn is required (Arabic and English)') },
       ],
     },
     { name: 'requires', label: ROUTINE_F.requires.label, type: 'select', required: true, defaultValue: 'none', options: optionsOf(REQUIRES, REQUIRES_COPY), admin: { description: ROUTINE_F.requires.help } },
