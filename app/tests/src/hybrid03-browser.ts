@@ -274,7 +274,7 @@ async function main() {
         caveatAfter: region?.nextElementSibling?.classList.contains('package-caveat'),
       };
     })()`);
-    add('d6-package-table-ar-not-listed', packageTable.lockPlus === '—غير مدرج في الباقة' && /مدرج/.test(packageTable.lockPremium ?? '') && packageTable.regionRole === 'region' && packageTable.regionFocusable && !packageTable.overflow && packageTable.stickyHeader === 'sticky' && packageTable.caveatAfter, packageTable);
+    add('d6-package-table-ar-not-listed', packageTable.lockPlus === '—غير مدرج في الباقة' && /مدرج/.test(packageTable.lockPremium ?? '') && packageTable.regionRole === 'region' && packageTable.regionFocusable && !packageTable.overflow && packageTable.stickyHeader === 'static' /* R8: no sticky row headers at 640 px and narrower */ && packageTable.caveatAfter, packageTable);
     await packagesAr.screenshot('hybrid03-packages-ar-390-table.png');
     await packagesAr.close();
 
@@ -328,7 +328,7 @@ async function main() {
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
     })()`);
-    add('d6-package-table-quantities-and-hint-ar-390', JSON.stringify(quantityFacts.r16) === JSON.stringify(['×2', '×2', '×1']) && quantityFacts.alexa.every((cell: string) => /مدرج/.test(cell ?? '')) && quantityFacts.titleOutsideRegion && quantityFacts.hintVisible && quantityFacts.hintHidden === 'true' && quantityFacts.regionScrolls && quantityFacts.captionSrOnly && !quantityFacts.overflow, quantityFacts);
+    add('d6-package-table-quantities-and-hint-ar-390', JSON.stringify(quantityFacts.r16) === JSON.stringify(['×2', '×2', '×1']) && quantityFacts.alexa.every((cell: string) => /مدرج/.test(cell ?? '')) && quantityFacts.titleOutsideRegion && !quantityFacts.hintVisible && quantityFacts.hintHidden === 'true' && !quantityFacts.regionScrolls /* R8: the table fits the phone, the swipe hint is hidden */ && quantityFacts.captionSrOnly && !quantityFacts.overflow, quantityFacts);
     await packageQuantities.screenshot('hybrid03-packages-ar-390-table-heading.png');
     await packageQuantities.close();
 

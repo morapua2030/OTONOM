@@ -45,7 +45,8 @@ async function main() {
     const counts: Record<string, number | null> = {};
     for (const t of (await q(`SELECT table_schema || '.' || table_name AS t FROM information_schema.tables WHERE table_schema IN ('cms', 'domain') AND table_type = 'BASE TABLE' ORDER BY 1`)) ?? []) {
       const [schema, name] = String(t.t).split('.');
-      counts[t.t] = (await q(`SELECT count(*)::int AS n FROM "${schema}"."${name}"`))?.[0]?.n ?? null;
+      const n = (await q(`SELECT count(*)::int AS n FROM "${schema}"."${name}"`))?.[0]?.n;
+      counts[String(t.t)] = typeof n === 'number' ? n : null;
     }
     const nineHaveSteps = Array.isArray(routines) && routines.length === 9 && routines.every((r) => Number(r.steps ?? 0) > 0);
     const out: Record<string, unknown> = { at: new Date().toISOString(), migration, tables, columns, routines, nineHaveSteps, triggers, approvals, counts };

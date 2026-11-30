@@ -21,7 +21,7 @@ export const TRIGGER_UPDATES: Partial<Record<RoutineId, { ar: [string, string]; 
 async function main() {
   const payload = await getPayload({ config });
   const report: Record<string, string[]> = {};
-  const { docs } = await payload.find({ collection: 'sim-routines' as never, draft: false, overrideAccess: true, depth: 0, limit: 50, pagination: false } as never) as { docs: Array<Record<string, unknown>> };
+  const { docs } = await payload.find({ collection: 'sim-routines' as never, draft: false, overrideAccess: true, depth: 0, limit: 50, pagination: false } as never) as unknown as { docs: Array<Record<string, unknown>> };
   for (const doc of docs) {
     const id = doc.routineId as RoutineId;
     if (!(RORDER as readonly string[]).includes(id)) continue;
@@ -36,7 +36,7 @@ async function main() {
     if (t && doc.triggerAr === t.ar[0]) { patch.triggerAr = t.ar[1]; did.push('triggerAr'); }
     if (t && doc.triggerEn === t.en[0]) { patch.triggerEn = t.en[1]; did.push('triggerEn'); }
     // a routine with unpublished admin edits is reported, not overwritten
-    const latest = (await payload.findByID({ collection: 'sim-routines' as never, id: doc.id, draft: true, overrideAccess: true, depth: 0 } as never)) as Record<string, unknown> | null;
+    const latest = (await payload.findByID({ collection: 'sim-routines' as never, id: doc.id, draft: true, overrideAccess: true, depth: 0 } as never)) as unknown as Record<string, unknown> | null;
     if (did.length && latest?._status === 'draft') { report[id] = ['SKIPPED: has an unpublished draft']; continue; }
     report[id] = did.length ? did : ['kept'];
     if (!did.length || dryRun) continue;
