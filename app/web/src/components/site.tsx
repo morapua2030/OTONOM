@@ -145,7 +145,7 @@ export function SiteFooter({ locale, content = DEFAULT_SITE_CONTENT }: { locale:
           {footerColumns(locale, content).map((column) => (
             <nav aria-label={column.title} key={column.id} data-testid={`footer-col-${column.id}`}>
               <strong>{column.title}</strong>
-              {column.links.map(([text, href, testId]) => <Link href={L(href)} key={href} data-testid={testId}>{text}</Link>)}
+              {column.links.map(([text, href, testId]) => <Link href={L(href)} key={href} data-testid={testId}><Bidi text={text} locale={locale} /></Link>)}
             </nav>
           ))}
         </div>

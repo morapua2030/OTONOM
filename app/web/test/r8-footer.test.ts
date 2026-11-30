@@ -83,7 +83,7 @@ test('15 links when everything is visible: logo, phone, WhatsApp, 11 column link
   assert.equal(count(footerSource, /<Link\b/g), 2);
   assert.equal(count(footerSource, /<a\b/g), 3);
   assert.equal(count(footerSource, /<LanguageLink\b/g), 1);
-  assert.match(footerSource, /\{column\.links\.map\(\(\[text, href, testId\]\) => <Link href=\{L\(href\)\} key=\{href\} data-testid=\{testId\}>\{text\}<\/Link>\)\}/);
+  assert.match(footerSource, /\{column\.links\.map\(\(\[text, href, testId\]\) => <Link href=\{L\(href\)\} key=\{href\} data-testid=\{testId\}><Bidi text=\{text\} locale=\{locale\} \/><\/Link>\)\}/, 'labels go through <Bidi> (Latin runs such as OTONOM are isolated in Arabic)');
   // social links render only when the admin fills them: none by default
   assert.match(footerSource, /\{contact\.socials\.map\(\(social\) => \(\s*<a className="footer-social" href=\{social\.url\} \{\.\.\.EXTERNAL_LINK\}/);
   assert.deepEqual(DEFAULT_SITE_CONTENT.contact.socials, []);
