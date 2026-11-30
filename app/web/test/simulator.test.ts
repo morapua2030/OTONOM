@@ -3,10 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   AC_CHANNELS, CHANNELS_PER_DEVICE, CHANNELS_PER_LINE, clampDevice, clampLines, canAddRoom, DEVK, ENGINEER_REVIEW_ABOVE, isSimDemo, MARKS,
-  MAX_LINES, MAX_PER_DEVICE, MAX_ROOMS, needsLockAll, PK, PRESET_META, RORDER, routine, ROUT, SIM_DEMOS, simApply, simAt, simBest, simCh,
+  MAX_LINES, MAX_PER_DEVICE, MAX_ROOMS, needsLockAll, PK, PRESET_META, RORDER, routine, SIM_DEMOS, simAt, simRoutine, simBest, simCh,
   simClk, simDemoState, simMk, simNames, simRec, UPSELL, type SimRoom,
 } from '../src/lib/simulator/rules.ts';
 import { SIMD } from '../src/lib/simulator/copy.ts';
+import { SEED_STEPS, shownSteps } from '../src/lib/simulator/steps.ts';
 import { buildPlan, SIM_MESSAGE_MAX } from '../src/lib/simulator/plan.ts';
 import { SMART_HOME_PACKAGES } from '../src/lib/smart-home-packages.ts';
 import { PRODUCTS } from '../src/lib/products.ts';
@@ -80,7 +81,8 @@ test('the smart lock means Premium, also at 16 channels or fewer', () => {
   const r40 = simRec(roomsFor(40), true);
   assert.deepEqual([r40.pkg, r40.extras], ['Premium', ['16R']]);
   assert.ok(needsLockAll('leave') && needsLockAll('arrive'));
-  assert.ok(!needsLockAll('night') && routine('night').lockStep === 2);
+  assert.ok(!needsLockAll('night') && routine('night').lock === 'partial');
+  assert.deepEqual(SEED_STEPS.night.map((s) => s.device === 'lock'), [false, false, false, true], 'night: the 4th line is the smart-lock step');
   assert.ok(!needsLockAll('gas') && !needsLockAll('morning'));
 });
 
@@ -109,7 +111,7 @@ test('presets, names and the 24-hour day are ported from the design', () => {
   assert.equal(at19.night, true);
   assert.equal(at19.door, false, 'leave/arrive need Premium');
   assert.equal(simAt(19, rooms, true).on['1:l'], true, 'arrive lights the reception with Premium');
-  const gas = ROUT.gas.steps.reduce((st, ops) => simApply(st, rooms, ops), { on: {} as Record<string, boolean>, door: false, night: false, gas: false });
+  const gas = simRoutine({ on: {}, door: false, night: false, gas: false }, rooms, 'gas', false);
   assert.equal(gas.gas, true);
   assert.equal(gas.on['4:fan0'], true, 'extractor fan on');
   assert.equal(gas.on['4:l'], true, 'kitchen light on');
@@ -122,7 +124,7 @@ test('?demo= accepts only the design values; unknown values are ignored', () => 
   let n = 0;
   assert.equal(simDemoState('fresh', () => ++n), null);
   const night = simDemoState('night', () => ++n)!;
-  assert.deepEqual([night.state.home, night.state.night, night.state.bubble, night.target], ['apt', true, 0, 's3']);
+  assert.deepEqual([night.state.home, night.state.night, night.state.bubble, night.target], ['apt', true, 'light', 's3']);
   const over = simDemoState('over', () => ++n)!;
   assert.deepEqual([over.state.home, over.state.rooms.length, over.target, simRec(over.state.rooms, false).extrasTxt], ['villa', 12, 's2', '6R']);
   const gas = simDemoState('gas', () => ++n)!;
@@ -141,17 +143,18 @@ test('copy: upsell and lock lines derive from the prices and match the design wo
   assert.equal(SIMD.ar.lockUp, 'الروتين ده محتاج القفل الذكي، وهو موجود في باقة Premium (44,000 ج.م).');
   assert.equal(SIMD.en.lockUp, 'This routine needs the smart lock, which comes with the Premium package (44,000 EGP).');
   assert.equal(SIMD.ar.ui.demoOnly, 'ده عرض توضيحي، مش متوصل بأجهزة حقيقية.');
-  assert.equal(SIMD.ar.ui.routinesSub, 'أمثلة لروتينات بيظبطها فريقنا معاك');
+  assert.equal(SIMD.ar.ui.routinesSub, 'بنظبطها معاك وقت التركيب، وتقدر تغيّرها بعدين.');
   assert.equal(SIMD.ar.eng, 'مشروعك محتاج مراجعة مهندس');
-  assert.equal(SIMD.ar.routines.gas.a.slice(0, 2).join(' + '), 'إنذار عالي + إشعار على الموبايل');
-  for (const locale of ['ar', 'en'] as const) for (const id of RORDER) assert.equal(SIMD[locale].routines[id].a.length, ROUT[id].steps.length, `${locale} ${id} steps`);
+  assert.equal(SEED_STEPS.gas.slice(0, 2).map((s) => s.ar).join(' + '), 'إنذار عالي + إشعار على الموبايل');
+  let k = 0;
+  assert.equal(shownSteps('gas', simMk(() => ++k, 'apt')).length, 4, 'gas: four lines in the apartment');
 });
 
 test('plan message: AR and EN, at most 900 characters, rooms list dropped when too long, engineer-review variant', () => {
   let n = 0;
   const apt = simMk(() => ++n, 'apt');
   const ar = buildPlan('ar', { home: 'apt', rooms: apt, lock: false, liked: ['gas', 'morning'] });
-  assert.equal(ar.msg, 'أهلًا OTONOM، عملت خطة لشقة: 6 أوض، 13 قناة، الباقة المقترحة Essential. الأوض: ريسبشن (3 خطوط نور، تكييف)، أوضة نوم 1 (خطين نور، تكييف)، أوضة نوم 2 (خطين نور، تكييف)، مطبخ (خطين نور، شفاط)، حمام (خط نور، سخان)، طرقة (خط نور). الروتينات اللي عجبتني: صباح الخير، أمان الغاز. عايز أحجز زيارة.');
+  assert.equal(ar.msg, 'أهلًا OTONOM، عملت خطة لشقة: 6 أوض، 13 قناة، الباقة المقترحة Essential. الأوض: ريسبشن (3 خطوط نور، تكييف)، أوضة نوم 1 (خطين نور، تكييف)، أوضة نوم 2 (خطين نور، تكييف)، مطبخ (خطين نور، شفاط)، حمام (خط نور، سخان)، طرقة (خط نور). الروتينات اللي في خطتي: صباح الخير، أمان الغاز. عايز أحجز زيارة.');
   const en = buildPlan('en', { home: 'apt', rooms: apt, lock: false, liked: [] });
   assert.equal(en.msg, 'Hi OTONOM, I made a plan for an apartment: 6 rooms, 13 channels, recommended package Essential. Rooms: Reception (3 lights, AC), Bedroom 1 (2 lights, AC), Bedroom 2 (2 lights, AC), Kitchen (2 lights, Extractor fan), Bathroom (1 light, Heater), Corridor (1 light). I’d like to book a visit.');
   // 12 rooms × 5 channels = 60 (no engineer review), but the full message with every room passes 900 characters.
@@ -181,7 +184,7 @@ test('plan text for "Copy plan" lists the rooms and the estimate line', () => {
   let n = 0;
   const plan = buildPlan('en', { home: 'villa', rooms: simMk(() => ++n, 'villa'), lock: false, liked: ['night'] });
   assert.match(plan.text, /^My OTONOM smart home plan\nHome type: Villa\nRooms \(11\):\n- Reception: 5 lights, AC, Curtain ×2/);
-  assert.match(plan.text, /Controllers: 2 × 16R\nRecommended package: Plus \(32,000 EGP\)\nRoutines I liked: Good night\nThis is an initial estimate\./);
+  assert.match(plan.text, /Controllers: 2 × 16R\nRecommended package: Plus \(32,000 EGP\)\nRoutines in my plan: Good night\nThis is an initial estimate\./);
 });
 
 test('simulator code has no form, text input, network, storage, cookies or analytics, and loads only on /try', () => {

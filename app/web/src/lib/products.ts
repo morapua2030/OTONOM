@@ -42,7 +42,7 @@ const PRODUCT_CANDIDATES: readonly PublicProduct[] = [
     model: '4r',
     name: 'OTONOM Smart Controller 4R',
     channels: 4,
-    image: '/products/otonom-4r.png',
+    image: '/products/otonom-4r-v2.png',
     alt: {
       ar: 'وحدة تحكم OTONOM 4R بأربع قنوات — صورة المنتج الفعلي',
       en: 'OTONOM 4R four-channel controller — genuine product image',
@@ -61,7 +61,7 @@ const PRODUCT_CANDIDATES: readonly PublicProduct[] = [
     model: '6r',
     name: 'OTONOM Smart Controller 6R',
     channels: 6,
-    image: '/products/otonom-6r.png',
+    image: '/products/otonom-6r-v2.png',
     alt: {
       ar: 'وحدة تحكم OTONOM 6R بست قنوات — صورة المنتج الفعلي',
       en: 'OTONOM 6R six-channel controller — genuine product image',

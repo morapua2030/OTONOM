@@ -76,7 +76,7 @@ test('the client demo keeps state in memory only and starts only on a click', ()
 
 test('layout split: demo and new buttons from 1024 px, the old hero and the sticky bar below', () => {
   const css = read('app/(site)/v2.css');
-  const block = css.slice(css.indexOf('/* ===== R7'));
+  const block = css.slice(css.indexOf('/* ===== R7'), css.indexOf('/* ===== R8'));
   assert.match(block, /^\.home-try, \.home-try-actions, \.home-try-hint, \.home-try-bar \{ display: none; \}/m);
   assert.match(block, /@media \(min-width: 1024px\) \{\s*\.home-hero > \.v2-hero-card, \.home-hero-actions \{ display: none; \}/);
   // scoped to the home hero: the smart-home page shares .v2-home and .v2-hero-card and must not change

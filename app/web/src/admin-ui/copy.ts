@@ -426,12 +426,56 @@ export const CONTROLLER_F = {
 } as const;
 
 export const ROUTINE_F = {
-  routineId: { label: { ar: 'السيناريو', en: 'Routine' }, help: { ar: 'الخطوات ثابتة في البيت التجريبي؛ هنا النصوص بس.', en: 'Its steps are built in; only its texts live here.' } },
+  routineId: { label: { ar: 'السيناريو', en: 'Routine' } },
   title: { label: { ar: 'العنوان', en: 'Title' } },
   trigger: { label: { ar: 'بيبدأ إمتى', en: 'Starts when' } },
-  actions: { label: { ar: 'اللي بيحصل', en: 'What happens' }, help: { ar: 'خطوة في كل سطر.', en: 'One step per line.' } },
+  /** R8: kept in the database for rollback, hidden in the admin and no longer read by the site. */
+  actions: { label: { ar: 'اللي بيحصل', en: 'What happens' } },
   premium: { label: { ar: 'محتاج القفل الذكي (بريميوم)', en: 'Needs the smart lock (Premium)' } },
+  // R8 (owner 2026-11-30): each step is tied to a device and a room; the routine can need a device in the home
+  steps: {
+    label: { ar: 'الخطوات', en: 'Steps' },
+    help: {
+      ar: 'كل خطوة بتظهر بس لو الجهاز ده موجود في بيت العميل. اكتب {أوضة} في الجملة وهتتكتب اسم الأوضة عنده (زي «أوضة نوم 1»).',
+      en: 'A step shows only if the customer\'s home has this device. Write {room} in the sentence and it becomes the room\'s name (like “Bedroom 1”).',
+    },
+  },
+  device: { label: { ar: 'الجهاز', en: 'Device' } },
+  room: { label: { ar: 'في', en: 'In' } },
+  requires: {
+    label: { ar: 'الروتين يظهر لو في البيت', en: 'Show this routine if the home has' },
+    help: { ar: 'مثلًا «موتور المياه بمواعيد» يظهر بس لو في البيت موتور مياه.', en: 'For example, “Water pump schedule” shows only if the home has a water pump.' },
+  },
 } as const;
+/** R8: the array row label in the routine editor («خطوة 1»). */
+export const STEP_LABEL = { ar: 'خطوة', en: 'Step' } as const satisfies Pair;
+/** R8: step devices, in the admin's order (light first, «no device needed» last). */
+export const STEP_DEVICE_COPY = {
+  light: { ar: 'نور', en: 'Light' },
+  ac: { ar: 'تكييف', en: 'AC' },
+  curtain: { ar: 'ستارة', en: 'Curtain' },
+  heater: { ar: 'سخان', en: 'Heater' },
+  fan: { ar: 'شفاط', en: 'Extractor fan' },
+  pump: { ar: 'موتور مياه', en: 'Water pump' },
+  garage: { ar: 'باب جراج', en: 'Garage door' },
+  lock: { ar: 'قفل ذكي (Premium)', en: 'Smart lock (Premium)' },
+  none: { ar: 'مش محتاج جهاز', en: 'No device needed' },
+} as const satisfies Record<string, Pair>;
+export const STEP_ROOM_COPY = {
+  any: { ar: 'أي أوضة', en: 'Any room' },
+  reception: { ar: 'ريسبشن', en: 'Reception' },
+  bedroom: { ar: 'أوضة نوم', en: 'Bedroom' },
+  kitchen: { ar: 'مطبخ', en: 'Kitchen' },
+  bathroom: { ar: 'حمام', en: 'Bathroom' },
+  hall: { ar: 'طرقة أو سلم', en: 'Corridor or stairs' },
+  garden: { ar: 'جنينة', en: 'Garden' },
+  garage: { ar: 'جراج', en: 'Garage' },
+} as const satisfies Record<string, Pair>;
+export const REQUIRES_COPY = {
+  none: { ar: 'أي بيت', en: 'Any home' },
+  light: STEP_DEVICE_COPY.light, ac: STEP_DEVICE_COPY.ac, curtain: STEP_DEVICE_COPY.curtain, heater: STEP_DEVICE_COPY.heater,
+  fan: STEP_DEVICE_COPY.fan, pump: STEP_DEVICE_COPY.pump, garage: STEP_DEVICE_COPY.garage,
+} as const satisfies Record<string, Pair>;
 export const ROUTINE_COPY = {
   morning: { ar: 'صباح الخير', en: 'Good morning' },
   leave: { ar: 'خارج من البيت', en: 'Leaving home' },

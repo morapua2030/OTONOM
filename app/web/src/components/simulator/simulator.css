@@ -179,8 +179,6 @@ html[lang='en'] .sim-room-name { font-family: var(--font-english); font-weight: 
 .sim-routine-head { display: flex; align-items: flex-start; gap: 10px; }
 .sim-routine-head h4 { flex: 1; margin: 0; font-weight: 700; font-size: 22px; line-height: 1.45; color: var(--v2-navy); }
 html[lang='en'] .sim-routine-head h4 { font-family: var(--font-display-en); font-weight: 400; }
-.sim-heart { width: 44px; height: 44px; flex: none; padding: 0; border-radius: 50%; border: 1px solid var(--v2-navy); background: #fff; display: inline-flex; align-items: center; justify-content: center; }
-.sim-heart[aria-pressed='true'] { background: var(--v2-sky); }
 .sim-badge { align-self: flex-start; background: var(--v2-ice); border: 1px solid var(--v2-navy); border-radius: 9999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
 .sim-trig { line-height: 1.6; }
 .sim-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -238,3 +236,14 @@ html[lang='en'] .sim-plan-pkg-name { font-family: var(--font-display-en); font-w
 @media (prefers-reduced-motion: reduce) {
   .sim, .sim *, .sim *::before, .sim *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* R8 (owner 2026-11-30): rooms follow their type, «+ أوضة» asks the type first, «ضيفه لخطتي» replaces the heart. */
+.sim-add { align-self: stretch; }
+.sim-add-btn.btn[aria-expanded='true'] { background: var(--v2-ice); }
+.sim-add-panel { box-sizing: border-box; width: 100%; background: #fff; border: 1px solid var(--v2-navy); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sim-add-q { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; color: var(--v2-navy); }
+.sim-add-panel .sim-add-type { padding-inline: 16px; font-weight: 500; }
+.sim-gas-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 14px; border: 1px dashed #8a97a8; border-radius: 9999px; color: #5a6b7e; font-size: 14px; line-height: 1.4; }
+.sim-routine-btns { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sim-routine-btns .sim-play.btn { margin-top: 0; }
+.sim-plan-add.btn { width: 100%; min-height: 48px; font-size: 15px; padding: 10px 12px; gap: 8px; white-space: nowrap; }
+.sim-plan-add.btn[aria-pressed='true'] { background: var(--v2-ice); }

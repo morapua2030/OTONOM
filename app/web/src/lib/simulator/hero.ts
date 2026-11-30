@@ -9,6 +9,7 @@
 import type { Locale } from '../i18n.ts';
 import { SIMD } from './copy.ts';
 import { DEVK, MARKS, routine, simAt, simClk, simDemoState, simNames, type DevKey, type OnMap, type RoutineId } from './rules.ts';
+import type { Requires, RoutineStep, StepsInput } from './steps.ts';
 
 export type HeroControl = { key: string; kind: 'light' | 'ac' | DevKey; label: string };
 export type HeroRoom = { id: number; name: string; lines: string; layout: 'wide' | 'full' | 'one'; controls: HeroControl[] };
@@ -22,8 +23,12 @@ export type HeroDemoData = {
   start: { on: OnMap; night: boolean };
   copy: { day: string; night: string; dayNight: string; play: string; scenes: string; plan: string };
 };
-/** The admin-managed routines (lib/site-content.ts); only the title and the Premium flag are used here. */
-export type HeroRoutines = ReadonlyArray<{ id: RoutineId; title: { ar: string; en: string }; premium: boolean }>;
+/**
+ * The admin-managed routines (lib/site-content.ts): the title, the Premium flag and (R8) the steps, which decide what
+ * each day scene turns on with the same rules as /try. The apartment preset already matches them, so the demo looks
+ * the same as in R7.
+ */
+export type HeroRoutines = ReadonlyArray<{ id: RoutineId; title: { ar: string; en: string }; premium: boolean; steps?: readonly RoutineStep[]; requires?: Requires }>;
 
 const HERO_COPY: Record<Locale, { demo: string; play: string; allOff: string; lit: (n: number) => string; plan: string }> = {
   ar: { demo: 'عرض توضيحي', play: 'شغّل يوم في بيتك', allOff: 'كل الأنوار مطفية', lit: (n) => (n === 1 ? 'أوضة واحدة منوّرة' : `${n} أوض منوّرين`), plan: 'رسمة الشقة' },
@@ -53,6 +58,7 @@ export function heroDemo(locale: Locale, routines?: HeroRoutines): HeroDemoData 
   const admin = (id: RoutineId) => routines?.find((r) => r.id === id);
   // As on /try: the admin flag decides the «في Premium» label; the apartment has no smart lock, so it is not Premium.
   const premiumOnly = (id: RoutineId) => admin(id)?.premium ?? routine(id).lock === 'all';
+  const steps: StepsInput = Object.fromEntries((routines ?? []).map((r) => [r.id, { steps: r.steps, requires: r.requires }]));
   return {
     kicker: `${H.demo} · ${S.homes.apt} · ${rooms.length} ${S.roomsW(rooms.length)}`,
     status: [H.allOff, ...rooms.map((_, i) => H.lit(i + 1))],
@@ -65,7 +71,7 @@ export function heroDemo(locale: Locale, routines?: HeroRoutines): HeroDemoData 
       return { id: r.id, name: nm, lines: S.lines(r.lines), layout: r.type === 'reception' ? 'wide' : r.type === 'corridor' ? 'full' : 'one', controls };
     }),
     scenes: MARKS.map((m) => {
-      const st = simAt(m.t, rooms, false);
+      const st = simAt(m.t, rooms, false, steps);
       return { id: m.r, time: simClk(m.t), title: admin(m.r)?.title[locale] ?? S.routines[m.r].t, premium: premiumOnly(m.r) ? S.inPremium : null, on: st.on, night: st.night };
     }),
     start: { on: preset.state.on, night: preset.state.night },

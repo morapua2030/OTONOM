@@ -20,8 +20,12 @@ import { failAfterChangeForTests } from '../lib/test-failures.ts';
 import {
   ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, CONTROLLER_STORE_F, ORDER_F, PRIVACY_ACCOUNTS_F, PRIVACY_ORDERS_F, STORE_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
   MODEL_COPY, NETWORK_COPY, NOT_ON_SITE, optionsOf, ORDER_COPY, PACKAGE_F, PAGE, pairLabels, PRIVACY_F, REVIEW_COPY, ROUTINE_COPY,
-  ROUTINE_F, SERVICE_COPY, SIM_RULES_F, type Pair,
+  REQUIRES_COPY, ROUTINE_F, SERVICE_COPY, SIM_RULES_F, STEP_DEVICE_COPY, STEP_LABEL, STEP_ROOM_COPY, type Pair,
 } from '../admin-ui/copy.ts';
+import { REQUIRES, STEP_ROOMS, type StepDevice } from '../lib/simulator/steps.ts';
+
+/** R8: the step device options in the admin's order (light first, «مش محتاج جهاز» last). */
+const STEP_DEVICE_ORDER = ['light', 'ac', 'curtain', 'heater', 'fan', 'pump', 'garage', 'lock', 'none'] as const satisfies readonly StepDevice[];
 
 /**
  * Admin-managed site content (final release, owner 2026-11-04). Every text is an explicit Arabic + English pair
@@ -173,10 +177,34 @@ export const SimRoutines: CollectionConfig = {
   versions: { drafts: { validate: true }, maxPerDoc: 50 },
   access: contentAccess,
   fields: [
-    { name: 'routineId', label: ROUTINE_F.routineId.label, type: 'select', required: true, unique: true, options: optionsOf(RORDER, ROUTINE_COPY), access: { update: () => false }, admin: { description: ROUTINE_F.routineId.help } },
+    { name: 'routineId', label: ROUTINE_F.routineId.label, type: 'select', required: true, unique: true, options: optionsOf(RORDER, ROUTINE_COPY), access: { update: () => false } },
     ...pair('title', { max: 60, label: ROUTINE_F.title.label }),
     ...pair('trigger', { max: 120, label: ROUTINE_F.trigger.label }),
-    ...pair('actions', { max: 400, textarea: true, label: ROUTINE_F.actions.label, help: ROUTINE_F.actions.help }),
+    // R8: the old one-step-per-line texts stay in the database (rollback to R7 reads them), hidden and no longer read
+    ...(['Ar', 'En'] as const).map((suffix) => ({ name: `actions${suffix}`, label: pairLabels(ROUTINE_F.actions.label)[suffix === 'Ar' ? 'ar' : 'en'], type: 'textarea', maxLength: 400, admin: { hidden: true } }) as Field),
+    // R8 (owner 2026-11-30): each step names the device and the room it needs, and shows only if the customer's home has it
+    {
+      name: 'steps',
+      label: ROUTINE_F.steps.label,
+      labels: { singular: STEP_LABEL, plural: ROUTINE_F.steps.label },
+      type: 'array',
+      required: true,
+      minRows: 1,
+      maxRows: 8,
+      admin: { description: ROUTINE_F.steps.help, initCollapsed: false },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'device', label: ROUTINE_F.device.label, type: 'select', required: true, defaultValue: 'none', options: optionsOf(STEP_DEVICE_ORDER, STEP_DEVICE_COPY), admin: { width: '50%' } },
+            { name: 'room', label: ROUTINE_F.room.label, type: 'select', required: true, defaultValue: 'any', options: optionsOf(STEP_ROOMS, STEP_ROOM_COPY), admin: { width: '50%' } },
+          ],
+        },
+        { name: 'textAr', label: false, type: 'text', required: true, maxLength: 200, admin: { rtl: true }, validate: (v: unknown) => (typeof v === 'string' && v.trim() ? true : 'textAr is required (Arabic and English)') },
+        { name: 'textEn', label: false, type: 'text', required: true, maxLength: 200, validate: (v: unknown) => (typeof v === 'string' && v.trim() ? true : 'textEn is required (Arabic and English)') },
+      ],
+    },
+    { name: 'requires', label: ROUTINE_F.requires.label, type: 'select', required: true, defaultValue: 'none', options: optionsOf(REQUIRES, REQUIRES_COPY), admin: { description: ROUTINE_F.requires.help } },
     { name: 'premium', label: ROUTINE_F.premium.label, type: 'checkbox', defaultValue: false },
     order,
     active,
@@ -292,6 +320,22 @@ export const SimRules: GlobalConfig = {
   hooks: globalHooks('sim_rules'),
 };
 
+/**
+ * R8: the approval time of each separately approved privacy part, set from the server clock when its checkbox becomes
+ * true and cleared when it becomes false; a value sent by a client is never kept. No backfill.
+ */
+export function approvalTimes<T extends Record<string, unknown> | undefined>(data: T, originalDoc: Record<string, unknown> | undefined, now = new Date()): T {
+  if (!data) return data;
+  const d = data as Record<string, unknown>;
+  for (const [flag, at] of [['ordersApproved', 'ordersApprovedAt'], ['accountsApproved', 'accountsApprovedAt']] as const) {
+    const on = flag in d ? d[flag] === true : originalDoc?.[flag] === true;
+    if (!on) d[at] = null;
+    else if (originalDoc?.[flag] !== true) d[at] = now.toISOString();
+    else d[at] = originalDoc?.[at] ?? null;
+  }
+  return data;
+}
+
 /** Privacy text (draft for owner approval, not legal advice). The site shows /legal/privacy only while approved. */
 export const PrivacyPolicy: GlobalConfig = {
   slug: 'privacy-policy',
@@ -327,6 +371,8 @@ export const PrivacyPolicy: GlobalConfig = {
       access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
       admin: { description: PRIVACY_ORDERS_F.approved.help },
     },
+    // R8: set by the server when the orders part is approved (cleared when withdrawn); feeds «آخر تحديث»
+    { name: 'ordersApprovedAt', label: PRIVACY_F.approvedAt.label, type: 'date', admin: { readOnly: true, width: '50%', components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } } },
     // R6: the accounts part, approved separately; accounts stay hidden until the OWNER approves it
     ...pair('accountsSection', { max: 4000, textarea: true, required: false, label: PRIVACY_ACCOUNTS_F.body.label, help: PRIVACY_ACCOUNTS_F.body.help }),
     {
@@ -337,6 +383,8 @@ export const PrivacyPolicy: GlobalConfig = {
       access: { update: ({ req }) => !!req.user && mfaOk(req.user as StaffUser) && can((req.user as StaffUser).role, 'privacy.approve') },
       admin: { description: PRIVACY_ACCOUNTS_F.approved.help },
     },
+    // R8: set by the server when the accounts part is approved (cleared when withdrawn); feeds «آخر تحديث»
+    { name: 'accountsApprovedAt', label: PRIVACY_F.approvedAt.label, type: 'date', admin: { readOnly: true, width: '50%', components: { Field: '/admin-ui/leads/ReadOnlyDate#ReadOnlyDate' } } },
   ],
   hooks: {
     beforeChange: [
@@ -361,6 +409,7 @@ export const PrivacyPolicy: GlobalConfig = {
         }
         return data;
       },
+      ({ data, originalDoc }: BeforeArgs) => approvalTimes(data, originalDoc),
     ],
     afterChange: [
       async ({ doc, previousDoc, req, context }: AfterArgs) => {

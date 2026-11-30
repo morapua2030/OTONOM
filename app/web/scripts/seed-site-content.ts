@@ -11,7 +11,6 @@ import { PRIVACY_ACCOUNTS_DRAFT, PRIVACY_ORDERS_DRAFT, RETURNS_DRAFT } from '../
 
 const dryRun = process.argv.includes('--dry-run');
 const ctx = { systemSeed: true };
-const lines = (xs: readonly string[]) => xs.join('\n');
 
 async function main() {
   const payload = await getPayload({ config });
@@ -45,7 +44,9 @@ async function main() {
     if (await exists('sim-routines', { routineId: { equals: r.id } })) { report[label] = 'kept'; continue; }
     await create('sim-routines', {
       routineId: r.id, titleAr: r.title.ar, titleEn: r.title.en, triggerAr: r.trigger.ar, triggerEn: r.trigger.en,
-      actionsAr: lines(r.actions.ar), actionsEn: lines(r.actions.en), premium: r.premium, order: i, active: true,
+      // R8: steps tied to a device and a room, and the device the home needs (the old actions texts are no longer read)
+      steps: r.steps.map((s) => ({ textAr: s.ar, textEn: s.en, device: s.device, room: s.room })), requires: r.requires,
+      premium: r.premium, order: i, active: true,
     }, label);
   }
   for (const service of SERVICE_KEYS) {

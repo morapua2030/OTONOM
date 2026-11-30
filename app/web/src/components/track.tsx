@@ -22,7 +22,9 @@ export type GovernorateWord = { value: string; ar: string; en: string };
 
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 const egp = (n: number, locale: Locale) => (locale === 'ar' ? `${n.toLocaleString('en-US')} ج.م` : `EGP ${n.toLocaleString('en-US')}`);
-const STEP_WORDS: Record<TrackData['steps'][number]['key'], [string, string]> = { NEW: ['اتسجّل', 'Placed'], CONFIRMED: ['اتأكد', 'Confirmed'], SHIPPED: ['اتشحن', 'Shipped'], DELIVERED: ['اتسلّم', 'Delivered'] };
+/** The status words of «تابع طلبك» (also the status chip on «حسابي», R8): [ar, en]. */
+export const STEP_WORDS: Record<TrackData['steps'][number]['key'], [string, string]> = { NEW: ['اتسجّل', 'Placed'], CONFIRMED: ['اتأكد', 'Confirmed'], SHIPPED: ['اتشحن', 'Shipped'], DELIVERED: ['اتسلّم', 'Delivered'] };
+export const CANCELLED_WORDS: [string, string] = ['الطلب ده اتلغى', 'This order was cancelled'];
 const PAY_WORDS: Record<TrackData['payment'], [string, string]> = { cod: ['الدفع عند الاستلام', 'Cash on delivery'], vodafone_cash: ['فودافون كاش', 'Vodafone Cash'], instapay: ['إنستاباي', 'InstaPay'] };
 
 /** A date in Cairo time, Latin digits in both languages (as the rest of the site). */
@@ -41,7 +43,7 @@ export function TrackResult({ data, locale, governorates }: { data: TrackData; l
       <p className="track-code">{tx(locale, 'رقم الطلب: ', 'Order code: ')}<bdi dir="ltr" data-testid="track-code">{data.code}</bdi></p>
       {data.cancelled ? (
         <p className="track-cancelled" role="status" data-testid="track-cancelled">
-          {tx(locale, 'الطلب ده اتلغى', 'This order was cancelled')} {data.cancelledAt ? <span className="track-at">{cairoTime(data.cancelledAt, locale)}</span> : null}
+          {CANCELLED_WORDS[L]} {data.cancelledAt ? <span className="track-at">{cairoTime(data.cancelledAt, locale)}</span> : null}
         </p>
       ) : (
         <ol className="track-steps" aria-label={tx(locale, 'حالة الطلب', 'Order progress')} data-testid="track-steps">

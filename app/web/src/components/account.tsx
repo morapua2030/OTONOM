@@ -2,10 +2,11 @@
 /**
  * R6 optional customer account, client side: sign in with a 6-digit e-mail code or Google (no passwords), saved
  * delivery details, sign out and delete. The session is an httpOnly cookie set by /api/customer/*; nothing here reads it.
+ * R8 (owner 2026-11-30): the signed-in «حسابي» layout (account card, order cards, inline delete confirm); same data logic.
  */
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { Locale } from '@/lib/i18n.ts';
-import type { GovernorateWord } from './track.tsx';
+import { CANCELLED_WORDS, cairoTime, STEP_WORDS, type GovernorateWord, type TrackData } from './track.tsx';
 
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 const post = (url: string, data: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).catch(() => null);
@@ -67,12 +68,22 @@ export function CustomerLogin({ locale, google, claim, next = 'account', onDone 
 }
 
 export type Profile = { email: string; name: string; phone: string; governorate: string; area: string; address: string };
+/** One order card on «حسابي», prepared on the server: the total already in EGP words and the signed «تابع طلبك» link. */
+export type AccountOrder = { id: string; code: string; at: string; status: TrackData['steps'][number]['key'] | 'CANCELLED'; total: string; track: string };
 
-/** «حسابي»: saved details (used to prefill checkout), sign out, delete. */
-export function AccountPanel({ locale, profile, governorates }: { locale: Locale; profile: Profile; governorates: readonly GovernorateWord[] }) {
+/** The status chip: the same words as «تابع طلبك». */
+export const orderStatusWord = (status: AccountOrder['status'], locale: Locale) => (status === 'CANCELLED' ? CANCELLED_WORDS : STEP_WORDS[status] ?? STEP_WORDS.NEW)[locale === 'ar' ? 0 : 1];
+
+/** «حسابي» signed in: the account card, my orders, saved details (used to prefill checkout), sign out, delete. */
+export function AccountPanel({ locale, title, profile, orders, governorates }: { locale: Locale; title: string; profile: Profile; orders: readonly AccountOrder[]; governorates: readonly GovernorateWord[] }) {
   const id = useId();
   const [status, setStatus] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteOpen = useRef<HTMLButtonElement>(null);
+  const deletePanel = useRef<HTMLDivElement>(null);
+  // The confirm panel takes the focus when it opens (its question is read first); «لأ، رجوع» gives it back to the link.
+  useEffect(() => { if (confirmDelete) deletePanel.current?.focus(); }, [confirmDelete]);
+  const cancelDelete = () => { setConfirmDelete(false); deleteOpen.current?.focus(); };
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const res = await post('/api/customer/profile', Object.fromEntries(new FormData(e.currentTarget).entries()));
@@ -86,10 +97,52 @@ export function AccountPanel({ locale, profile, governorates }: { locale: Locale
     </div>
   );
   return (
-    <div className="account-panel" data-testid="account-panel">
-      <p>{tx(locale, 'داخل بـ ', 'Signed in as ')}<bdi dir="ltr" data-testid="account-email">{profile.email}</bdi></p>
-      <form className="booking-form" onSubmit={save} noValidate data-testid="profile-form">
-        <h2>{tx(locale, 'بيانات التوصيل', 'Delivery details')}</h2>
+    <div className="acct" data-testid="account-panel">
+      <div className="acct-top">
+        <div className="acct-head">
+          <h1>{title}</h1>
+          <button type="button" className="btn secondary acct-logout" onClick={() => out('/api/customer/logout')} data-testid="account-logout">{tx(locale, 'اخرج', 'Log out')}</button>
+        </div>
+        <div className="acct-card">
+          <span className="acct-avatar" aria-hidden="true">{profile.email.charAt(0)}</span>
+          <div className="acct-who">
+            <p className="acct-muted">{tx(locale, 'داخل بالإيميل', 'Signed in as')}</p>
+            <p className="acct-email"><bdi dir="ltr" data-testid="account-email">{profile.email}</bdi></p>
+          </div>
+        </div>
+      </div>
+
+      <section className="acct-group" aria-labelledby={`${id}-orders`}>
+        <h2 className="acct-h2" id={`${id}-orders`}>{tx(locale, 'طلباتي', 'My orders')}</h2>
+        {orders.length ? (
+          <ul className="acct-orders" data-testid="account-orders">
+            {orders.map((o, i) => (
+              <li key={o.id} className="acct-order" data-testid="account-order">
+                <div className="acct-order-row">
+                  <bdi dir="ltr" className="acct-order-code" id={`${id}-o${i}`} data-testid="account-order-code">{o.code}</bdi>
+                  <span className="v2-pill acct-chip" data-status={o.status} data-testid="account-order-status">{orderStatusWord(o.status, locale)}</span>
+                </div>
+                <time className="acct-muted" dateTime={o.at} suppressHydrationWarning>{cairoTime(o.at, locale)}</time>
+                <div className="acct-order-row">
+                  <p className="acct-order-total">{tx(locale, 'الإجمالي', 'Total')} <strong>{o.total}</strong></p>
+                  <a className="acct-order-track" href={o.track} aria-describedby={`${id}-o${i}`} data-testid="account-order-track">{tx(locale, 'تابع الطلب', 'Track order')}</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="acct-empty" data-testid="account-orders-empty">
+            <p>{tx(locale, 'لسه مفيش طلبات على الحساب ده.', 'No orders on this account yet.')}</p>
+            <a className="btn" href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرز', 'See the controllers')}</a>
+          </div>
+        )}
+      </section>
+
+      <form className="booking-form acct-form" onSubmit={save} noValidate aria-labelledby={`${id}-details`} data-testid="profile-form">
+        <div className="acct-group-head">
+          <h2 className="acct-h2" id={`${id}-details`}>{tx(locale, 'بيانات التوصيل', 'Delivery details')}</h2>
+          <p className="acct-muted">{tx(locale, 'بنكتبها لك في الطلب الجاي علشان متكتبهاش تاني.', "We fill them in for your next order, so you don't type them again.")}</p>
+        </div>
         {field('name', 'الاسم', 'Name', { autoComplete: 'name', maxLength: 60 })}
         {field('phone', 'الموبايل', 'Mobile', { autoComplete: 'tel', inputMode: 'tel', dir: 'ltr', maxLength: 20 })}
         <div className="booking-field">
@@ -101,19 +154,30 @@ export function AccountPanel({ locale, profile, governorates }: { locale: Locale
         </div>
         {field('area', 'المنطقة', 'Area', { maxLength: 80 })}
         {field('address', 'العنوان', 'Address', { maxLength: 300 })}
-        <p className="booking-status" role="status" aria-live="polite" data-testid="profile-status">{status}</p>
-        <button type="submit" className="btn" data-testid="profile-save">{tx(locale, 'احفظ', 'Save')}</button>
+        <div className="acct-save">
+          <button type="submit" className="btn booking-submit" data-testid="account-save">{tx(locale, 'احفظ', 'Save')}</button>
+          <p className="booking-status" role="status" aria-live="polite" data-testid="profile-status">{status}</p>
+        </div>
       </form>
-      <div className="account-actions">
-        <button type="button" className="btn secondary" onClick={() => out('/api/customer/logout')} data-testid="account-logout">{tx(locale, 'اخرج', 'Sign out')}</button>
-        {confirmDelete ? (
-          <span role="alert">
-            {tx(locale, 'متأكد؟ الحساب هيتمسح، والطلبات بتفضل عندنا من غير ما تتربط بيك. ', 'Sure? The account is deleted; your orders stay with us, unlinked. ')}
-            <button type="button" className="btn secondary account-delete" onClick={() => out('/api/customer/delete')} data-testid="account-delete-confirm">{tx(locale, 'أيوه، امسح', 'Yes, delete')}</button>
-          </span>
-        ) : (
-          <button type="button" className="btn secondary account-delete" onClick={() => setConfirmDelete(true)} data-testid="account-delete">{tx(locale, 'امسح حسابي', 'Delete my account')}</button>
-        )}
+
+      <div className="acct-delete">
+        <button
+          ref={deleteOpen} type="button" className="acct-delete-open" aria-expanded={confirmDelete} aria-controls={`${id}-delete`}
+          onClick={() => setConfirmDelete((v) => !v)} data-testid="account-delete-open"
+        >
+          {tx(locale, 'امسح حسابي', 'Delete my account')}
+        </button>
+        <p className="acct-muted">{tx(locale, 'هنطلب منك تأكيد الأول.', "We'll ask you to confirm first.")}</p>
+        <div
+          ref={deletePanel} id={`${id}-delete`} className="acct-delete-panel" role="group" aria-labelledby={`${id}-delete-q`} tabIndex={-1} hidden={!confirmDelete}
+          onKeyDown={(e) => { if (e.key === 'Escape') cancelDelete(); }} data-testid="account-delete-panel"
+        >
+          <p id={`${id}-delete-q`}>{tx(locale, 'متأكد إنك عايز تمسح حسابك؟ طلباتك بتفضل عندنا.', 'Delete your account? Your orders stay with us.')}</p>
+          <div className="acct-delete-actions">
+            <button type="button" className="btn secondary acct-delete-confirm" onClick={() => out('/api/customer/delete')} data-testid="account-delete-confirm">{tx(locale, 'امسح الحساب', 'Delete account')}</button>
+            <button type="button" className="btn secondary" onClick={cancelDelete} data-testid="account-delete-cancel">{tx(locale, 'لأ، رجوع', 'No, go back')}</button>
+          </div>
+        </div>
       </div>
     </div>
   );

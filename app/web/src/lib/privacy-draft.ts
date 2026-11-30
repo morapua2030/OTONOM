@@ -44,9 +44,16 @@ export const PRIVACY_DRAFT = {
 
 /** Splits the stored text into headings (`## …`) and paragraphs for rendering; no HTML is ever interpreted. */
 export function privacyBlocks(text: string): Array<{ kind: 'h2' | 'p'; text: string }> {
+  // R8 (legal fix, owner 2026-11-30): a block starting with #, ## or ### is a heading on its FIRST line only; the rest
+  // of that block is ordinary paragraph text (the stored texts put the body on the line right after the heading).
   return text
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter(Boolean)
-    .map((b) => (b.startsWith('## ') ? { kind: 'h2' as const, text: b.slice(3).trim() } : { kind: 'p' as const, text: b }));
+    .flatMap((b) => {
+      const head = /^#{1,3}[ \t]+(.*)$/m.exec(b.split('\n')[0] ?? '');
+      if (!head) return [{ kind: 'p' as const, text: b }];
+      const body = b.split('\n').slice(1).join('\n').trim();
+      return [{ kind: 'h2' as const, text: (head[1] ?? '').trim() }, ...(body ? [{ kind: 'p' as const, text: body }] : [])];
+    });
 }

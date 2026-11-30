@@ -21,16 +21,15 @@ export type SimCopy = {
   eng: string;
   remove: (n: string) => string; dec: (n: string) => string; inc: (n: string) => string; devInc: (d: string, n: string) => string; devDec: (d: string, n: string) => string;
   tLight: (n: string) => string; tAc: (n: string) => string; tDev: (d: string, n: string) => string; door: (v: boolean) => string;
-  cmds: readonly [string, string, string, string];
-  routines: Record<RoutineId, { t: string; tr: string; a: readonly string[] }>;
-  inPremium: string; everyPkg: string; try: string; playing: string; again: string; like: (n: string) => string;
+  routines: Record<RoutineId, { t: string; tr: string }>;
+  inPremium: string; everyPkg: string; try: string; playing: string; again: string; addPlan: string; inPlan: string;
   lockUp: string;
   dayPlay: string; dayPause: string; dayAgain: string; sheetOpen: string; sheetClose: string; copy: string; copied: string;
   msg: (p: PlanInput) => string; planText: (p: PlanInput) => string;
   ui: {
     eyebrow: string; h1: readonly [string, string]; lead: string; stagesLabel: string;
     s1Lead: string; pickFirst: string; pickHome: string; suggestion: string;
-    linesLabel: string; acLabel: string; devicesLabel: string; addRoom: string; maxRooms: string;
+    linesLabel: string; acLabel: string; devicesLabel: string; gasChip: string; addRoom: string; addRoomQ: string; maxRooms: string;
     need: string; engLine: string; engWa: string; controllers: string; wantLock: string; lockInPremium: string; recommended: string; installIncluded: string; compare: string;
     dayNight: string; day: string; night: string; tapIcons: string; dayInHome: string; timeOfDay: string;
     gasTitle: string; gasAlarm: string; gasPhone: string; gasAck: string; demoOnly: string; alexaTry: string;
@@ -59,19 +58,18 @@ const AR: SimCopy = {
   eng: 'مشروعك محتاج مراجعة مهندس',
   remove: (n) => `شيل ${n}`, dec: (n) => `قلّل خطوط النور في ${n}`, inc: (n) => `زوّد خطوط النور في ${n}`, devInc: (d, n) => `زوّد ${d} في ${n}`, devDec: (d, n) => `قلّل ${d} في ${n}`,
   tLight: (n) => `نور ${n}`, tAc: (n) => `تكييف ${n}`, tDev: (d, n) => `${d}، ${n}`, door: (v) => (v ? 'الباب: مقفول بالقفل الذكي' : 'الباب: مفتوح'),
-  cmds: ['Alexa، ولّع نور الريسبشن', 'Alexa، شغّل التكييف في أوضة النوم', 'Alexa، اطفي كل الأنوار', 'Alexa، تصبح على خير'],
   routines: {
-    morning: { t: 'صباح الخير', tr: 'الساعة 7:00، أو «Alexa، صباح الخير»', a: ['نور أوضة النوم يولّع', 'الستارة تتفتح', 'السخان يشتغل'] },
-    leave: { t: 'خارج من البيت', tr: 'لما تقفل الباب بالقفل الذكي', a: ['كل الأنوار تطفي', 'كل التكييفات تطفي', 'السخان يطفي', 'باب الجراج يتقفل'] },
-    arrive: { t: 'وصلت البيت', tr: 'لما تفتح القفل الذكي', a: ['نور المدخل والريسبشن يولّع', 'تكييف الريسبشن يشتغل'] },
-    night: { t: 'تصبح على خير', tr: '«Alexa، تصبح على خير»', a: ['كل الأنوار تطفي ما عدا الطرقة', 'تكييف أوضة النوم يفضل شغال', 'الباب يتقفل'] },
-    guests: { t: 'وضع الضيوف', tr: 'أمر واحد', a: ['كل أنوار الريسبشن تولّع', 'الستارة تتقفل', 'تكييف الريسبشن يشتغل'] },
-    suhoor: { t: 'السحور في رمضان', tr: 'الساعة 3:00', a: ['نور المطبخ والطرقة يولّع', 'باقي البيت يفضل هادي'] },
-    travel: { t: 'وإنت مسافر', tr: 'بالليل، بمواعيد', a: ['نور الريسبشن يولّع', 'بعدها نور أوضة النوم', 'وبعدها نور المطبخ'] },
-    pump: { t: 'موتور المياه بمواعيد', tr: 'في المواعيد اللي تحددها', a: ['الموتور يشتغل', 'الموتور يطفي'] },
-    gas: { t: 'أمان الغاز', tr: 'لما حساس الغاز يكتشف تسريب', a: ['إنذار عالي', 'إشعار على الموبايل', 'الشفاط يشتغل', 'نور المطبخ يولّع'] },
+    morning: { t: 'صباح الخير', tr: 'الساعة 7:00، أو «Alexa، صباح الخير»' },
+    leave: { t: 'خارج من البيت', tr: 'لما تقفل الباب بالقفل الذكي' },
+    arrive: { t: 'وصلت البيت', tr: 'لما تفتح القفل الذكي' },
+    night: { t: 'تصبح على خير', tr: '«Alexa، تصبح على خير»' },
+    guests: { t: 'وضع الضيوف', tr: '«Alexa، وضع الضيوف»' },
+    suhoor: { t: 'السحور في رمضان', tr: 'الساعة 3:00' },
+    travel: { t: 'وإنت مسافر', tr: 'بالليل، في مواعيد بتحددها' },
+    pump: { t: 'موتور المياه بمواعيد', tr: 'في المواعيد اللي تحددها' },
+    gas: { t: 'أمان الغاز', tr: 'لما حساس الغاز يكتشف تسريب' },
   },
-  inPremium: 'في Premium', everyPkg: 'شغال دايمًا، في كل الباقات', try: 'جرّبه', playing: 'شغّال…', again: 'جرّبه تاني', like: (n) => `عجبني: ${n}`,
+  inPremium: 'في Premium', everyPkg: 'شغال دايمًا، في كل الباقات', try: 'جرّبه', playing: 'شغّال…', again: 'جرّبه تاني', addPlan: '+ ضيفه لخطتي', inPlan: '✓ في خطتك',
   get lockUp() { return `الروتين ده محتاج القفل الذكي، وهو موجود في باقة Premium (${fmtN(PK.Premium.price)} ج.م).`; },
   dayPlay: 'شغّل اليوم', dayPause: 'إيقاف', dayAgain: 'من الأول', sheetOpen: 'التفاصيل', sheetClose: 'إخفاء', copy: 'انسخ الخطة', copied: 'اتنسخت',
   msg: (p) => {
@@ -79,20 +77,20 @@ const AR: SimCopy = {
     if (p.eng) return head + '، ومشروعي محتاج مراجعة مهندس. عايز أحجز زيارة.';
     const base = head + `، الباقة المقترحة ${p.pkg}.` + (p.extras ? ` كنترولرات إضافية: ${p.extras}.` : '');
     const rooms = ` الأوض: ${p.rooms.map((r) => `${r.name} (${r.descC})`).join('، ')}.`;
-    const liked = p.liked.length ? ` الروتينات اللي عجبتني: ${p.liked.join('، ')}.` : '';
+    const liked = p.liked.length ? ` الروتينات اللي في خطتي: ${p.liked.join('، ')}.` : '';
     const full = base + rooms + liked + ' عايز أحجز زيارة.';
     return full.length <= 900 ? full : base + liked + ' عايز أحجز زيارة.';
   },
-  planText: (p) => ['خطة بيتي الذكي من OTONOM', `نوع البيت: ${p.home}`, `الأوض (${p.n}):`, ...p.rooms.map((r) => `- ${r.name}: ${r.descC}`), `إجمالي القنوات: ${p.ch}`, p.eng ? 'مشروعك محتاج مراجعة مهندس' : `الكنترولرات: ${p.ctrl}`, p.eng ? '' : `الباقة المقترحة: ${p.pkg} (${p.price})`, p.extras ? `كنترولرات إضافية: ${p.extras} (السعر بيتحدد في الزيارة)` : '', p.liked.length ? `الروتينات اللي عجبتني: ${p.liked.join('، ')}` : '', 'ده تقدير مبدئي، والمهندس بيأكد كل حاجة في الزيارة. التركيب مشمول في سعر الباقة.'].filter(Boolean).join('\n'),
+  planText: (p) => ['خطة بيتي الذكي من OTONOM', `نوع البيت: ${p.home}`, `الأوض (${p.n}):`, ...p.rooms.map((r) => `- ${r.name}: ${r.descC}`), `إجمالي القنوات: ${p.ch}`, p.eng ? 'مشروعك محتاج مراجعة مهندس' : `الكنترولرات: ${p.ctrl}`, p.eng ? '' : `الباقة المقترحة: ${p.pkg} (${p.price})`, p.extras ? `كنترولرات إضافية: ${p.extras} (السعر بيتحدد في الزيارة)` : '', p.liked.length ? `الروتينات اللي في خطتي: ${p.liked.join('، ')}` : '', 'ده تقدير مبدئي، والمهندس بيأكد كل حاجة في الزيارة. التركيب مشمول في سعر الباقة.'].filter(Boolean).join('\n'),
   ui: {
     eyebrow: 'جرّب بيتك الذكي', h1: ['صمّم بيتك، وجرّبه قبل ما ', 'نركّبه.'], lead: 'اختار نوع بيتك والأوض، ولعّب في النور والتكييف والأجهزة، وشوف الباقة اللي تناسبك.', stagesLabel: 'مراحل التجربة',
-    s1Lead: 'اختار نوع بيتك، وهنحطلك اقتراح للأوض تعدّله براحتك.', pickFirst: 'اختار نوع بيتك الأول.', pickHome: 'اختار نوع البيت', suggestion: 'اقتراح، عدّله براحتك',
-    linesLabel: 'خطوط النور', acLabel: 'تكييف (بالريموت)', devicesLabel: 'أجهزة (كل جهاز = قناة)', addRoom: '+ أوضة', maxRooms: 'وصلت لأقصى عدد أوض (12).',
+    s1Lead: 'اختار نوع بيتك، وهنحطلك اقتراح للأوض تعدّله براحتك.', pickFirst: 'اختار نوع بيتك الأول.', pickHome: 'اختار نوع البيت', suggestion: 'زوّد أو قلّل حسب بيتك',
+    linesLabel: 'خطوط النور', acLabel: 'تكييف (بالريموت)', devicesLabel: 'أجهزة · كل جهاز بياخد قناة', gasChip: 'حساس غاز · في كل الباقات', addRoom: '+ أوضة', addRoomQ: 'نوع الأوضة إيه؟', maxRooms: 'وصلت لأقصى عدد أوض (12).',
     need: 'احتياجك', engLine: 'ابعتلنا خطتك ومهندس هيراجعها معاك.', engWa: 'كلّم مهندس على واتساب', controllers: 'الكنترولرات', wantLock: 'عايز قفل ذكي', lockInPremium: 'القفل الذكي في Premium', recommended: 'الباقة المقترحة', installIncluded: 'التركيب مشمول في سعر الباقة.', compare: 'قارن',
-    dayNight: 'نهار ولا ليل', day: 'نهار', night: 'ليل', tapIcons: 'دوس على الأيقونات جوه كل أوضة.', dayInHome: 'يوم في بيتك', timeOfDay: 'وقت اليوم',
+    dayNight: 'نهار ولا ليل', day: 'نهار', night: 'ليل', tapIcons: 'دوس على أي جهاز علشان تشغّله أو تطفيه.', dayInHome: 'يوم في بيتك', timeOfDay: 'وقت اليوم',
     gasTitle: 'OTONOM: تنبيه غاز في المطبخ', gasAlarm: 'إنذار عالي', gasPhone: 'إشعار على الموبايل', gasAck: 'تمام، اتعامل', demoOnly: 'ده عرض توضيحي، مش متوصل بأجهزة حقيقية.', alexaTry: 'جرّب أوامر Alexa',
-    routinesH: 'روتينات تريّحك', routinesSub: 'أمثلة لروتينات بيظبطها فريقنا معاك', addLock: 'أضف القفل الذكي',
-    homeType: 'نوع البيت', roomsH: 'الأوض', totalCh: 'إجمالي القنوات', extraCtrl: 'كنترولرات إضافية', likedH: 'الروتينات اللي عجبتك', noLiked: 'دوس على القلب في أي روتين علشان يتضاف هنا.', sendWa: 'ابعت خطتك على واتساب', sendTeam: 'ابعت خطتك للفريق', estimate: 'ده تقدير مبدئي، والمهندس بيأكد كل حاجة في الزيارة. التركيب مشمول في سعر الباقة.',
+    routinesH: 'الروتينات', routinesSub: 'بنظبطها معاك وقت التركيب، وتقدر تغيّرها بعدين.', addLock: 'أضف القفل الذكي',
+    homeType: 'نوع البيت', roomsH: 'الأوض', totalCh: 'إجمالي القنوات', extraCtrl: 'كنترولرات إضافية', likedH: 'الروتينات اللي في خطتك', noLiked: 'دوس «ضيفه لخطتي» في أي روتين، ويتضاف هنا.', sendWa: 'ابعت خطتك على واتساب', sendTeam: 'ابعت خطتك للفريق', estimate: 'ده تقدير مبدئي، والمهندس بيأكد كل حاجة في الزيارة. التركيب مشمول في سعر الباقة.',
     ready: 'جاهز نبدأ؟', bookVisit: 'احجز زيارة', callUs: 'كلّمنا',
   },
 };
@@ -116,19 +114,18 @@ const EN: SimCopy = {
   eng: 'Your project needs an engineer review',
   remove: (n) => `Remove ${n}`, dec: (n) => `Fewer lighting lines in ${n}`, inc: (n) => `More lighting lines in ${n}`, devInc: (d, n) => `Add ${d} in ${n}`, devDec: (d, n) => `Remove ${d} in ${n}`,
   tLight: (n) => `${n} lights`, tAc: (n) => `${n} AC`, tDev: (d, n) => `${n} ${d}`, door: (v) => (v ? 'Door: locked with the smart lock' : 'Door: unlocked'),
-  cmds: ['Alexa, turn on the reception light', 'Alexa, turn on the bedroom AC', 'Alexa, turn off all the lights', 'Alexa, good night'],
   routines: {
-    morning: { t: 'Good morning', tr: 'At 7:00, or “Alexa, good morning”', a: ['Bedroom light turns on', 'Curtain opens', 'Heater turns on'] },
-    leave: { t: 'Leaving home', tr: 'When you lock the door with the smart lock', a: ['All lights turn off', 'All ACs turn off', 'Heater turns off', 'Garage door closes'] },
-    arrive: { t: 'Back home', tr: 'When you open the smart lock', a: ['Entrance and reception lights turn on', 'Reception AC turns on'] },
-    night: { t: 'Good night', tr: '“Alexa, good night”', a: ['Every light turns off except the corridor', 'Bedroom AC stays on', 'The door locks'] },
-    guests: { t: 'Guest mode', tr: 'One command', a: ['Every reception light turns on', 'Curtain closes', 'Reception AC turns on'] },
-    suhoor: { t: 'Suhoor in Ramadan', tr: 'At 3:00', a: ['Kitchen and corridor lights turn on', 'Everything else stays quiet'] },
-    travel: { t: 'While you travel', tr: 'In the evening, on a schedule', a: ['Reception light turns on', 'Then the bedroom light', 'Then the kitchen light'] },
-    pump: { t: 'Water pump schedule', tr: 'At the times you set', a: ['Pump turns on', 'Pump turns off'] },
-    gas: { t: 'Gas safety', tr: 'When the gas sensor detects a leak', a: ['Loud alarm', 'Phone notification', 'Extractor fan turns on', 'Kitchen light turns on'] },
+    morning: { t: 'Good morning', tr: 'At 7:00, or “Alexa, good morning”' },
+    leave: { t: 'Leaving home', tr: 'When you lock the door with the smart lock' },
+    arrive: { t: 'Back home', tr: 'When you open the smart lock' },
+    night: { t: 'Good night', tr: '“Alexa, good night”' },
+    guests: { t: 'Guest mode', tr: '“Alexa, guest mode”' },
+    suhoor: { t: 'Suhoor in Ramadan', tr: 'At 3:00' },
+    travel: { t: 'While you travel', tr: 'In the evening, at times you choose' },
+    pump: { t: 'Water pump schedule', tr: 'At the times you set' },
+    gas: { t: 'Gas safety', tr: 'When the gas sensor detects a leak' },
   },
-  inPremium: 'In Premium', everyPkg: 'Always on, every package', try: 'Try it', playing: 'Playing…', again: 'Try again', like: (n) => `Like: ${n}`,
+  inPremium: 'In Premium', everyPkg: 'Always on, every package', try: 'Try it', playing: 'Playing…', again: 'Try again', addPlan: '+ Add to my plan', inPlan: '✓ In your plan',
   get lockUp() { return `This routine needs the smart lock, which comes with the Premium package (${fmtN(PK.Premium.price)} EGP).`; },
   dayPlay: 'Play the day', dayPause: 'Pause', dayAgain: 'From the start', sheetOpen: 'Details', sheetClose: 'Hide', copy: 'Copy plan', copied: 'Copied',
   msg: (p) => {
@@ -136,20 +133,20 @@ const EN: SimCopy = {
     if (p.eng) return head + ', and my project needs an engineer review. I’d like to book a visit.';
     const base = head + `, recommended package ${p.pkg}.` + (p.extras ? ` Extra controllers: ${p.extras}.` : '');
     const rooms = ` Rooms: ${p.rooms.map((r) => `${r.name} (${r.descC})`).join(', ')}.`;
-    const liked = p.liked.length ? ` Routines I liked: ${p.liked.join(', ')}.` : '';
+    const liked = p.liked.length ? ` Routines in my plan: ${p.liked.join(', ')}.` : '';
     const full = base + rooms + liked + ' I’d like to book a visit.';
     return full.length <= 900 ? full : base + liked + ' I’d like to book a visit.';
   },
-  planText: (p) => ['My OTONOM smart home plan', `Home type: ${p.home}`, `Rooms (${p.n}):`, ...p.rooms.map((r) => `- ${r.name}: ${r.descC}`), `Total channels: ${p.ch}`, p.eng ? 'Your project needs an engineer review' : `Controllers: ${p.ctrl}`, p.eng ? '' : `Recommended package: ${p.pkg} (${p.price})`, p.extras ? `Extra controllers: ${p.extras} (price set at the visit)` : '', p.liked.length ? `Routines I liked: ${p.liked.join(', ')}` : '', 'This is an initial estimate. The engineer confirms everything at the visit. Installation is included in the package price.'].filter(Boolean).join('\n'),
+  planText: (p) => ['My OTONOM smart home plan', `Home type: ${p.home}`, `Rooms (${p.n}):`, ...p.rooms.map((r) => `- ${r.name}: ${r.descC}`), `Total channels: ${p.ch}`, p.eng ? 'Your project needs an engineer review' : `Controllers: ${p.ctrl}`, p.eng ? '' : `Recommended package: ${p.pkg} (${p.price})`, p.extras ? `Extra controllers: ${p.extras} (price set at the visit)` : '', p.liked.length ? `Routines in my plan: ${p.liked.join(', ')}` : '', 'This is an initial estimate. The engineer confirms everything at the visit. Installation is included in the package price.'].filter(Boolean).join('\n'),
   ui: {
     eyebrow: 'Try your smart home', h1: ['Design your home and try it before we ', 'install it.'], lead: 'Pick your home type and rooms, play with the lights, AC and devices, and see the package that fits you.', stagesLabel: 'Simulator stages',
-    s1Lead: 'Pick your home type and we’ll suggest rooms you can change however you like.', pickFirst: 'Pick your home type first.', pickHome: 'Pick a home type', suggestion: 'A suggestion. Change it however you like.',
-    linesLabel: 'Lighting lines', acLabel: 'AC (by remote)', devicesLabel: 'Devices (each one = 1 channel)', addRoom: '+ Room', maxRooms: 'You’ve reached the maximum of 12 rooms.',
+    s1Lead: 'Pick your home type and we’ll suggest rooms you can change however you like.', pickFirst: 'Pick your home type first.', pickHome: 'Pick a home type', suggestion: 'Add or remove to match your home.',
+    linesLabel: 'Lighting lines', acLabel: 'AC (by remote)', devicesLabel: 'Devices · each one uses a channel', gasChip: 'Gas sensor · in every package', addRoom: '+ Room', addRoomQ: 'What kind of room?', maxRooms: 'You’ve reached the maximum of 12 rooms.',
     need: 'What you need', engLine: 'Send us your plan and an engineer will review it with you.', engWa: 'Talk to an engineer on WhatsApp', controllers: 'Controllers', wantLock: 'I want a smart lock', lockInPremium: 'The smart lock comes with Premium', recommended: 'Recommended package', installIncluded: 'Installation is included in the package price.', compare: 'Compare',
-    dayNight: 'Day or night', day: 'Day', night: 'Night', tapIcons: 'Tap the icons inside each room.', dayInHome: 'A day in your home', timeOfDay: 'Time of day',
+    dayNight: 'Day or night', day: 'Day', night: 'Night', tapIcons: 'Tap any device to turn it on or off.', dayInHome: 'A day in your home', timeOfDay: 'Time of day',
     gasTitle: 'OTONOM: Gas alert in the kitchen', gasAlarm: 'Loud alarm', gasPhone: 'Phone notification', gasAck: 'OK, handled', demoOnly: 'This is a demo. It isn’t connected to real devices.', alexaTry: 'Try Alexa commands',
-    routinesH: 'Routines that make life easier', routinesSub: 'Examples of routines our team sets up with you', addLock: 'Add the smart lock',
-    homeType: 'Home type', roomsH: 'Rooms', totalCh: 'Total channels', extraCtrl: 'Extra controllers', likedH: 'Routines you liked', noLiked: 'Tap the heart on any routine to add it here.', sendWa: 'Send your plan on WhatsApp', sendTeam: 'Send your plan to the team', estimate: 'This is an initial estimate. The engineer confirms everything at the visit. Installation is included in the package price.',
+    routinesH: 'Routines', routinesSub: 'We set them up with you at installation. You can change them later.', addLock: 'Add the smart lock',
+    homeType: 'Home type', roomsH: 'Rooms', totalCh: 'Total channels', extraCtrl: 'Extra controllers', likedH: 'Routines in your plan', noLiked: 'Tap “Add to my plan” on any routine to add it here.', sendWa: 'Send your plan on WhatsApp', sendTeam: 'Send your plan to the team', estimate: 'This is an initial estimate. The engineer confirms everything at the visit. Installation is included in the package price.',
     ready: 'Ready to start?', bookVisit: 'Book a visit', callUs: 'Call us',
   },
 };

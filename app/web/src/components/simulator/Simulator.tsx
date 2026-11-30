@@ -17,10 +17,14 @@ import type { PackageItemKey } from '@/lib/smart-home-packages.ts';
 import { SIMD } from '@/lib/simulator/copy.ts';
 import { buildPlan } from '@/lib/simulator/plan.ts';
 import {
-  applySimContent, canAddRoom, clampDevice, clampLines, DEVK, FRESH_STATE, HOMES, MARKS, MAX_ROOMS, PK, PKG_KEYS, PRESET_META, RORDER, routine, RTYPES,
+  applySimContent, canAddRoom, clampDevice, clampLines, DEVK, FRESH_STATE, HOMES, MARKS, MAX_ROOMS, PK, PKG_KEYS, PRESET_META, RORDER, routine,
   simApply, simAt, simClk, simDemoState, simMk, simRec, fmtN,
   type DevKey, type HomeKey, type Op, type RoutineId, type SimContentInput, type SimCoreState, type SimDemo, type SimRoom,
 } from '@/lib/simulator/rules.ts';
+import {
+  ADD_ROOM_TYPES, alexaCommands, ROOM_KIT, routineShows, shownSteps, START_OPS, stepText,
+  type AlexaCmd, type Requires, type RoutineStep, type StepsInput,
+} from '@/lib/simulator/steps.ts';
 import { DICON, HomeArt, RICON, SimIcon } from './icons.tsx';
 
 type UiState = { dayOn: boolean; cmp: boolean; add: boolean; sheet: boolean; copied: boolean; stageA: number };
@@ -59,7 +63,8 @@ function initialState(demo: SimDemo | null): { state: State; nextId: number; tar
 
 /** Admin-managed simulator content (lib/site-content.ts); without it the simulator uses its built-in values. */
 export type SimulatorContent = SimContentInput & {
-  routines?: ReadonlyArray<{ id: RoutineId; title: { ar: string; en: string }; trigger: { ar: string; en: string }; actions: { ar: string[]; en: string[] }; premium: boolean }>;
+  /** R8: the steps and `requires` come from the admin; an empty list uses the built-in table (lib/simulator/steps.ts). */
+  routines?: ReadonlyArray<{ id: RoutineId; title: { ar: string; en: string }; trigger: { ar: string; en: string }; steps: readonly RoutineStep[]; requires: Requires; premium: boolean }>;
   contact?: { phoneE164: string; whatsappE164: string };
   /** Present only when the OWNER approved the privacy text AND enabled intake: stage 4 then offers «ابعت خطتك للفريق». */
   booking?: { token: string; privacyHref: string; packages: Array<{ id: string; label: string }> } | null;
@@ -69,9 +74,10 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
   // Same input on the server and in the browser, so the rendered numbers always match (no hydration difference).
   applySimContent(content ?? {});
   const S = SIMD[locale];
-  const ORDER: readonly RoutineId[] = content?.routines?.length ? content.routines.map((r) => r.id) : RORDER;
+  const ORDER_ALL: readonly RoutineId[] = content?.routines?.length ? content.routines.map((r) => r.id) : RORDER;
   const adminRoutine = (id: RoutineId) => content?.routines?.find((r) => r.id === id);
-  const RT = (id: RoutineId) => { const r = adminRoutine(id); return r ? { t: r.title[locale], tr: r.trigger[locale], a: r.actions[locale] } : S.routines[id]; };
+  const RT = (id: RoutineId) => { const r = adminRoutine(id); return r ? { t: r.title[locale], tr: r.trigger[locale] } : S.routines[id]; };
+  const stepsIn: StepsInput = Object.fromEntries((content?.routines ?? []).map((r) => [r.id, { steps: r.steps, requires: r.requires }]));
   const premiumOnly = (id: RoutineId) => adminRoutine(id)?.premium ?? routine(id).lock === 'all';
   const U = S.ui;
   const B = (text: string | null | undefined) => <Bidi text={text} locale={locale} />;
@@ -119,7 +125,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
   }, [set, stopTimers]);
 
   // ---- behaviour (design simSetT / simDayStart / simPlayR / simSay) ----
-  const setT = (t: number) => set((x) => { const st = simAt(t, x.rooms, isPrem(x)); return { t, dayMode: true, on: st.on, door: st.door, night: st.night, gas: false, play: null }; });
+  const setT = (t: number) => set((x) => { const st = simAt(t, x.rooms, isPrem(x), stepsIn); return { t, dayMode: true, on: st.on, door: st.door, night: st.night, gas: false, play: null }; });
   const dayStart = () => {
     stopTimers();
     let t = live.current.t >= 24 ? 0 : live.current.t;
@@ -130,27 +136,27 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
       if (t >= 24) { clearInterval(dayTimer.current); dayTimer.current = undefined; set({ dayOn: false }); }
     }, 100);
   };
+  // R8: a routine plays only the steps that show in this home (one line per 1.1 s), after its start (night, lock, gas).
   const playRoutine = (id: RoutineId, keepBubble = false, lockAdded = false) => {
     const prem = lockAdded || isPrem(live.current);
-    const R = routine(id);
+    const steps = shownSteps(id, live.current.rooms, stepsIn[id]);
     if (premiumOnly(id) && !prem) { set({ up: id }); return; }
     stopAll();
-    set({ play: id, step: 0, up: null, dayMode: false, ...(keepBubble ? {} : { bubble: null }), ...(id === 'gas' ? {} : { gas: false }) });
-    const run = (k: number) => set((y) => (R.lockStep === k && !prem ? { step: k } : { step: k, ...applyOps(y, R.steps[k] ?? []) }));
+    set((y) => ({ play: id, step: 0, up: null, dayMode: false, ...(keepBubble ? {} : { bubble: null }), ...applyOps(id === 'gas' ? y : { ...y, gas: false }, START_OPS[id] ?? []) }));
+    const run = (k: number) => set((y) => (steps[k]?.lock && !prem ? { step: k } : { step: k, ...applyOps(y, steps[k]?.ops ?? []) }));
     run(0);
     let k = 0;
     routineTimer.current = setInterval(() => {
       k++;
-      if (k >= R.steps.length) { clearInterval(routineTimer.current); routineTimer.current = undefined; set({ step: R.steps.length }); return; }
+      if (k >= steps.length) { clearInterval(routineTimer.current); routineTimer.current = undefined; set({ step: steps.length }); return; }
       run(k);
     }, 1100);
   };
-  const say = (i: number) => {
-    set({ bubble: i });
-    if (i === 3) { playRoutine('night', true); return; }
+  const say = (c: AlexaCmd) => {
+    set({ bubble: c.id });
+    if (c.id === 'night') { playRoutine('night', true); return; }
     stopAll();
-    const ops: ReadonlyArray<Op>[] = [[['light', 'reception', 1]], [['ac', 'bed', 1]], [['light', 'all', 0]]];
-    set((x) => ({ dayMode: false, play: null, ...applyOps(x, ops[i] ?? []) }));
+    set((x) => ({ dayMode: false, play: null, ...applyOps(x, c.ops) }));
   };
   const toggleKey = (key: string) => { stopTimers(); set((x) => ({ dayOn: false, on: { ...x.on, [key]: !x.on[key] } })); };
   const updRooms = (fn: (rooms: SimRoom[]) => SimRoom[]) => set((x) => ({ rooms: fn(x.rooms) }));
@@ -161,12 +167,18 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
     set({ home: h, rooms: simMk(nextId, h), on: {}, gas: false, bubble: null, play: null, up: null, dayMode: false, door: false });
     setTimeout(() => scrollToStage('sim-s2'), 80);
   };
+  const addBtn = useRef<HTMLButtonElement>(null);
   const addRoom = (type: SimRoom['type']) => set((x) => (canAddRoom(x.rooms) ? { rooms: [...x.rooms, { id: nextId(), type, lines: 1, ac: false, dev: {} }], add: false } : null));
+  const closeAdd = () => { set({ add: false }); addBtn.current?.focus(); };
 
   // ---- derived values (design simVals) ----
   const rooms = s.rooms, has = !!s.home, on = s.on, night = s.night;
+  // R8: only the routines this home can run (their `requires` device, and at least one step that shows)
+  const ORDER = ORDER_ALL.filter((id) => routineShows(id, rooms, stepsIn[id]));
   const plan = buildPlan(locale, { home: s.home, rooms, lock: s.lock, liked: s.liked, order: ORDER, titles: Object.fromEntries(ORDER.map((id) => [id, RT(id).t])) });
   const { rc, names, price } = plan;
+  const cmds = alexaCommands(rooms, names, locale);
+  const bubbleText = cmds.find((c) => c.id === s.bubble)?.text;
   const prem = rc.pkg === 'Premium';
   const wa = whatsappHref(plan.msg, content?.contact?.whatsappE164);
   const gasIdx = Math.max(0, rooms.findIndex((r) => r.type === 'kitchen'));
@@ -306,6 +318,9 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
               <ul className="sim-room-cards">
                 {rooms.map((r, i) => {
                   const nm = names[i] ?? '';
+                  // R8 B1: only the devices this room type can have (and any it already has); corridor and stairs have none
+                  const kit = ROOM_KIT[r.type];
+                  const devs = DEVK.filter((k) => kit.devs.includes(k) || (r.dev[k] || 0) > 0);
                   return (
                     <li className="sim-room-card" key={r.id} data-testid="sim-room">
                       <div className="sim-room-head">
@@ -321,13 +336,16 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                           <button type="button" aria-label={A(S.inc(nm))} disabled={r.lines >= 16} onClick={() => mapRoom(r.id, (x) => ({ ...x, lines: clampLines(x.lines + 1) }))}>+</button>
                         </div>
                       </div>
-                      <button type="button" role="switch" aria-checked={r.ac} aria-label={A(U.acLabel + ': ' + nm)} className="sim-switch-row" onClick={() => mapRoom(r.id, (x) => ({ ...x, ac: !x.ac }))}>
-                        <span className="sim-label" aria-hidden="true">{B(U.acLabel)}</span>{sw(r.ac)}
-                      </button>
+                      {kit.ac || r.ac ? (
+                        <button type="button" role="switch" aria-checked={r.ac} aria-label={A(U.acLabel + ': ' + nm)} className="sim-switch-row" onClick={() => mapRoom(r.id, (x) => ({ ...x, ac: !x.ac }))}>
+                          <span className="sim-label" aria-hidden="true">{B(U.acLabel)}</span>{sw(r.ac)}
+                        </button>
+                      ) : null}
+                      {devs.length || kit.gas ? (
                       <div className="sim-devs">
                         <span className="sim-small sim-small-13">{B(U.devicesLabel)}</span>
                         <div className="sim-dev-row">
-                          {DEVK.map((k) => {
+                          {devs.map((k) => {
                             const n = r.dev[k] || 0;
                             const ch = (d: number) => mapRoom(r.id, (x) => { x.dev[k] = clampDevice((x.dev[k] || 0) + d); return x; });
                             return n === 0 ? (
@@ -341,17 +359,24 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                             );
                           })}
                         </div>
+                        {/* R8: the gas sensor comes with every package; a fixed chip, not a channel */}
+                        {kit.gas ? <span className="sim-gas-chip" data-testid="sim-gas-chip">{B(U.gasChip)}<SimIcon name="check" size={16} /></span> : null}
                       </div>
+                      ) : null}
                     </li>
                   );
                 })}
               </ul>
               <div className="sim-add">
-                {rooms.length < MAX_ROOMS ? <button type="button" className="btn secondary sim-add-btn" aria-expanded={s.add} onClick={() => set((x) => ({ add: !x.add }))} data-testid="sim-add-room">{B(U.addRoom)}</button> : null}
+                {rooms.length < MAX_ROOMS ? <button type="button" ref={addBtn} className="btn secondary sim-add-btn" aria-expanded={s.add} aria-controls="sim-add-panel" onClick={() => set((x) => ({ add: !x.add }))} data-testid="sim-add-room">{B(U.addRoom)}</button> : null}
                 {rooms.length >= MAX_ROOMS ? <span className="sim-small" data-testid="sim-rooms-full">{B(U.maxRooms)}</span> : null}
                 {s.add && rooms.length < MAX_ROOMS ? (
-                  <div className="sim-add-types">
-                    {RTYPES.map((t) => <button type="button" key={t} className="sim-add-type" onClick={() => addRoom(t)} data-type={t}><SimIcon name={RICON[t]} size={20} />{B(S.rooms[t])}</button>)}
+                  // R8: «+ أوضة» first asks the room type; Escape closes the panel and returns to the button
+                  <div className="sim-add-panel" id="sim-add-panel" role="group" aria-labelledby="sim-add-q" data-testid="sim-add-panel" onKeyDown={(e) => { if (e.key === 'Escape') closeAdd(); }}>
+                    <h3 className="sim-add-q" id="sim-add-q">{B(U.addRoomQ)}</h3>
+                    <div className="sim-add-types">
+                      {ADD_ROOM_TYPES.map((t) => <button type="button" key={t} className="sim-add-type" onClick={() => { addRoom(t); addBtn.current?.focus(); }} data-type={t}>{B(S.rooms[t])}</button>)}
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -448,32 +473,29 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
               <div className="sim-alexa-row">
                 <span className="sim-alexa-label"><span className="sim-alexa-img"><ItemVisual item="alexa" locale={locale} sizes="42px" /></span><span>{B(U.alexaTry)}</span></span>
                 <div className="sim-chip-row">
-                  {S.cmds.map((text, i) => <button type="button" key={text} className="sim-cmd" aria-pressed={s.bubble === i} onClick={() => say(i)}>{B(text)}</button>)}
+                  {cmds.map((c) => <button type="button" key={c.id} className="sim-cmd" aria-pressed={s.bubble === c.id} onClick={() => say(c)} data-cmd={c.id}>{B(c.text)}</button>)}
                 </div>
               </div>
-              {s.bubble !== null ? <div className="sim-bubble" aria-live="polite" data-testid="sim-bubble">«{B(S.cmds[s.bubble])}»</div> : null}
+              {bubbleText ? <div className="sim-bubble" aria-live="polite" data-testid="sim-bubble">«{B(bubbleText)}»</div> : null}
             </div>
             <div className="sim-routines-wrap">
               <div className="sim-routines-head"><h3>{B(U.routinesH)}</h3><span className="sim-small sim-small-15">{B(U.routinesSub)}</span></div>
               <ul className="sim-routines">
                 {ORDER.map((id) => {
-                  const R = routine(id), T = RT(id), liked = s.liked.includes(id), isP = s.play === id, running = isP && s.step < R.steps.length;
+                  const R = routine(id), T = RT(id), steps = shownSteps(id, rooms, stepsIn[id]), liked = s.liked.includes(id), isP = s.play === id, running = isP && s.step < steps.length;
                   return (
                     <li className="sim-routine" key={id} data-routine={id}>
                       <div className="sim-routine-head">
-                        <h4>{B(T.t)}</h4>
-                        <button type="button" className="sim-heart" aria-pressed={liked} aria-label={A(S.like(T.t))} onClick={() => set((x) => ({ liked: x.liked.includes(id) ? x.liked.filter((z) => z !== id) : [...x.liked, id] }))}>
-                          <SimIcon name="heart" size={20} fill={liked ? '#0F2238' : 'none'} />
-                        </button>
+                        <h4 id={`sim-r-${id}`}>{B(T.t)}</h4>
                       </div>
                       {id === 'gas' || R.lock || premiumOnly(id) ? <span className="sim-badge">{B(id === 'gas' ? S.everyPkg : S.inPremium)}</span> : null}
                       <span className="sim-small sim-trig">{B(T.tr)}</span>
                       <ul className="sim-acts">
-                        {T.a.map((text, j) => {
-                          const lk = R.lockStep === j && !prem;
+                        {steps.map((st, j) => {
+                          const lk = st.lock && !prem;
                           return (
-                            <li key={text} className="sim-act" data-locked={lk ? 'true' : 'false'} data-done={isP && j <= s.step && !lk ? 'true' : 'false'}>
-                              <span className="sim-dot" aria-hidden="true" /><span className="sim-act-text">{B(text)}</span>{lk ? <span className="sim-act-badge">{B(S.inPremium)}</span> : null}
+                            <li key={j} className="sim-act" data-locked={lk ? 'true' : 'false'} data-done={isP && j <= s.step && !lk ? 'true' : 'false'}>
+                              <span className="sim-dot" aria-hidden="true" /><span className="sim-act-text">{B(stepText(st, locale, names))}</span>{lk ? <span className="sim-act-badge">{B(S.inPremium)}</span> : null}
                             </li>
                           );
                         })}
@@ -484,7 +506,12 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                           <button type="button" className="btn sim-btn-sm" onClick={() => { set({ lock: true, up: null }); setTimeout(() => playRoutine(id, false, true), 60); }} data-testid="sim-add-lock">{B(U.addLock)}</button>
                         </div>
                       ) : null}
-                      <button type="button" className="btn secondary sim-play" onClick={() => playRoutine(id)}><SimIcon name="play" size={14} fill="#0F2238" />{B(running ? S.playing : isP ? S.again : S.try)}</button>
+                      {/* R8 B4: «ضيفه لخطتي» replaces the heart; it drives the same plan list */}
+                      <div className="sim-routine-btns">
+                        <button type="button" className="btn secondary sim-play" onClick={() => playRoutine(id)}><SimIcon name="play" size={14} fill="#0F2238" />{B(running ? S.playing : isP ? S.again : S.try)}</button>
+                        <button type="button" className="btn secondary sim-plan-add" aria-pressed={liked} aria-describedby={`sim-r-${id}`} data-testid="sim-plan-add"
+                          onClick={() => set((x) => ({ liked: x.liked.includes(id) ? x.liked.filter((z) => z !== id) : [...x.liked, id] }))}>{B(liked ? S.inPlan : S.addPlan)}</button>
+                      </div>
                     </li>
                   );
                 })}
