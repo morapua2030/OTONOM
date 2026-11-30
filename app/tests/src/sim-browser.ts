@@ -135,7 +135,9 @@ async function main() {
     await run.click('[data-testid="sim-day-play"]');
     await run.fill('[data-testid="sim-scrub"]', '19');
     const clock = await run.text('[data-testid="sim-clock"]');
-    for (let i = 0; i < 4; i++) await run.click(`.sim-cmd:nth-child(${i + 1})`);
+    // R8: the commands come from the home (up to 5); the last one shown is «تصبح على خير»
+    const cmdCount = await run.eval<number>(`document.querySelectorAll(".sim-cmd").length`);
+    for (let i = 0; i < cmdCount; i++) await run.click(`.sim-cmd:nth-child(${i + 1})`);
     const bubble = await run.text('[data-testid="sim-bubble"]');
     await run.click('.sim-routine[data-routine="morning"] .sim-play');
     await run.click('.sim-routine[data-routine="morning"] [data-testid="sim-plan-add"]');

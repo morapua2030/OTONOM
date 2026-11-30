@@ -243,7 +243,7 @@ html[lang='en'] .sim-plan-pkg-name { font-family: var(--font-display-en); font-w
 .sim-add-q { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; color: var(--v2-navy); }
 .sim-add-panel .sim-add-type { padding-inline: 16px; font-weight: 500; }
 .sim-gas-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 6px 14px; border: 1px dashed #8a97a8; border-radius: 9999px; color: #5a6b7e; font-size: 14px; line-height: 1.4; }
-.sim-routine-btns { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sim-routine-btns .sim-play.btn { margin-top: 0; padding-inline: 12px; gap: 6px; }
-.sim-plan-add.btn { width: 100%; min-height: 48px; font-size: 15px; padding: 10px 12px; gap: 8px; }
+.sim-routine-btns { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sim-routine-btns .sim-play.btn { margin-top: 0; padding-inline: 8px; gap: 6px; }
+.sim-plan-add.btn { width: 100%; min-height: 48px; font-size: 15px; padding: 10px 8px; gap: 8px; }
 .sim-plan-add.btn[aria-pressed='true'] { background: var(--v2-ice); }

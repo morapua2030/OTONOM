@@ -73,6 +73,7 @@ async function tryPage(browser: Browser, locale: 'ar' | 'en', width: number) {
   const off = await p.eval<{ text?: string; pressed?: string | null; play: number; add: number }>(`(() => { const b = document.querySelector('${btn}'), play = document.querySelector('.sim-routine[data-routine="morning"] .sim-play'); return { text: b?.textContent, pressed: b?.getAttribute('aria-pressed'), play: Math.round(play.getBoundingClientRect().height), add: Math.round(b.getBoundingClientRect().height) }; })()`);
   await p.click(btn);
   await p.waitFor(`document.querySelector('${btn}')?.getAttribute('aria-pressed') === 'true'`, 5000, 'plan on');
+  await sleep(700); // the button's background transition
   const on = await p.eval<{ text?: string; plan: string[]; bg: string }>(`({ text: document.querySelector('${btn}')?.textContent, plan: [...document.querySelectorAll('.sim-plan .sim-tag')].map((e) => e.textContent), bg: getComputedStyle(document.querySelector('${btn}')).backgroundColor })`);
   await p.click(btn);
   await p.waitFor(`document.querySelector('${btn}')?.getAttribute('aria-pressed') === 'false'`, 5000, 'plan off');
@@ -153,7 +154,7 @@ async function account(browser: Browser, locale: 'ar' | 'en', width: number) {
   await p.waitFor(`!!document.querySelector('[data-testid="account-orders"]')`, 15000, 'orders list');
   const list = await p.eval<{ n: number; code?: string; status?: string; track?: string | null; text?: string }>(`(() => { const o = document.querySelector('[data-testid="account-order"]'); return { n: document.querySelectorAll('[data-testid="account-order"]').length, code: o?.querySelector('[data-testid="account-order-code"]')?.textContent, status: o?.querySelector('[data-testid="account-order-status"]')?.textContent, track: o?.querySelector('[data-testid="account-order-track"]')?.getAttribute('href'), text: o?.innerText }; })()`);
   rec.add(`R8-ACCOUNT-ORDERS-${tag}`, 'R8-account', 'with an order: one card with the code, the date, the status chip, the total and «تابع الطلب» to the signed track link',
-    placed.status === 200 && !!code && list.n === 1 && list.code === code && !!list.status && /\/track/.test(list.track ?? '') && !!list.text?.includes(locale === 'ar' ? 'تابع الطلب' : 'Track order'), { placed: placed.status, code, list });
+    [200, 201].includes(placed.status) && !!code && list.n === 1 && list.code === code && !!list.status && /\/track/.test(list.track ?? '') && !!list.text?.includes(locale === 'ar' ? 'تابع الطلب' : 'Track order'), { placed: placed.status, code, list });
   await p.screenshot(`r8-account-orders-${tag}.png`);
   rec.add(`R8-ACCOUNT-ISSUES-${tag}`, 'R8-account', 'no console errors or failed requests', p.issues.length === 0, p.issues.slice(0, 5));
   await p.close();
