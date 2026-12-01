@@ -4,8 +4,14 @@
  * price, fee and total shown here comes from the server page props; the order API recomputes them anyway.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import Image from 'next/image';
 import type { Locale } from '@/lib/i18n.ts';
+import { PRODUCTS } from '@/lib/products.ts';
+import { validateOrder } from '@/lib/store.ts';
+import { fieldMessage, ORDER_MIN_WAIT_MS, firstInvalid, orderWaitMs, visibleErrors, type CheckoutField } from '@/lib/checkout-form.ts';
 import { CustomerLogin } from './account.tsx';
+import { Bidi } from './bidi.tsx';
+import { countText, type CountNoun } from '@/lib/count.ts';
 
 type Model = '4r' | '6r' | '16r';
 type Cart = Partial<Record<Model, number>>;
@@ -13,6 +19,8 @@ const KEY = 'otonom-cart-v1';
 const EVENT = 'otonom-cart';
 const MODELS: Model[] = ['16r', '4r', '6r'];
 const MAX_QTY = 20;
+/** R9 (D3): «1 قطعة · 2 قطعتين · 3–10 قطع · 11+ قطعة» in the header cart label, through the one counting helper. */
+const PIECE: CountNoun = { ar: { one: 'قطعة', two: 'قطعتين', few: 'قطع', many: 'قطعة' }, en: { one: 'item', other: 'items' } };
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 const egp = (n: number, locale: Locale) => (locale === 'ar' ? `${n.toLocaleString('en-US')} ج.م` : `EGP ${n.toLocaleString('en-US')}`);
 
@@ -67,7 +75,7 @@ function writeMe(me: Me | null) {
 
 export type StorePrices = Record<Model, { priceEgp: number | null; available: boolean }>;
 
-/** «أضف للسلة» on a product; an unavailable board shows «مش متاح دلوقتي» and no button. */
+/** «ضيف للسلة» on a product; an unavailable board shows «مش متاح دلوقتي» and no button. */
 export function AddToCart({ locale, model, available }: { locale: Locale; model: Model; available: boolean }) {
   const [cart, setCart] = useCart();
   const [added, setAdded] = useState(false);
@@ -75,7 +83,7 @@ export function AddToCart({ locale, model, available }: { locale: Locale; model:
   return (
     <>
       <button type="button" className="btn" data-testid={`add-${model}`} onClick={() => { setCart({ ...cart, [model]: Math.min((cart[model] ?? 0) + 1, MAX_QTY) }); setAdded(true); }}>
-        {tx(locale, 'أضف للسلة', 'Add to cart')}
+        {tx(locale, 'ضيف للسلة', 'Add to cart')}
       </button>
       {added ? <a className="btn secondary" href={`/${locale}/cart`} data-testid="go-cart" role="status">{tx(locale, 'اتضاف — روح للسلة', 'Added — go to cart')}</a> : null}
     </>
@@ -87,11 +95,13 @@ export function CartLink({ locale }: { locale: Locale }) {
   const [cart] = useCart();
   const n = count(cart);
   return (
-    <a className="btn btn-sm secondary header-cart" href={`/${locale}/cart`} data-testid="header-cart" aria-label={tx(locale, `السلة، ${n} قطعة`, `Cart, ${n} items`)}>
+    <a className="btn btn-sm secondary header-cart" href={`/${locale}/cart`} data-testid="header-cart" aria-label={tx(locale, `السلة، ${countText(n, PIECE, 'ar')}`, `Cart, ${countText(n, PIECE, 'en')}`)}>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2" /><circle cx="9" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg> <bdi dir="ltr">{n}</bdi>
     </a>
   );
 }
+
+const PHOTO = Object.fromEntries(PRODUCTS.map((p) => [p.model, p.image])) as Partial<Record<Model, string>>;
 
 function Lines({ locale, cart, prices, setCart }: { locale: Locale; cart: Cart; prices: StorePrices; setCart?: (c: Cart) => void }) {
   const rows = MODELS.filter((m) => cart[m]);
@@ -102,7 +112,11 @@ function Lines({ locale, cart, prices, setCart }: { locale: Locale; cart: Cart; 
         const ok = p.available && typeof p.priceEgp === 'number';
         return (
           <li key={m} className="store-line" data-testid={`line-${m}`}>
-            <span className="store-line-name" dir="ltr">{m.toUpperCase()}</span>
+            {/* R9 F4: a small product photo (decorative: the name is right next to it) and the name links to the product */}
+            <a className="store-line-product" href={`/${locale}/products/${m}`} data-testid={`line-link-${m}`}>
+              {PHOTO[m] ? <Image className="store-line-photo" src={PHOTO[m]} alt="" width={1254} height={1254} sizes="56px" data-testid={`line-photo-${m}`} /> : null}
+              <span className="store-line-name" dir="ltr">{m.toUpperCase()}</span>
+            </a>
             {setCart ? (
               <span className="store-qty">
                 <button type="button" className="btn btn-sm secondary" aria-label={tx(locale, 'قلّل', 'Less')} onClick={() => setCart({ ...cart, [m]: Math.max(1, (cart[m] ?? 1) - 1) })}>−</button>
@@ -124,13 +138,16 @@ const subtotalOf = (cart: Cart, prices: StorePrices) => MODELS.reduce((s, m) => 
 /** The cart page: change quantity, remove, subtotal, then checkout. */
 export function CartView({ locale, prices }: { locale: Locale; prices: StorePrices }) {
   const [cart, setCart] = useCart();
-  if (!count(cart)) return <p data-testid="cart-empty">{tx(locale, 'السلة فاضية.', 'Your cart is empty.')} <a href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرز', 'See the controllers')}</a></p>;
+  if (!count(cart)) return <p data-testid="cart-empty">{tx(locale, 'السلة فاضية.', 'Your cart is empty.')} <a href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرات', 'See the controllers')}</a></p>;
   const blocked = MODELS.some((m) => cart[m] && !prices[m].available);
   return (
     <div className="store-cart">
       <Lines locale={locale} cart={cart} prices={prices} setCart={setCart} />
       <p className="store-total">{tx(locale, 'المنتجات: ', 'Subtotal: ')}<strong data-testid="cart-subtotal">{egp(subtotalOf(cart, prices), locale)}</strong></p>
-      {blocked ? <p role="alert">{tx(locale, 'شيل الكنترولر اللي مش متاح علشان تكمّل.', 'Remove the unavailable controller to continue.')}</p> : <a className="btn" href={`/${locale}/checkout`} data-testid="to-checkout">{tx(locale, 'كمّل الطلب', 'Checkout')}</a>}
+      <div className="store-cart-actions">
+        {blocked ? <p role="alert">{tx(locale, 'شيل الكنترولر اللي مش متاح علشان تكمّل.', 'Remove the unavailable controller to continue.')}</p> : <a className="btn" href={`/${locale}/checkout`} data-testid="to-checkout">{tx(locale, 'كمّل الطلب', 'Checkout')}</a>}
+        <a className="btn secondary" href={`/${locale}/products`} data-testid="continue-shopping">{tx(locale, 'كمّل تسوّق', 'Continue shopping')}</a>
+      </div>
     </div>
   );
 }
@@ -139,10 +156,6 @@ type Governorate = { value: string; ar: string; en: string };
 type Methods = Record<'cod' | 'vodafone_cash' | 'instapay', boolean>;
 type Receipt = { code: string; items: Array<{ model: Model; qty: number; lineEgp: number }>; subtotalEgp: number; deliveryEgp: number; totalEgp: number; payment: keyof Methods; vodafoneNumber?: string | null; instapayHandle?: string | null; trackUrl?: string; claim?: string };
 const METHOD_WORDS: Record<keyof Methods, [string, string]> = { cod: ['الدفع عند الاستلام', 'Cash on delivery'], vodafone_cash: ['فودافون كاش', 'Vodafone Cash'], instapay: ['إنستاباي', 'InstaPay'] };
-const ERROR_WORDS: Record<string, [string, string]> = {
-  REQUIRED: ['مطلوب', 'Required'], TOO_SHORT: ['قصير قوي', 'Too short'], TOO_LONG: ['طويل قوي', 'Too long'], INVALID: ['مش صحيح', 'Not valid'],
-  EGYPTIAN_MOBILE: ['اكتب موبايل مصري صحيح', 'Enter a valid Egyptian mobile'], UNAVAILABLE: ['مش متاح', 'Not available'],
-};
 
 /** Checkout: the form, the server-priced summary, then the thank-you with the order code. */
 export function CheckoutForm(props: {
@@ -178,8 +191,16 @@ export function CheckoutForm(props: {
   const [cart, setCart] = useCart();
   const id = useId();
   const [gov, setGov] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // R9 F1: 'waiting' = the order is valid but the server's minimum fill time has not passed yet; it sends by itself
+  const [state, setState] = useState<'idle' | 'waiting' | 'sending' | 'error'>('idle');
+  const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({});
+  const mountedAt = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formEl = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    mountedAt.current = performance.now();
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, []);
   const [status, setStatus] = useState('');
   const [done, setDone] = useState<Receipt | null>(null);
   const key = useMemo(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().replaceAll('-', '') : String(Date.now()) + Math.random().toString(36).slice(2, 12)), []);
@@ -219,16 +240,26 @@ export function CheckoutForm(props: {
       </div>
     );
   }
-  if (!count(cart)) return <p data-testid="cart-empty">{tx(locale, 'السلة فاضية.', 'Your cart is empty.')} <a href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرز', 'See the controllers')}</a></p>;
+  if (!count(cart)) return <p data-testid="cart-empty">{tx(locale, 'السلة فاضية.', 'Your cart is empty.')} <a href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرات', 'See the controllers')}</a></p>;
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
+  /** R9 F2: mark the fields, then scroll to and focus the first one (after React has rendered the messages). */
+  function showErrors(form: HTMLFormElement | null, found: Partial<Record<CheckoutField, string>>) {
+    setErrors(found);
+    setStatus(tx(locale, 'راجع الخانات اللي عليها علامة.', 'Check the marked fields.'));
+    const first = firstInvalid(found);
+    if (!form || !first) return;
+    requestAnimationFrame(() => {
+      const el = form.querySelector<HTMLElement>(`[name="${first}"]`);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center' });
+      el.focus({ preventScroll: true });
+    });
+  }
+
+  async function send(payload: Record<string, unknown>, f: FormData, retried = false) {
+    timer.current = null;
     setState('sending');
-    setErrors({});
     setStatus(tx(locale, 'بنبعت الطلب…', 'Sending your order…'));
-    const lines = MODELS.filter((m) => cart[m]).map((m) => ({ model: m, qty: cart[m] }));
-    const payload = { ...Object.fromEntries(f.entries()), consent: f.get('consent') === 'on', lines, locale, t: props.token, idempotencyKey: key };
     const res = await fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
     const j = await res?.json().catch(() => null);
     if (res && (res.status === 201 || res.status === 200) && j?.code) {
@@ -237,22 +268,75 @@ export function CheckoutForm(props: {
       setCart({});
       return;
     }
+    if (res?.status === 202 && !retried) {
+      // the server's quiet answer to a form sent too fast: nothing was stored, so wait the full guard once more and
+      // send again with the same idempotency key (it can never make a second order)
+      setState('waiting');
+      setStatus('');
+      timer.current = setTimeout(() => void send(payload, f, true), ORDER_MIN_WAIT_MS);
+      return;
+    }
     setState('error');
-    if (res?.status === 422 && j?.fieldErrors) { setErrors(j.fieldErrors); setStatus(tx(locale, 'راجع الخانات اللي عليها علامة.', 'Check the marked fields.')); }
+    if (res?.status === 422 && j?.fieldErrors) {
+      const found = visibleErrors(j.fieldErrors);
+      if (firstInvalid(found)) showErrors(formEl.current, found);
+      else setStatus(tx(locale, 'راجع السلة وجرّب تاني.', 'Check your cart and try again.'));
+    } else if (res?.status === 422) setStatus(tx(locale, 'الصفحة فاتت عليها مدة طويلة. حدّث الصفحة وابعت تاني.', 'This page has been open too long. Reload it and send again.'));
     else if (res?.status === 409) setStatus(tx(locale, 'فيه كنترولر بقى مش متاح؛ راجع السلة.', 'A controller is no longer available; check your cart.'));
     else if (res?.status === 429) setStatus(tx(locale, 'طلبات كتير من نفس الرقم؛ كلّمنا على واتساب.', 'Too many orders from this number; message us on WhatsApp.'));
     else setStatus(tx(locale, 'حصلت مشكلة؛ جرّب تاني بعد شوية.', 'Something went wrong; please try again shortly.'));
   }
-  const err = (name: string) => (errors[name] ? <p className="booking-hint" role="alert" data-testid={`err-${name}`}>{(ERROR_WORDS[errors[name]] ?? ERROR_WORDS.INVALID)[locale === 'ar' ? 0 : 1]}</p> : null);
-  const field = (name: string, ar: string, en: string, extra: Record<string, unknown> = {}, area = false) => (
-    <div className="booking-field">
-      <label htmlFor={`${id}-${name}`}>{tx(locale, ar, en)}</label>
-      {area ? <textarea id={`${id}-${name}`} name={name} rows={2} aria-invalid={!!errors[name]} {...extra} /> : <input id={`${id}-${name}`} name={name} aria-invalid={!!errors[name]} {...extra} />}
-      {err(name)}
-    </div>
-  );
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (state === 'waiting' || state === 'sending') return;
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const lines = MODELS.filter((m) => cart[m]).map((m) => ({ model: m, qty: cart[m] }));
+    const payload = { ...Object.fromEntries(f.entries()), consent: f.get('consent') === 'on', lines, locale, t: props.token, idempotencyKey: key };
+    // R9 F2: the server's own rules in the browser first, so every problem shows at once next to its field
+    const check = validateOrder(payload, { methods: props.methods });
+    if (!check.ok) {
+      const found = visibleErrors(check.errors);
+      if (firstInvalid(found)) return showErrors(form, found);
+      if (check.errors.lines) { setStatus(tx(locale, 'راجع السلة وجرّب تاني.', 'Check your cart and try again.')); return; }
+    }
+    setErrors({});
+    // R9 F1: never send before the server's minimum fill time (counted from mount, which is after the token was signed)
+    const wait = orderWaitMs(mountedAt.current ?? performance.now(), performance.now());
+    if (wait > 0) {
+      setState('waiting');
+      setStatus('');
+      timer.current = setTimeout(() => void send(payload, f), wait);
+      return;
+    }
+    await send(payload, f);
+  }
+  const errId = (name: CheckoutField) => `${id}-${name}-err`;
+  const described = (name: CheckoutField) => (errors[name] ? errId(name) : undefined);
+  const clear = (name: CheckoutField) => setErrors((e) => (e[name] ? { ...e, [name]: undefined } : e));
+  const err = (name: CheckoutField) => {
+    const code = errors[name];
+    return code ? <p className="booking-error" id={errId(name)} data-testid={`field-error-${name}`}><Bidi text={fieldMessage(name, code, locale)} locale={locale} /></p> : null;
+  };
+  const field = (name: CheckoutField, ar: string, en: string, extra: Record<string, unknown> = {}, area = false) => {
+    const common = { id: `${id}-${name}`, name, 'aria-invalid': !!errors[name], 'aria-describedby': described(name), onChange: () => clear(name), ...extra };
+    return (
+      <div className="booking-field">
+        <label htmlFor={`${id}-${name}`}>{tx(locale, ar, en)}</label>
+        {area ? <textarea rows={2} {...common} /> : <input {...common} />}
+        {err(name)}
+      </div>
+    );
+  };
+  // R9 F3: only the parts that are true for this store's settings (cash on delivery on, delivery free)
+  const reassurance = [
+    tx(locale, 'هنكلمك نأكد الطلب والعنوان قبل الشحن', 'We’ll call to confirm the order and address before shipping'),
+    props.methods.cod ? tx(locale, 'الدفع عند الاستلام', 'Cash on delivery') : null,
+    props.freeDelivery ? tx(locale, 'التوصيل مجاني', 'Free delivery') : null,
+  ].filter(Boolean).join(' · ');
   return (
-    <form className="booking-form" onSubmit={submit} noValidate data-testid="checkout-form" ref={formRef}>
+    <form className="booking-form" onSubmit={submit} noValidate data-testid="checkout-form" ref={(el) => { formEl.current = el; formRef(el); }}>
       {props.accounts ? (
         <p className="checkout-account" data-testid="checkout-account">
           {props.signedIn
@@ -266,7 +350,7 @@ export function CheckoutForm(props: {
       {field('email', 'الإيميل (اختياري)', 'E-mail (optional)', { type: 'email', autoComplete: 'email', dir: 'ltr', maxLength: 120 })}
       <div className="booking-field">
         <label htmlFor={`${id}-governorate`}>{tx(locale, 'المحافظة', 'Governorate')}</label>
-        <select id={`${id}-governorate`} name="governorate" required value={gov} onChange={(e) => setGov(e.target.value)} aria-invalid={!!errors.governorate}>
+        <select id={`${id}-governorate`} name="governorate" required value={gov} onChange={(e) => { setGov(e.target.value); clear('governorate'); }} aria-invalid={!!errors.governorate} aria-describedby={described('governorate')}>
           <option value="">{tx(locale, 'اختار', 'Choose')}</option>
           {props.governorates.map((g) => <option key={g.value} value={g.value}>{locale === 'ar' ? g.ar : g.en}</option>)}
         </select>
@@ -275,7 +359,7 @@ export function CheckoutForm(props: {
       {field('area', 'المنطقة', 'Area', { required: true, maxLength: 80 })}
       {field('address', 'العنوان', 'Address', { required: true, maxLength: 300 }, true)}
       {field('note', 'ملاحظة (اختياري)', 'Note (optional)', { maxLength: 500 }, true)}
-      <fieldset className="booking-field" data-testid="pay-methods">
+      <fieldset className="booking-field" data-testid="pay-methods" aria-describedby={described('payment')}>
         <legend>{tx(locale, 'طريقة الدفع', 'Payment method')}</legend>
         <div className="v2-chip-row">
           {methods.map((m, i) => <label className="booking-chip" key={m}><input type="radio" name="payment" value={m} defaultChecked={i === 0} /> {METHOD_WORDS[m][locale === 'ar' ? 0 : 1]}</label>)}
@@ -285,7 +369,7 @@ export function CheckoutForm(props: {
       <div className="booking-hp" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       <div className="booking-consent">
         <div className="booking-check">
-          <input type="checkbox" id={`${id}-consent`} name="consent" required data-testid="order-consent" />
+          <input type="checkbox" id={`${id}-consent`} name="consent" required data-testid="order-consent" aria-invalid={!!errors.consent} aria-describedby={described('consent')} onChange={() => clear('consent')} />
           <label htmlFor={`${id}-consent`}>{tx(locale, 'موافق على ', 'I agree to the ')}<a href={props.privacyHref} target="_blank" rel="noopener">{tx(locale, 'سياسة الخصوصية', 'privacy notice')}</a>{tx(locale, ' و', ' and the ')}<a href={props.returnsHref} target="_blank" rel="noopener">{tx(locale, 'شروط الاسترجاع والضمان', 'returns & warranty terms')}</a></label>
         </div>
         {err('consent')}
@@ -300,8 +384,12 @@ export function CheckoutForm(props: {
         <dt>{tx(locale, 'التوصيل', 'Delivery')}</dt><dd data-testid="checkout-delivery">{props.freeDelivery ? tx(locale, 'مجاني', 'Free') : egp(delivery, locale)}</dd>
         <dt>{tx(locale, 'الإجمالي', 'Total')}</dt><dd><strong data-testid="checkout-total">{egp(subtotal + delivery, locale)}</strong></dd>
       </dl>
+      <p className="checkout-edit-cart"><a href={`/${locale}/cart`} data-testid="edit-cart">{tx(locale, 'عدّل السلة', 'Edit cart')}</a></p>
+      <p className="checkout-reassure" data-testid="checkout-reassurance">{reassurance}</p>
       <p className="booking-status" role="status" aria-live="polite">{status}</p>
-      <button type="submit" className="btn booking-submit" disabled={state === 'sending'} aria-busy={state === 'sending'} data-testid="order-submit">{tx(locale, 'اطلب', 'Place order')}</button>
+      <button type="submit" className="btn booking-submit" disabled={state === 'sending'} aria-disabled={state === 'waiting' || undefined} aria-busy={state === 'waiting' || state === 'sending'} data-state={state} data-testid="order-submit">
+        {state === 'waiting' ? tx(locale, 'لحظة…', 'One moment…') : tx(locale, 'اطلب', 'Place order')}
+      </button>
     </form>
   );
 }

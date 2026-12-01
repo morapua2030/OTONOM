@@ -25,7 +25,8 @@ test('the demo is the /try apartment preset with its own names, labels and start
   const preset = simDemoState('night', () => ++n)!;
   assert.deepEqual(ar.start, { on: preset.state.on, night: true }, 'starts as /try?demo=night');
   assert.equal(ar.status[0], 'كل الأنوار مطفية');
-  assert.equal(ar.status[2], '2 أوض منوّرين');
+  assert.equal(ar.status[2], '2 أوضتين منوّرين');
+  assert.equal(ar.status[3], '3 أوض منوّرين', 'R9 (D3): counted with lib/count.ts');
   assert.equal(ar.status.length, 7);
   assert.equal(Object.keys(ar.start.on).filter((k) => k.endsWith(':l') && ar.start.on[k]).length, 2, 'two rooms lit at the start');
   const en = heroDemo('en');

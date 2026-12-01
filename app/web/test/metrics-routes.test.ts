@@ -31,7 +31,8 @@ test('the client and package limits', () => {
 
 test('the sitemap lists exactly the registry pages (one list, not two)', () => {
   const sitemap = readFileSync(new URL('../src/app/(site)/sitemap.xml/route.ts', import.meta.url), 'utf8');
-  assert.match(sitemap, /import \{ PUBLIC_STATIC_PATHS \} from '@\/lib\/public-routes\.ts'/);
-  assert.match(sitemap, /\[\.\.\.PUBLIC_STATIC_PATHS, \.\.\.privacy, \.\.\.casePaths\]/);
+  assert.match(sitemap, /import \{ projectsIndexed, PUBLIC_STATIC_PATHS \} from '@\/lib\/public-routes\.ts'/);
+  // R9 (A4): /projects joins the registry pages only once a case study is published
+  assert.match(sitemap, /\[\.\.\.PUBLIC_STATIC_PATHS, \.\.\.privacy, \.\.\.projects, \.\.\.casePaths\]/);
   assert.doesNotMatch(sitemap, /const STATIC = \[/);
 });

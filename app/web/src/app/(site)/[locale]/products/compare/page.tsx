@@ -3,8 +3,6 @@ import type { Metadata } from 'next';
 import { isLocale, type Locale } from '@/lib/i18n.ts';
 import { pageMetadata } from '@/lib/seo.ts';
 import { ProductComparison } from '@/components/products.tsx';
-import { PRODUCT_REVIEW_NOTICE, localProductText } from '@/lib/products.ts';
-import { Bidi } from '@/components/bidi.tsx';
 import { SwashText } from '@/components/v2.tsx';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +14,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return pageMetadata({
     locale,
     path: '/products/compare',
-    title: locale === 'ar' ? 'قارن وحدات OTONOM' : 'Compare OTONOM controllers',
+    title: locale === 'ar' ? 'قارن كنترولرات OTONOM' : 'Compare OTONOM controllers',
     description: locale === 'ar' ? 'مقارنة 4R و6R و16R حسب عدد القنوات المؤكد وصور المنتجات الفعلية.' : 'Compare 4R, 6R and 16R by confirmed channel count and genuine product imagery.',
   });
 }
@@ -35,7 +33,6 @@ export default async function ComparePage({ params }: P) {
       <section className="hero compact-hero">
         <p className="eyebrow">{locale === 'ar' ? 'مقارنة مسؤولة' : 'RESPONSIBLE COMPARISON'}</p>
         <h1><SwashText text={locale === 'ar' ? 'قارن عدد القنوات، ثم راجع التصميم' : 'Compare channel counts, then validate the design'} locale={locale} /></h1>
-        <p className="lead"><Bidi text={localProductText(PRODUCT_REVIEW_NOTICE, locale)} locale={locale} /></p>
       </section>
       <section className="section">
         <ProductComparison locale={locale} />

@@ -7,14 +7,16 @@ import { contentSecurityPolicy } from '../src/lib/csp.ts';
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
 const css = () => read('app/(site)/v2.css');
 
-test('Home (mix) shows the 16R as hero and Choose opens WhatsApp with the encoded package message (DR-100/101)', () => {
+test('Home (mix) shows the 16R as hero; its small package cards link to the packages page (DR-100/101, R9 C1)', () => {
   const home = read('components/home-mix.tsx');
   assert.match(home, /const r16 = requireProductByModel\('16r'\)/);
   assert.match(home, /<div className="v2-hero-card">\s*<Image src=\{r16\.image\}[^>]*preload fetchPriority="high" \/>/);
-  assert.match(home, /href=\{whatsappHref\(bookVisitMessage\(locale, entry\.id\)\)\} \{\.\.\.EXTERNAL_LINK\}/);
+  // R9 (C1/B2): Home shows small cards («شوف التفاصيل» to /smart-home/packages#<slug>); no package button opens WhatsApp
+  assert.match(home, /<PackageMiniCard entry=\{entry\}/);
+  assert.doesNotMatch(home, /whatsappHref\(bookVisitMessage\(locale, entry\.id\)\)/);
   // final release: cards render the admin-managed list, whose built-in default is the registry (never literal prices)
   assert.match(home, /packages = SMART_HOME_PACKAGES/, 'package cards default to the registry');
-  assert.match(home, /\{packages\.map\(\(entry, index\) =>/, 'package cards come from the package list');
+  assert.match(home, /\{packages\.map\(\(entry\) =>/, 'package cards come from the package list');
   assert.doesNotMatch(home, /44[,_]?000|32[,_]?000|24[,_]?000/, 'no duplicated prices');
   assert.match(read('app/(site)/[locale]/page.tsx'), /<HomeMix locale=\{locale as Locale\} packages=\{content\.packages\} routines=\{content\.routines\} \/>/);
 });
@@ -62,7 +64,8 @@ test('the swash blob is decorative and the nav switches to the drawer below 1000
   assert.match(sheet, /@media \(min-width: 1000px\) \{\s*\.menu-mobile \{ display: none !important; \}/);
   const shell = read('components/site.tsx');
   assert.match(shell, /variant="wordmark-light"/);
-  assert.match(shell, /<EscapableDetails className="menu-mobile">/);
+  // R9: the drawer is the MobileMenu client component (a <details> that still works without JavaScript)
+  assert.match(shell, /<MobileMenu className="menu-mobile"/);
 });
 
 test('unknown language-code paths get the localized 404; site paths never do', () => {
@@ -78,7 +81,7 @@ test('sitemap indexes /products and keeps the placeholder and redirected routes 
   assert.match(sitemap, /const privacy = \(await loadSiteContent\(\)\)\.privacy\.approved \? \['\/legal\/privacy'\] : \[\];/);
   assert.ok(!/const STATIC = \[[^\]]*legal\/privacy/.test(sitemap), '/legal/privacy is not a static sitemap path');
   for (const path of ['/solutions/villas', '/solutions/apartments', '/solutions/scenarios', '/technology/documentation', '/insights', '/support/service',
-    '/solutions', '/technology', '/technology/controllers', '/engineering-process', '/build-with-us', '/products/compare', '/consultation', '/business/request-a-proposal', '/business/partners']) {
+    '/solutions', '/technology', '/technology/controllers', '/engineering-process', '/build-with-us', '/products/compare', '/consultation', '/business/request-a-proposal', '/business/partners', '/business/developers', '/business/contractors']) {
     assert.ok(!sitemap.includes(`'${path}'`), `${path} must stay out of the sitemap`);
   }
   assert.match(read('app/(site)/[locale]/[...slug]/page.tsx'), /noindex: !cms && PLACEHOLDER_ROUTES\.has\(path\) \? true : undefined/);

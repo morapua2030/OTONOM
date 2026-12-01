@@ -80,13 +80,13 @@ test('legacy routes redirect with the locale kept; gated and new pages never red
   const env = testEnv({});
   const cases: Array<[string, string]> = [
     ['/ar/solutions', '/ar/services'], ['/en/solutions/villas', '/en/services'], ['/ar/engineering-process', '/ar/about'], ['/en/build-with-us', '/en/start-project'],
-    ['/ar/products/compare', '/ar/products'], ['/en/consultation', '/en/contact'], ['/ar/business/request-a-proposal', '/ar/contact'], ['/en/business/partners', '/en/business/contractors'],
+    ['/ar/products/compare', '/ar/products'], ['/en/consultation', '/en/contact'], ['/ar/business/request-a-proposal', '/ar/contact'], ['/en/business/partners', '/en/business#contractors'], ['/ar/business/developers', '/ar/business#developers'],
     ['/ar/technology', '/ar/products'], ['/en/technology/integrations', '/en/products'], ['/ar/insights', '/ar'], ['/en/support/service', '/en/support'],
   ];
   // final release: /legal/privacy is a real page that redirects to /contact itself until the OWNER approves the text
   assert.equal(legacyRouteRedirect('/ar/legal/privacy', env), null);
   for (const [from, to] of cases) assert.equal(legacyRouteRedirect(from, env), to, from);
-  for (const path of ['/ar', '/en/services', '/ar/products', '/en/support', '/ar/support/warranty', '/en/account', '/ar/shop', '/en/cart', '/ar/checkout', '/en/preview', '/ar/start-project', '/en/business/developers', '/ar/solutionsx', '/api/ready']) {
+  for (const path of ['/ar', '/en/services', '/ar/products', '/en/support', '/ar/support/warranty', '/en/account', '/ar/shop', '/en/cart', '/ar/checkout', '/en/preview', '/ar/start-project', '/en/business', '/ar/solutionsx', '/api/ready']) {
     assert.equal(legacyRouteRedirect(path, env), null, path);
   }
   assert.equal(legacyRouteRedirect('/ar/insights', testEnv({ OTONOM_TEST_PAGES: '1' })), null, 'local synthetic harness keeps legacy pages for security suites');
@@ -103,9 +103,9 @@ test('FAQ accordion: native buttons with aria-expanded and aria-controls, one it
   assert.match(faq, /hidden=\{!expanded\}/);
 });
 
-test('support page keeps stating that online warranty and service requests are disabled (feature gate)', () => {
+test('support page: no internal "disabled on the website" note; one WhatsApp support button instead (R9 D1/D4)', () => {
   const pages = read('components/v3-pages.tsx');
-  assert.match(pages, /data-testid="warranty-disabled"><Bidi text=\{t\.warrantyOff\}/);
-  assert.match(INNER.en.warrantyOff, /disabled/);
-  assert.match(INNER.ar.warrantyOff, /معطّلة/);
+  assert.doesNotMatch(pages, /warranty-disabled|warrantyOff/);
+  assert.ok(!('warrantyOff' in INNER.en) && !('warrantyOff' in INNER.ar), 'the note and its English twin are gone');
+  assert.match(pages, /href=\{whatsappHref\(supportMessage\(locale\)\)\} \{\.\.\.EXTERNAL_LINK\} data-testid="support-whatsapp"/);
 });

@@ -31,7 +31,8 @@ export default async function StartProjectPage({ params, searchParams }: P) {
     <>
       <InnerHero locale={locale} eyebrow={t.startEyebrow} title={<SplitTitle parts={t.startH1} locale={locale} />} lead={t.startLead} />
       <StartProject locale={locale} initial={initial} />
-      <CtaBand locale={locale} message={bookVisitMessage(locale)} />
+      {/* R9 B2: on the project page itself the band offers the visit (Contact) and WhatsApp, not a link back here. */}
+      <CtaBand locale={locale} message={bookVisitMessage(locale)} kind="smart" />
     </>
   );
 }

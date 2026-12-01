@@ -2,8 +2,9 @@
 
 /**
  * Design v4 "12 Simulator" (`/try`): four stages (your home · your rooms · try it · your plan) on one page.
- * A demonstration only: it is not connected to any device, makes no network request, uses no storage or cookies and
- * has no form or text input. The only thing that leaves the page is the visitor's own tap on a wa.me link.
+ * A demonstration only: it is not connected to any device, makes no network request, uses no cookies and has no form
+ * or text input. The only thing that leaves the page is the visitor's own tap on a wa.me link. R9 G3: the design itself
+ * (home, rooms, lock, plan routines; no personal data) is kept in this browser by lib/simulator/save.ts.
  */
 import './simulator.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,10 +12,12 @@ import type { Locale } from '@/lib/i18n.ts';
 import { Bidi, isolateText } from '@/components/bidi.tsx';
 import { Swash } from '@/components/v2.tsx';
 import { ItemVisual } from '@/components/package-items.tsx';
-import { BUILTIN_CONTACT, EXTERNAL_LINK, telHref, whatsappHref } from '@/lib/contact.ts';
+import { bookVisitHref, BUILTIN_CONTACT, EXTERNAL_LINK, telHref, whatsappHref, whatsappLabel } from '@/lib/contact.ts';
 import { BookingForm } from '@/components/BookingForm.tsx';
 import type { PackageItemKey } from '@/lib/smart-home-packages.ts';
 import { SIMD } from '@/lib/simulator/copy.ts';
+import { channels, rooms as roomCount } from '@/lib/count.ts';
+import { clearDesign, loadDesign, restoreRooms, saveDesign, type SimSaved } from '@/lib/simulator/save.ts';
 import { buildPlan } from '@/lib/simulator/plan.ts';
 import {
   applySimContent, canAddRoom, clampDevice, clampLines, DEVK, FRESH_STATE, HOMES, MARKS, MAX_ROOMS, PK, PKG_KEYS, PRESET_META, RORDER, routine,
@@ -49,6 +52,12 @@ function scrollToStage(id: string, instant = false) {
   const el = document.getElementById(id);
   if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: instant || reduceMotion() ? 'auto' : 'smooth' });
 }
+/** Space kept for the sticky site header above the drawing (R9 G2). */
+const HOUSE_TOP = 88;
+/** R9 G1: routines shown on phones before «شوف الباقي (n)». */
+export const SIM_ROUTINES_SHOWN = 3;
+/** R9 G4: how long «اتشالت · رجّعها» stays. */
+export const SIM_UNDO_MS = 6000;
 const isPrem = (x: Pick<SimCoreState, 'rooms' | 'lock'>) => simRec(x.rooms, x.lock).pkg === 'Premium';
 const applyOps = (x: SimCoreState, ops: ReadonlyArray<Op>) => {
   const r = simApply({ on: x.on, door: x.door, night: x.night, gas: x.gas }, x.rooms, ops);
@@ -87,6 +96,16 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
   if (!boot.current) boot.current = initialState(demo);
   const [s, setS] = useState<State>(boot.current.state);
   const [teamOpen, setTeamOpen] = useState(false);
+  // R9: saved design on return (G3), «رجّعها» after «شيل» (G4), the rest of the routines on phones (G1)
+  const [saved, setSaved] = useState<SimSaved | null>(null);
+  const [undo, setUndo] = useState<{ room: SimRoom; index: number; name: string } | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const undoBtn = useRef<HTMLButtonElement>(null);
+  const houseRef = useRef<HTMLDivElement>(null);
+  const playSeq = useRef(0);
+  const pendingPlay = useRef(false);
+  const settleFrame = useRef<number | undefined>(undefined);
   const live = useRef(s);
   live.current = s;
   const nid = useRef(boot.current.nextId);
@@ -103,7 +122,11 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
   const stopTimers = useCallback(() => {
     clearInterval(routineTimer.current); clearInterval(dayTimer.current);
     routineTimer.current = undefined; dayTimer.current = undefined;
-  }, []);
+    // a routine still waiting for the scroll (G2) is cancelled, and its «شغّال…» goes back
+    playSeq.current++;
+    if (settleFrame.current !== undefined) { cancelAnimationFrame(settleFrame.current); settleFrame.current = undefined; }
+    if (pendingPlay.current) { pendingPlay.current = false; set((x) => (x.step < 0 ? { play: null, step: 0 } : null)); }
+  }, [set]);
   const stopAll = () => { stopTimers(); set({ dayOn: false }); };
 
   const started = useRef(false);
@@ -121,8 +144,15 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
     onScroll();
     const target = boot.current?.target;
     const demoScroll = target ? setTimeout(() => scrollToStage(target, true), 400) : undefined;
-    return () => { window.removeEventListener('scroll', onScroll); clearTimeout(demoScroll); clearTimeout(copyTimer.current); stopTimers(); };
+    return () => { window.removeEventListener('scroll', onScroll); clearTimeout(demoScroll); clearTimeout(copyTimer.current); clearTimeout(undoTimer.current); stopTimers(); };
   }, [set, stopTimers]);
+
+  // R9 G3: a design saved in this browser is offered back («كمّل تصميمك»); a ?demo= link never reads or replaces it.
+  useEffect(() => { if (!demo) setSaved(loadDesign()); }, [demo]);
+  useEffect(() => {
+    if (!started.current || !s.home) return;
+    saveDesign({ home: s.home, rooms: s.rooms, lock: s.lock, liked: s.liked });
+  }, [s.home, s.rooms, s.lock, s.liked]);
 
   // ---- behaviour (design simSetT / simDayStart / simPlayR / simSay) ----
   const setT = (t: number) => set((x) => { const st = simAt(t, x.rooms, isPrem(x), stepsIn); return { t, dayMode: true, on: st.on, door: st.door, night: st.night, gas: false, play: null }; });
@@ -136,11 +166,45 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
       if (t >= 24) { clearInterval(dayTimer.current); dayTimer.current = undefined; set({ dayOn: false }); }
     }, 100);
   };
+  /**
+   * R9 G2: when the drawing is not fully visible (under the header, above the phone bar), scroll it into view (smooth
+   * unless reduced motion) and call `then` once the scroll has settled; `seq` drops a run that was cancelled meanwhile.
+   */
+  const showHouse = (seq: number, then: () => void) => {
+    const el = houseRef.current;
+    if (!el) { then(); return; }
+    const r = el.getBoundingClientRect();
+    const bar = document.querySelector<HTMLElement>('[data-testid="sim-mobile-bar"]')?.getBoundingClientRect();
+    const bottom = bar && bar.height > 0 ? Math.min(window.innerHeight, bar.top) : window.innerHeight;
+    if (r.top >= HOUSE_TOP && r.bottom <= bottom) { then(); return; }
+    const target = Math.max(0, Math.min(Math.round(window.scrollY + r.top - HOUSE_TOP), document.documentElement.scrollHeight - window.innerHeight));
+    if (Math.abs(target - window.scrollY) < 2) { then(); return; }
+    window.scrollTo({ top: target, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    // settled = at the target (or still for ~8 frames, e.g. the visitor scrolled), capped at 1.2 s
+    const t0 = performance.now();
+    let last = NaN, still = 0;
+    const tick = () => {
+      if (seq !== playSeq.current) return;
+      const y = window.scrollY;
+      still = Math.abs(y - last) < 1 ? still + 1 : 0; last = y;
+      if ((Math.abs(y - target) < 2 && still >= 2) || still >= 8 || performance.now() - t0 > 1200) { settleFrame.current = undefined; then(); return; }
+      settleFrame.current = requestAnimationFrame(tick);
+    };
+    settleFrame.current = requestAnimationFrame(tick);
+  };
   // R8: a routine plays only the steps that show in this home (one line per 1.1 s), after its start (night, lock, gas).
   const playRoutine = (id: RoutineId, keepBubble = false, lockAdded = false) => {
     const prem = lockAdded || isPrem(live.current);
-    const steps = shownSteps(id, live.current.rooms, stepsIn[id]);
     if (premiumOnly(id) && !prem) { set({ up: id }); return; }
+    stopTimers();
+    const seq = ++playSeq.current;
+    // «شغّال…» right away; the routine itself starts once the drawing is in view
+    pendingPlay.current = true;
+    set({ play: id, step: -1, up: null, dayOn: false });
+    showHouse(seq, () => { if (seq === playSeq.current) { pendingPlay.current = false; startRoutine(id, keepBubble, prem); } });
+  };
+  const startRoutine = (id: RoutineId, keepBubble: boolean, prem: boolean) => {
+    const steps = shownSteps(id, live.current.rooms, stepsIn[id]);
     stopAll();
     set((y) => ({ play: id, step: 0, up: null, dayMode: false, ...(keepBubble ? {} : { bubble: null }), ...applyOps(id === 'gas' ? y : { ...y, gas: false }, START_OPS[id] ?? []) }));
     const run = (k: number) => set((y) => (steps[k]?.lock && !prem ? { step: k } : { step: k, ...applyOps(y, steps[k]?.ops ?? []) }));
@@ -165,7 +229,44 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
     if (!started.current) { started.current = true; simMetric('sim_start'); }
     stopAll();
     set({ home: h, rooms: simMk(nextId, h), on: {}, gas: false, bubble: null, play: null, up: null, dayMode: false, door: false });
+    setSaved(null); dropUndo();
     setTimeout(() => scrollToStage('sim-s2'), 80);
+  };
+  // ---- R9 G3: continue the saved design, or start over ----
+  const resume = () => {
+    if (!saved) return;
+    if (!started.current) { started.current = true; simMetric('sim_start'); }
+    stopAll(); dropUndo();
+    set({ ...FRESH_STATE, home: saved.home, rooms: restoreRooms(saved, nextId), lock: saved.lock, liked: saved.liked });
+    setSaved(null);
+    setTimeout(() => scrollToStage('sim-s2'), 80);
+  };
+  const restart = () => {
+    clearDesign(); setSaved(null);
+    setTimeout(() => document.querySelector<HTMLButtonElement>('.sim-home')?.focus(), 0);
+  };
+  // ---- R9 G4: «شيل» keeps the room for 6 s behind «رجّعها» (same place, same devices) ----
+  const dropUndo = () => { clearTimeout(undoTimer.current); setUndo(null); };
+  const removeRoom = (id: number, name: string) => {
+    const index = live.current.rooms.findIndex((x) => x.id === id);
+    const room = live.current.rooms[index];
+    if (!room) return;
+    updRooms((rs) => rs.filter((x) => x.id !== id));
+    setUndo({ room, index, name });
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => {
+      // focus never falls back to the page when the message goes
+      if (document.activeElement === undoBtn.current) addBtn.current?.focus();
+      setUndo(null);
+    }, SIM_UNDO_MS);
+    setTimeout(() => undoBtn.current?.focus(), 0);
+  };
+  const undoRemove = () => {
+    const u = undo;
+    if (!u) return;
+    dropUndo();
+    set((x) => (canAddRoom(x.rooms) && !x.rooms.some((r) => r.id === u.room.id) ? { rooms: [...x.rooms.slice(0, u.index), u.room, ...x.rooms.slice(u.index)] } : null));
+    setTimeout(() => document.querySelector<HTMLButtonElement>(`[data-room-id="${u.room.id}"] .sim-icon-btn`)?.focus(), 0);
   };
   const addBtn = useRef<HTMLButtonElement>(null);
   const addRoom = (type: SimRoom['type']) => set((x) => (canAddRoom(x.rooms) ? { rooms: [...x.rooms, { id: nextId(), type, lines: 1, ac: false, dev: {} }], add: false } : null));
@@ -263,7 +364,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                 <div className="sim-cmp-col" key={k} data-current={k === rc.pkg ? 'true' : 'false'}>
                   <span className="sim-cmp-name">{k}</span>
                   <span className="sim-cmp-price">{B(fmtN(PK[k].price) + ' ' + S.unit)}</span>
-                  <span className="sim-small">{B(PK[k].cap + ' ' + S.chW(PK[k].cap))}</span>
+                  <span className="sim-small">{B(channels(PK[k].cap, locale))}</span>
                   <span className="sim-cmp-adds">{B(S.adds[k])}</span>
                 </div>
               ))}
@@ -290,6 +391,15 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
             );
           })}
         </nav>
+        {saved && !has ? (
+          <div className="sim-resume" role="group" aria-labelledby="sim-resume-text" data-testid="sim-saved">
+            <p className="sim-resume-text" id="sim-resume-text">{B(U.saved(S.homes[saved.home], saved.rooms.length))}</p>
+            <div className="sim-resume-btns">
+              <button type="button" className="btn sim-btn-sm" onClick={resume} data-testid="sim-resume">{B(U.resume)}</button>
+              <button type="button" className="btn secondary sim-btn-sm" onClick={restart} data-testid="sim-restart">{B(U.restart)}</button>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <section id="sim-s1" className="sim-section" aria-labelledby="sim-s1-title">
@@ -302,7 +412,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
               <button type="button" key={h} className="sim-home" aria-pressed={sel} onClick={() => pickHome(h)} data-home={h}>
                 <span className="sim-home-art-box"><HomeArt home={h} /></span>
                 <span className="sim-home-name"><span>{B(S.homes[h])}</span>{sel ? <span className="sim-home-check" aria-hidden="true"><SimIcon name="check" size={18} /></span> : null}</span>
-                <span className="sim-small">{B(n + ' ' + S.roomsW(n) + ' · ' + ch + ' ' + S.chW(ch))}</span>
+                <span className="sim-small">{B(roomCount(n, locale) + ' · ' + channels(ch, locale))}</span>
               </button>
             );
           })}
@@ -322,11 +432,11 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                   const kit = ROOM_KIT[r.type];
                   const devs = DEVK.filter((k) => kit.devs.includes(k) || (r.dev[k] || 0) > 0);
                   return (
-                    <li className="sim-room-card" key={r.id} data-testid="sim-room">
+                    <li className="sim-room-card" key={r.id} data-testid="sim-room" data-room-id={r.id}>
                       <div className="sim-room-head">
                         <span className="sim-room-icon"><SimIcon name={RICON[r.type]} /></span>
                         <h3 className="sim-room-name">{B(nm)}</h3>
-                        <button type="button" className="sim-icon-btn" aria-label={A(S.remove(nm))} onClick={() => updRooms((rs) => rs.filter((x) => x.id !== r.id))}><SimIcon name="x" size={18} /></button>
+                        <button type="button" className="sim-icon-btn" aria-label={A(S.remove(nm))} onClick={() => removeRoom(r.id, nm)} data-testid="sim-remove-room"><SimIcon name="x" size={18} /></button>
                       </div>
                       <div className="sim-row">
                         <span className="sim-label">{B(U.linesLabel)}</span>
@@ -358,9 +468,9 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                               </span>
                             );
                           })}
+                          {/* R8: the gas sensor comes with every package; a fixed chip, not a channel (R9: in the same row) */}
+                          {kit.gas ? <span className="sim-gas-chip" data-testid="sim-gas-chip">{B(U.gasChip)}<SimIcon name="check" size={16} /></span> : null}
                         </div>
-                        {/* R8: the gas sensor comes with every package; a fixed chip, not a channel */}
-                        {kit.gas ? <span className="sim-gas-chip" data-testid="sim-gas-chip">{B(U.gasChip)}<SimIcon name="check" size={16} /></span> : null}
                       </div>
                       ) : null}
                     </li>
@@ -378,6 +488,16 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                       {ADD_ROOM_TYPES.map((t) => <button type="button" key={t} className="sim-add-type" onClick={() => { addRoom(t); addBtn.current?.focus(); }} data-type={t}>{B(S.rooms[t])}</button>)}
                     </div>
                   </div>
+                ) : null}
+              </div>
+              {/* R9 G4: always in the page so the message is announced; it shows only while a removed room can come back */}
+              <div className="sim-undo" role="status" data-on={undo ? 'true' : 'false'} data-testid="sim-undo">
+                {undo ? (
+                  <>
+                    <span>{B(U.removed)}<span className="sr-only">{A(': ' + undo.name)}</span></span>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" ref={undoBtn} className="sim-undo-btn" aria-label={A(U.undoRoom(undo.name))} onClick={undoRemove} data-testid="sim-undo-remove">{B(U.undo)}</button>
+                  </>
                 ) : null}
               </div>
             </div>
@@ -399,7 +519,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
         {!has ? pickFirst : (
           <>
             <span className="sim-small">{B(U.tapIcons)}</span>
-            <div className="sim-house" data-night={night ? 'true' : 'false'} data-testid="sim-house">
+            <div className="sim-house" ref={houseRef} data-night={night ? 'true' : 'false'} data-testid="sim-house">
               <div className="sim-sky">
                 <div className="sim-sky-row">
                   <span className="sim-orb" aria-hidden="true">{night ? <SimIcon name="moon" stroke="#FFFFFF" fill="#B8DDF3" /> : <SimIcon name="sun" />}</span>
@@ -480,11 +600,11 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
             </div>
             <div className="sim-routines-wrap">
               <div className="sim-routines-head"><h3>{B(U.routinesH)}</h3><span className="sim-small sim-small-15">{B(U.routinesSub)}</span></div>
-              <ul className="sim-routines">
-                {ORDER.map((id) => {
+              <ul className="sim-routines" id="sim-routines" data-collapsed={moreOpen ? 'false' : 'true'}>
+                {ORDER.map((id, idx) => {
                   const R = routine(id), T = RT(id), steps = shownSteps(id, rooms, stepsIn[id]), liked = s.liked.includes(id), isP = s.play === id, running = isP && s.step < steps.length;
                   return (
-                    <li className="sim-routine" key={id} data-routine={id}>
+                    <li className="sim-routine" key={id} data-routine={id} data-extra={idx >= SIM_ROUTINES_SHOWN ? 'true' : undefined}>
                       <div className="sim-routine-head">
                         <h4 id={`sim-r-${id}`}>{B(T.t)}</h4>
                       </div>
@@ -516,6 +636,13 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
                   );
                 })}
               </ul>
+              {/* R9 G1: phones show three routines first (CSS hides the rest until this button) */}
+              {!moreOpen && ORDER.length > SIM_ROUTINES_SHOWN ? (
+                <button type="button" className="btn secondary sim-more" aria-expanded="false" aria-controls="sim-routines" data-testid="sim-more-routines"
+                  onClick={() => { setMoreOpen(true); setTimeout(() => document.querySelector<HTMLButtonElement>('#sim-routines > [data-extra] .sim-play')?.focus(), 0); }}>
+                  {B(U.moreRoutines(ORDER.length - SIM_ROUTINES_SHOWN))}
+                </button>
+              ) : null}
             </div>
           </>
         )}
@@ -528,7 +655,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
             <dl className="sim-plan-list">
               <div className="sim-plan-row"><dt className="sim-small">{B(U.homeType)}</dt><dd>{B(plan.p.home)}</dd></div>
               <div className="sim-plan-row is-col"><dt className="sim-small">{B(U.roomsH)}</dt><dd><ul className="sim-plan-rooms">{plan.p.rooms.map((r) => <li key={r.name}><span className="sim-plan-room-name">{B(r.name)}</span><span className="sim-plan-room-desc">{B(r.desc)}</span></li>)}</ul></dd></div>
-              <div className="sim-plan-row"><dt className="sim-small">{B(U.totalCh)}</dt><dd>{B(rc.ch + ' ' + S.chW(rc.ch))}</dd></div>
+              <div className="sim-plan-row"><dt className="sim-small">{B(U.totalCh)}</dt><dd>{B(channels(rc.ch, locale))}</dd></div>
               <div className="sim-plan-row"><dt className="sim-small">{B(U.controllers)}</dt><dd><bdi dir="ltr">{rc.ctrlTxt}</bdi></dd></div>
               {rc.extras.length ? <div className="sim-plan-row"><dt className="sim-small">{B(U.extraCtrl)}</dt><dd>{B(rc.extrasTxt + ' (' + S.extrasVal + ')')}</dd></div> : null}
               <div className="sim-plan-row is-col is-last"><dt className="sim-small">{B(U.likedH)}</dt><dd>{plan.p.liked.length ? <ul className="sim-chip-row">{plan.p.liked.map((l) => <li className="sim-tag" key={l}>{B(l)}</li>)}</ul> : <span className="sim-body">{B(U.noLiked)}</span>}</dd></div>
@@ -551,7 +678,7 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
         {content?.booking && has ? (
           <div className="sim-booking" id="sim-team-panel" hidden={!teamOpen} data-testid="sim-booking">
             <h3 id="sim-team-title" className="sim-booking-title">{B(U.sendTeam)}</h3>
-            <BookingForm locale={locale} token={content.booking.token} packages={content.booking.packages} initialPackage={rc.eng ? 'unsure' : rc.pkg.toLowerCase()} source="simulator" plan={plan.text.slice(0, 900)} contact={content.contact ?? BUILTIN_CONTACT} privacyHref={content.booking.privacyHref} labelledBy="sim-team-title" />
+            <BookingForm locale={locale} token={content.booking.token} packages={content.booking.packages} initialPackage={rc.eng ? 'unsure' : rc.pkg.toLowerCase()} packageFromPlan source="simulator" plan={plan.text.slice(0, 900)} contact={content.contact ?? BUILTIN_CONTACT} privacyHref={content.booking.privacyHref} labelledBy="sim-team-title" />
           </div>
         ) : null}
       </section>
@@ -560,7 +687,9 @@ export function Simulator({ locale, demo, content }: { locale: Locale; demo: Sim
         <div className="v2-band-dark v3-cta">
           <h2 id="cta-band-title">{B(U.ready)}</h2>
           <div className="v2-actions">
-            <a className="btn btn-on-dark is-primary" href={wa} {...EXTERNAL_LINK} data-testid="cta-book">{B(U.bookVisit)}</a>
+            {/* R9: «احجز زيارة» opens the contact page with the plan's package; WhatsApp carries the plan message */}
+            <a className="btn btn-on-dark is-primary" href={bookVisitHref(locale, has && !rc.eng ? PK[rc.pkg].id : null)} data-testid="cta-book">{B(U.bookVisit)}</a>
+            <a className="btn btn-on-dark" href={wa} {...EXTERNAL_LINK} data-testid="cta-whatsapp">{B(whatsappLabel(locale))}</a>
             <a className="btn btn-on-dark" href={telHref(content?.contact?.phoneE164)}>{B(U.callUs)}</a>
           </div>
         </div>

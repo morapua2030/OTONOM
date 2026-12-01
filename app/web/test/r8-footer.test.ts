@@ -28,12 +28,13 @@ test('three columns, in order, with the final AR and EN copy and paths', () => {
   const expected = {
     ar: [
       ['store', 'المتجر', [['الكنترولرات', '/products'], ['الباقات', '/smart-home/packages'], ['جرّب بيتك الذكي', '/try']]],
-      ['company', 'الشركة', [['عن OTONOM', '/about'], ['أعمالنا', '/projects'], ['الخدمات', '/services'], ['تواصل معنا', '/contact']]],
+      // R9 (A4): «أعمالنا» only behind SHOW_PROJECTS_LINKS (off)
+      ['company', 'الشركة', [['عن OTONOM', '/about'], ['الخدمات', '/services'], ['تواصل معنا', '/contact']]],
       ['help', 'المساعدة', [['تابع طلبك', '/track'], ['الاسترجاع والضمان', '/legal/returns'], ['الخصوصية', '/legal/privacy'], ['الدعم', '/support']]],
     ],
     en: [
       ['store', 'Store', [['Controllers', '/products'], ['Packages', '/smart-home/packages'], ['Try your smart home', '/try']]],
-      ['company', 'Company', [['About OTONOM', '/about'], ['Our work', '/projects'], ['Services', '/services'], ['Contact', '/contact']]],
+      ['company', 'Company', [['About OTONOM', '/about'], ['Services', '/services'], ['Contact', '/contact']]],
       ['help', 'Help', [['Track your order', '/track'], ['Returns & warranty', '/legal/returns'], ['Privacy', '/legal/privacy'], ['Support', '/support']]],
     ],
   } as const;
@@ -44,7 +45,7 @@ test('three columns, in order, with the final AR and EN copy and paths', () => {
       expected[locale],
       locale,
     );
-    assert.equal(columns.flatMap((c) => c.links).length, 11, `${locale}: 11 column links when everything is visible`);
+    assert.equal(columns.flatMap((c) => c.links).length, 10, `${locale}: 10 column links when everything is visible`);
   }
   // the English labels are today's site labels
   const en = SITE_COPY.en;
@@ -70,14 +71,14 @@ test('visibility: track and returns only while the store is open; privacy only o
   // the other columns never change
   for (const [store, privacy] of [[false, false], [true, true]]) {
     const columns = footerColumns('en', content(store, privacy));
-    assert.equal(columns[0].links.length + columns[1].links.length, 7);
+    assert.equal(columns[0].links.length + columns[1].links.length, 6);
   }
   assert.equal(DEFAULT_SITE_CONTENT.store.visible, false);
   assert.equal(DEFAULT_SITE_CONTENT.privacy.approved, false);
-  assert.equal(footerColumns('ar', DEFAULT_SITE_CONTENT).flatMap((c) => c.links).length, 8);
+  assert.equal(footerColumns('ar', DEFAULT_SITE_CONTENT).flatMap((c) => c.links).length, 7);
 });
 
-test('15 links when everything is visible: logo, phone, WhatsApp, 11 column links, language', () => {
+test('14 links when everything is visible: logo, phone, WhatsApp, 10 column links, language', () => {
   // the only link elements in SiteFooter: the logo and the column links (<Link>), phone, WhatsApp and the admin social
   // links (<a>), the language link
   assert.equal(count(footerSource, /<Link\b/g), 2);
@@ -88,7 +89,7 @@ test('15 links when everything is visible: logo, phone, WhatsApp, 11 column link
   assert.match(footerSource, /\{contact\.socials\.map\(\(social\) => \(\s*<a className="footer-social" href=\{social\.url\} \{\.\.\.EXTERNAL_LINK\}/);
   assert.deepEqual(DEFAULT_SITE_CONTENT.contact.socials, []);
   const fixed = 4; // logo, phone, WhatsApp, language
-  assert.equal(fixed + footerColumns('ar', ALL).flatMap((c) => c.links).length, 15);
+  assert.equal(fixed + footerColumns('ar', ALL).flatMap((c) => c.links).length, 14);
 });
 
 test('top row: the primary-dark logo links home; phone (outline on navy) and WhatsApp (sky) buttons', () => {
@@ -124,7 +125,8 @@ test('the footer element, its class, the hooks and the metrics loader stay', () 
 
 test('links the footer no longer lists stay in the header menu', () => {
   const header = site.slice(site.indexOf('function serviceItems('), site.indexOf('export function SiteHeader('));
-  for (const path of ['/services/smart-home-automation', '/services/iot-embedded', '/services/software-engineering', '/services/custom-engineering', '/business/developers', '/business/contractors', '/start-project', '/products']) {
+  // R9 (C3): one business page, /business
+  for (const path of ['/services/smart-home-automation', '/services/iot-embedded', '/services/software-engineering', '/services/custom-engineering', '/business', '/start-project', '/products']) {
     assert.ok(header.includes(`'${path}'`), path);
   }
   const footerHrefs = footerColumns('ar', ALL).flatMap((c) => c.links.map(([, href]) => href));

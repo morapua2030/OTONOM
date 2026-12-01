@@ -170,8 +170,8 @@ async function footerPackagesLegal(browser: Browser, locale: 'ar' | 'en', width:
   const codes: Record<string, number> = {};
   for (const l of internal) codes[l.href!] = (await fetch(BASE + l.href!, { redirect: 'manual', headers: UA })).status;
   const tel = foot.links.find((l) => l.href?.startsWith('tel:')), wa = foot.links.find((l) => /^https:\/\/wa\.me\//.test(l.href ?? ''));
-  rec.add(`R8-FOOTER-${tag}`, 'R8-footer', 'footer: 15 links; every site link answers 200; tel: and wa.me (prefilled) links; 2 rows of columns on phones, 1 row on desktop',
-    foot.links.length === 15 && internal.length === 13 && Object.values(codes).every((s) => s === 200) && !!tel && /^https:\/\/wa\.me\/\d+\?text=/.test(wa?.href ?? '') && foot.cols === (width < 640 ? 2 : 1), { n: foot.links.length, codes, tel: tel?.href, wa: wa?.href?.slice(0, 40), height: foot.height, cols: foot.cols });
+  rec.add(`R8-FOOTER-${tag}`, 'R8-footer', 'footer: 14 links (R9 A4: «أعمالنا» hidden behind SHOW_PROJECTS_LINKS); every site link answers 200; tel: and wa.me (prefilled) links; 2 rows of columns on phones, 1 row on desktop',
+    foot.links.length === 14 && internal.length === 12 && Object.values(codes).every((s) => s === 200) && !!tel && /^https:\/\/wa\.me\/\d+\?text=/.test(wa?.href ?? '') && foot.cols === (width < 640 ? 2 : 1), { n: foot.links.length, codes, tel: tel?.href, wa: wa?.href?.slice(0, 40), height: foot.height, cols: foot.cols });
 
   await p.goto(`/${locale}/smart-home/packages`);
   await p.eval(settle);

@@ -65,7 +65,7 @@ async function main() {
     // D8-C v3 (DR-107): public pages no longer link to the RFQ form (it is a 308 to /contact outside the local synthetic
     // harness), so the journey opens the harness-only form directly; every RFQ assertion below is unchanged.
     const visitor = await browser.newPage(390, 844);
-    for (const p of ['/ar', '/ar/services', '/ar/business/developers']) {
+    for (const p of ['/ar', '/ar/services', '/ar/business']) {
       await visitor.goto(p);
       rec.add(`E2E-PUBLIC${p}`, 'PUBLIC', `${p} renders in the browser`, (await visitor.eval<string>('document.documentElement.dir')) === 'rtl' && (await visitor.exists('h1')), null);
     }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n.ts';
 import { ICON_PATHS } from '@/lib/site-copy.ts';
 import { INNER } from '@/lib/site-copy-inner.ts';
-import { EXTERNAL_LINK, telHref, whatsappHref } from '@/lib/contact.ts';
+import { bookVisitHref, EXTERNAL_LINK, startProjectHref, whatsappHref, whatsappLabel } from '@/lib/contact.ts';
 import { Bidi } from './bidi.tsx';
 import { Swash } from './v2.tsx';
 
@@ -61,16 +61,22 @@ export function InnerHero({ eyebrow, title, lead, actions, visual, locale }: { e
   );
 }
 
-/** Navy CTA band at the end of every inner page: "Book a visit" (page-specific WhatsApp message) and "Call us". */
-export function CtaBand({ locale, message }: { locale: Locale; message: string }) {
+/**
+ * Navy «جاهز نبدأ؟» band at the end of inner pages (R9 B2). `kind="smart"` (smart-home pages: smart home, controllers,
+ * packages, try): «احجز زيارة» → Contact. `kind="project"` (services, company, business): «ابدأ مشروعك» →
+ * /start-project. Both add a «واتساب» link with the page's own WhatsApp message. Support has no band (D4).
+ */
+export function CtaBand({ locale, message, kind }: { locale: Locale; message: string; kind: 'smart' | 'project' }) {
   const t = INNER[locale];
   return (
-    <section className="v2-section" aria-labelledby="cta-band-title">
+    <section className="v2-section" aria-labelledby="cta-band-title" data-testid={`cta-band-${kind}`}>
       <div className="v2-band-dark v3-cta">
         <h2 id="cta-band-title">{t.ready}</h2>
         <div className="v2-actions">
-          <a className="btn btn-on-dark is-primary" href={whatsappHref(message)} {...EXTERNAL_LINK} data-testid="cta-book">{t.bookVisit}</a>
-          <a className="btn btn-on-dark" href={telHref()}>{t.callUs}</a>
+          {kind === 'smart'
+            ? <a className="btn btn-on-dark is-primary" href={bookVisitHref(locale)} data-testid="cta-book">{t.bookVisit}</a>
+            : <a className="btn btn-on-dark is-primary" href={startProjectHref(locale)} data-testid="cta-start">{t.svcStart}</a>}
+          <a className="btn btn-on-dark" href={whatsappHref(message)} {...EXTERNAL_LINK} data-testid="cta-whatsapp">{whatsappLabel(locale)}</a>
         </div>
       </div>
     </section>

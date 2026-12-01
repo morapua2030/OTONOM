@@ -27,7 +27,7 @@ setTimeout(() => { console.error('form-fields: suite time limit reached'); proce
 
 const ROUTES = ['', '/try', '/smart-home', '/smart-home/packages', '/products', '/products/16r', '/products/4r', '/products/6r', '/products/compare',
   '/services', '/services/smart-home-automation', '/services/iot-embedded', '/services/software-engineering', '/services/custom-engineering',
-  '/about', '/projects', '/contact', '/start-project', '/support', '/support/warranty', '/business/developers', '/business/contractors',
+  '/about', '/projects', '/contact', '/start-project', '/support', '/support/warranty', '/business',
   '/business/request-a-proposal', '/legal/privacy', '/legal/returns', '/shop', '/cart', '/checkout', '/track', '/account'];
 
 type Field = { tag: string; name: string; h: number; borders: string[] };

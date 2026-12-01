@@ -9,7 +9,7 @@ import { SwashText } from '@/components/v2.tsx';
 import type { ReactNode } from 'react';
 import { SITE_COPY } from '@/lib/site-copy.ts';
 import { INNER } from '@/lib/site-copy-inner.ts';
-import { BusinessV3, CompanyV3, isV3ServicePath, ServicesIndex, ServiceV3, SmartHomeLanding, SupportV3, V3_SERVICE_KEYS } from '@/components/v3-pages.tsx';
+import { CompanyV3, isV3ServicePath, ServicesIndex, ServiceV3, SmartHomeLanding, SupportV3, V3_SERVICE_KEYS } from '@/components/v3-pages.tsx';
 import { Cards, Checklist, CtaBand, Faq, Steps } from '@/components/blocks.tsx';
 import { c } from '@/lib/content.ts';
 import { pageMetadata, summarise } from '@/lib/seo.ts';
@@ -65,8 +65,8 @@ function v3Page(locale: Locale, path: string, content?: SiteContent): { title: s
   if (path === 'services/smart-home-automation') return { title: c.nav.smart, description: t.smart.lead, node: <SmartHomeLanding locale={locale} packages={content?.packages} /> };
   if (path === 'about') return { title: join(t.companyH1), description: t.companyLead, node: <CompanyV3 locale={locale} /> };
   if (path === 'support') return { title: c.doc.support.title, description: t.supportLine, node: <SupportV3 locale={locale} /> };
-  if (path === 'business/developers') return { title: c.biz.dev.h1, description: c.biz.dev.lead, node: <BusinessV3 locale={locale} kind="dev" /> };
-  if (path === 'business/contractors') return { title: c.biz.contr.h1, description: c.biz.contr.lead, node: <BusinessV3 locale={locale} kind="contr" /> };
+  // R9 (C3): /business/developers and /business/contractors are 308s to /business#… (app/(site)/[locale]/business);
+  // only the local synthetic harness, which skips legacy redirects, still reaches the earlier templates below (ROUTES).
   return null;
 }
 

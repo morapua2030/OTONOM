@@ -29,7 +29,7 @@ test('D6 selector room mode and package guidance derive every figure from the re
   const selector = component('SmartProductSelector.tsx');
   assert.doesNotMatch(selector, /fetch\(|checkout|payment|localStorage|sessionStorage|document\.cookie|sendBeacon/i);
   assert.match(selector, /from '@\/lib\/product-selector\.ts'/);
-  for (const copy of ['By channel count', 'By room', 'Add a room', 'Total: ', 'every lighting line or device = 1 channel', 'The package that covers it', 'بعدد القنوات', 'بالغرف', 'ابعت على واتساب', 'جرّب بيتك الذكي ←']) {
+  for (const copy of ['By channel count', 'By room', 'Add a room', 'Total: ', 'every lighting line or device = 1 channel', 'The package that covers it', 'بعدد القنوات', 'بالأوض', 'ابعت على واتساب', 'جرّب بيتك الذكي ←']) {
     assert.ok(selector.includes(copy), `missing selector copy: ${copy}`);
   }
   assert.match(selector, /aria-pressed=\{mode === 'channels'\}/);
@@ -37,11 +37,14 @@ test('D6 selector room mode and package guidance derive every figure from the re
   assert.match(selector, /packageChannelCapacity\(pkg\)/);
   assert.match(selector, /smart-home\/packages#package-\$\{pkg\.id\}/);
   assert.match(selector, /href=\{`\/\$\{locale\}\/try`\}/);
-  const guidance = selector.slice(selector.indexOf('function PackageGuidance'), selector.indexOf('export function SmartProductSelector'));
+  const guidance = selector.slice(selector.indexOf('function PackageGuidance'), selector.indexOf('function BuyOptions'));
   assert.ok(guidance.length > 200, 'PackageGuidance block must exist');
   assert.doesNotMatch(guidance, /(16|32)/, 'package capacity numbers must come from packageChannelCapacity');
   assert.doesNotMatch(guidance, /priceEgp|formatPackagePrice|formatPackageAmount|EGP/, 'the selector never shows a package price');
-  assert.doesNotMatch(selector, /priceEgp|formatPackagePrice|formatPackageAmount|packageCurrency/, 'no price anywhere in the selector');
+  // R9 (H, owner 2026-12-01): when one controller fits, the calculator names both prices (controller alone, full
+  // package). They come only from the data through lib/product-selector.ts, never from a literal in the component.
+  assert.match(selector, /selectorOptionLines\(options, locale\)/);
+  assert.doesNotMatch(selector, /\d{1,3},\d{3}|formatPackagePrice|formatPackageAmount|packageCurrency/, 'no hard-coded or hand-formatted price in the selector');
   const packages = component('SmartHomePackages.tsx');
   assert.match(packages, /id=\{`package-\$\{entry\.id\}`\}/);
 });
@@ -62,7 +65,9 @@ test('D6 product comparison renders the table and the stacked cards from one row
   const products = component('products.tsx');
   const block = products.slice(products.indexOf('const COMPARISON_ROWS'));
   assert.equal((block.match(/COMPARISON_ROWS\.map\(/g) ?? []).length, 2, 'both views map the same rows');
-  for (const copy of ["'بانتظار الاعتماد', 'Awaiting approval'", "'غير منشور', 'Not published'", "'مقارنة تعتمد على الحقائق المؤكدة فقط', 'Comparison using confirmed facts only'"]) assert.ok(block.includes(copy), copy);
+  assert.ok(block.includes("'مقارنة تعتمد على الحقائق المؤكدة فقط', 'Comparison using confirmed facts only'"));
+  // R9 (D1): the «بانتظار الاعتماد» / «غير منشور» rows were team notes, not customer facts
+  for (const note of ['بانتظار الاعتماد', 'Awaiting approval', 'غير منشور', 'Not published']) assert.equal(block.includes(note), false, note);
   assert.match(block, /<th scope="col">/);
   assert.match(block, /<th scope="row">\{row\.label\(locale\)\}<\/th>/);
   assert.match(block, /className="product-compare-stack"/);
@@ -79,8 +84,8 @@ test('D6 selector multi-controller card links to the developer and contractor pa
   const card = selector.slice(selector.indexOf('className="product-selector-complex"'), selector.indexOf('<PackageGuidance locale={locale} total={total} />'));
   assert.ok(card.includes("'مشروعك محتاج مراجعة مهندس', 'Your project needs an engineer review'"));
   assert.ok(card.includes("'للمشروعات متعددة الوحدات:', 'For multi-unit projects:'"));
-  assert.match(card, /href=\{`\/\$\{locale\}\/business\/developers`\}/);
-  assert.match(card, /href=\{`\/\$\{locale\}\/business\/contractors`\}/);
+  assert.match(card, /href=\{`\/\$\{locale\}\/business#developers`\}/);
+  assert.match(card, /href=\{`\/\$\{locale\}\/business#contractors`\}/);
   assert.doesNotMatch(card, /priceEgp|EGP|partner price/i);
 });
 

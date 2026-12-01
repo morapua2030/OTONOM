@@ -179,9 +179,9 @@ async function main() {
   const formNames = [...new Set([...contactForm.matchAll(/ name="([a-zA-Z]+)"/g)].map((m) => m[1]))].sort();
   const preset = await anon.get('/ar/contact?package=premium');
   const unknown = await anon.get('/ar/contact?package=gold');
-  rec.add('F-BOOKING-SIMPLIFIED', 'LEADS', 'the form has only name, mobile, package, consent, the optional note and the honeypot; two equal options (WhatsApp / form) plus Call; ?package= preselects via the allow-list; no area / preferred time columns; legacy fields dropped; plan only from the simulator',
-    JSON.stringify(formNames) === JSON.stringify(['consent', 'message', 'name', 'package', 'phone', 'website']) && ['contact-options', 'option-whatsapp', 'option-form', 'contact-call', 'احجز بالواتساب', 'احجز بالفورم', 'عايز تضيف ملاحظة؟', 'موافق إن OTONOM تتواصل معايا بخصوص طلبي'].every((x) => contact2.text.includes(x)) &&
-    /<input(?=[^>]*name="package")(?=[^>]*value="premium")(?=[^>]*checked="")[^>]*>/.test(preset.text) && !/<input(?=[^>]*name="package")(?=[^>]*checked="")[^>]*>/.test(unknown.text) &&
+  rec.add('F-BOOKING-SIMPLIFIED', 'LEADS', 'R9 B3: the package is chosen once above both options; the form has only name, mobile, consent, the optional note and the honeypot; two equal options (WhatsApp / form) plus Call; ?package= preselects via the allow-list; no area / preferred time columns; legacy fields dropped; plan only from the simulator',
+    JSON.stringify(formNames) === JSON.stringify(['consent', 'message', 'name', 'phone', 'website']) && ['contact-package', 'contact-options', 'option-whatsapp', 'option-form', 'contact-call', 'ابعت على واتساب', 'سيب رقمك ونكلمك', 'عايز تضيف ملاحظة؟', 'موافق إن OTONOM تتواصل معايا بخصوص طلبي'].every((x) => contact2.text.includes(x)) &&
+    /<button(?=[^>]*aria-pressed="true")(?=[^>]*data-testid="contact-package-premium")[^>]*>/.test(preset.text) && !/<button(?=[^>]*aria-pressed="true")(?=[^>]*data-testid="contact-package-(?:premium|plus|essential)")[^>]*>/.test(unknown.text) &&
     !leadCols.some((c: string) => /area|preferred_time/.test(c)) && legacy.status === 201 && legacyRow?.phone === '+201012345678' && legacyRow?.plan === null && legacyRow?.source === 'contact',
     { formNames, leadCols: leadCols.filter((c: string) => /area|preferred|plan|message/.test(c)), legacy: legacy.status, legacyRow });
   rec.add('F-BOOKING-AUDITED', 'LEADS', 'every new lead is audited', (await audit('lead.created', t0)) >= 1, null);

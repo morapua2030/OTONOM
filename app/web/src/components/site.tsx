@@ -7,58 +7,85 @@ import { LangSwitch } from './LangSwitch.tsx';
 import { ServiceNavMenu } from './ServiceNavMenu.tsx';
 import { SiteNavLink } from './SiteNavLink.tsx';
 import { BrandLogo } from './BrandLogo.tsx';
-import { EscapableDetails } from './EscapableDetails.tsx';
+import { MobileMenu } from './MobileMenu.tsx';
+import { StickyBarWatch } from './StickyBarWatch.tsx';
 import { DeferredMetrics } from './DeferredMetrics.tsx';
 import { bookVisitMessage, EXTERNAL_LINK, phoneDisplay, telHref, whatsappHref } from '@/lib/contact.ts';
+import { SHOW_PROJECTS_LINKS } from '@/lib/nav-flags.ts';
 import { DEFAULT_SITE_CONTENT, type SiteContent } from '@/lib/site-content.ts';
 import { SITE_COPY } from '@/lib/site-copy.ts';
 import { SIM_ENTRY } from '@/lib/simulator/copy.ts';
 
 const label = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 
-/** Design v3.1 navigation (DR-099/106): Home · Smart Home · Controllers · Packages · Services ▾ · Our work · Contact. */
+/** The desktop «الخدمات» dropdown (R9: the smart home has its own top item, so it is not repeated here). */
 function serviceItems(locale: Locale) {
   const n = SITE_COPY[locale];
   return [
     { title: n.svc.iot.name, href: '/services/iot-embedded' },
     { title: n.svc.soft.name, href: '/services/software-engineering' },
     { title: n.svc.custom.name, href: '/services/custom-engineering' },
-    { title: n.nav.smartAuto, href: '/services/smart-home-automation' },
   ];
 }
 
-function NavLinks({ locale, drawer = false }: { locale: Locale; drawer?: boolean }) {
+/** R9 (A3) desktop header: Smart home · Controllers · Packages · Services ▾ · Contact (the logo goes home). */
+function DesktopLinks({ locale }: { locale: Locale }) {
   const n = SITE_COPY[locale].nav;
   const L = (p: string) => `/${locale}${p}`;
   return (
     <>
-      <SiteNavLink href={L('')} label={n.home} exact />
       <SiteNavLink href={L('/services/smart-home-automation')} label={n.smart} exact />
       <SiteNavLink href={L('/products')} label={n.ctrl} />
       <SiteNavLink href={L('/smart-home/packages')} label={n.pk} />
-      {drawer ? <SiteNavLink href={L('/try')} label={SIM_ENTRY[locale].cta} /> : null}
       <ServiceNavMenu locale={locale} label={n.svc} items={serviceItems(locale)} />
-      <SiteNavLink href={L('/projects')} label={n.work} />
+      {SHOW_PROJECTS_LINKS ? <SiteNavLink href={L('/projects')} label={n.work} /> : null}
       <SiteNavLink href={L('/contact')} label={n.contact} />
-      {drawer ? (
-        <>
-          <span className="drawer-rule" aria-hidden="true" />
-          <SiteNavLink href={L('/about')} label={n.about} />
-          <SiteNavLink href={L('/business/developers')} label={n.dev} />
-          <SiteNavLink href={L('/business/contractors')} label={n.contr} />
-          <SiteNavLink href={L('/start-project')} label={n.start} />
-          <SiteNavLink href={L('/support')} label={n.support} />
-        </>
-      ) : null}
     </>
   );
 }
 
-function BookVisitLink({ locale, className }: { locale: Locale; className: string }) {
+function MenuGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <a className={className} href={whatsappHref(bookVisitMessage(locale))} {...EXTERNAL_LINK}>
-      {label(locale, 'احجز زيارة', 'Book a visit')}
-    </a>
+    <div className="menu-group" role="group" aria-labelledby={`menu-group-${id}`} data-testid={`menu-group-${id}`}>
+      <span className="menu-group-label" id={`menu-group-${id}`}>{title}</span>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * R9 (A1–A4) mobile menu, one column: Smart home · Company · Help (small labels, not links), then «السلة» and
+ * «احجز زيارة» as the one primary button. Cart, order tracking and the account follow the store switches.
+ */
+function MenuLinks({ locale, cart, account }: { locale: Locale; cart: boolean; account: boolean }) {
+  const n = SITE_COPY[locale].nav;
+  const L = (p: string) => `/${locale}${p}`;
+  return (
+    <>
+      <MenuGroup id="smart" title={n.gSmart}>
+        <SiteNavLink href={L('/services/smart-home-automation')} label={n.smart} exact />
+        <SiteNavLink href={L('/products')} label={n.ctrl} />
+        <SiteNavLink href={L('/smart-home/packages')} label={n.pk} />
+        <SiteNavLink href={L('/try')} label={SIM_ENTRY[locale].cta} />
+      </MenuGroup>
+      <MenuGroup id="company" title={n.gCompany}>
+        <SiteNavLink href={L('/services')} label={n.svc} exact />
+        <SiteNavLink href={L('/about')} label={<Bidi text={n.aboutUs} locale={locale} />} />
+        <SiteNavLink href={L('/business')} label={n.biz} />
+        <SiteNavLink href={L('/start-project')} label={n.start} />
+        {SHOW_PROJECTS_LINKS ? <SiteNavLink href={L('/projects')} label={n.work} /> : null}
+      </MenuGroup>
+      <MenuGroup id="help" title={n.gHelp}>
+        <SiteNavLink href={L('/contact')} label={n.contact} />
+        {cart ? <SiteNavLink href={L('/track')} label={n.track} /> : null}
+        <SiteNavLink href={L('/support')} label={n.support} />
+        {account ? <SiteNavLink href={L('/account')} label={n.account} /> : null}
+      </MenuGroup>
+      <div className="menu-end">
+        {cart ? <SiteNavLink href={L('/cart')} label={n.cart} className="menu-cart" testId="menu-cart" /> : null}
+        <Link className="btn drawer-book" href={L('/contact')} data-testid="menu-book">{n.book}</Link>
+      </div>
+    </>
   );
 }
 
@@ -69,6 +96,7 @@ function LanguageLink({ locale, place = 'header' }: { locale: Locale; place?: 'h
 }
 
 export function SiteHeader({ locale, cart = false, account = false }: { locale: Locale; cart?: boolean; account?: boolean }) {
+  const n = SITE_COPY[locale].nav;
   const navLabel = label(locale, 'القائمة الرئيسية', 'Main navigation');
   return (
     <header className="header">
@@ -76,23 +104,19 @@ export function SiteHeader({ locale, cart = false, account = false }: { locale: 
         <Link className="brand" href={`/${locale}`} aria-label={label(locale, 'OTONOM — الصفحة الرئيسية', 'OTONOM — home')}>
           <BrandLogo className="brand-logo brand-logo-header" variant="wordmark-light" decorative priority />
         </Link>
-        <nav className="nav nav-desktop" aria-label={navLabel}><NavLinks locale={locale} /></nav>
+        <nav className="nav nav-desktop" aria-label={navLabel}><DesktopLinks locale={locale} /></nav>
         <div className="header-actions">
           <LanguageLink locale={locale} />
-          {account ? <Link className="header-account" href={`/${locale}/account`} data-testid="header-account">{label(locale, 'حسابي', 'My account')}</Link> : null}
-          {cart ? <CartLink locale={locale} /> : null}
-          <BookVisitLink locale={locale} className="btn btn-sm header-book" />
+          {account ? <Link className="header-account" href={`/${locale}/account`} data-testid="header-account">{n.account}</Link> : null}
+          {/* R9 (A2): the same cart link on every width (the mobile header used to hide it) */}
+          {cart ? <span className="header-cart-slot" data-testid="mobile-cart"><CartLink locale={locale} /></span> : null}
+          <Link className="btn btn-sm header-book" href={`/${locale}/contact`}>{n.book}</Link>
         </div>
-        <EscapableDetails className="menu-mobile">
-          <summary aria-label={navLabel}>
-            <span className="hamburger" aria-hidden="true"><span /><span /><span /></span>
-          </summary>
-          <nav className="nav nav-mobile" aria-label={navLabel}>
-            <NavLinks locale={locale} drawer />
-            <BookVisitLink locale={locale} className="btn drawer-book" />
-          </nav>
-        </EscapableDetails>
+        <MobileMenu className="menu-mobile" openLabel={n.menuOpen} closeLabel={n.menuClose} navLabel={navLabel}>
+          <MenuLinks locale={locale} cart={cart} account={account} />
+        </MobileMenu>
       </div>
+      <StickyBarWatch />
     </header>
   );
 }
@@ -104,9 +128,9 @@ type FooterLink = [text: string, href: string, testId?: string];
 export type FooterColumn = { id: 'store' | 'company' | 'help'; title: string; links: FooterLink[] };
 
 /**
- * R8 footer columns (owner, 2026-11-30): Store · Company · Help, 11 links when everything is visible. The links the
- * footer no longer lists (smart home, the four services, developers, contractors, start a project, 16R/4R/6R) stay in
- * the header menu and on the pages that lead to them.
+ * R8 footer columns (owner, 2026-11-30): Store · Company · Help, 10 links when everything is visible (R9: «أعمالنا»
+ * only behind SHOW_PROJECTS_LINKS). The links the footer no longer lists (smart home, the four services, businesses,
+ * start a project, 16R/4R/6R) stay in the header menu and on the pages that lead to them.
  */
 export function footerColumns(locale: Locale, content: SiteContent): FooterColumn[] {
   const c = SITE_COPY[locale];
@@ -118,7 +142,7 @@ export function footerColumns(locale: Locale, content: SiteContent): FooterColum
   help.push([c.nav.support, '/support']);
   return [
     { id: 'store', title: label(locale, 'المتجر', 'Store'), links: [[c.nav.ctrl, '/products'], [c.nav.pk, '/smart-home/packages'], [SIM_ENTRY[locale].cta, '/try']] },
-    { id: 'company', title: c.foot.c3, links: [[label(locale, 'عن OTONOM', 'About OTONOM'), '/about'], [c.nav.work, '/projects'], [c.nav.svc, '/services'], [c.nav.contact, '/contact']] },
+    { id: 'company', title: c.foot.c3, links: [[c.nav.aboutUs, '/about'], ...(SHOW_PROJECTS_LINKS ? [[c.nav.work, '/projects'] as FooterLink] : []), [c.nav.svc, '/services'], [c.nav.contact, '/contact']] },
     { id: 'help', title: label(locale, 'المساعدة', 'Help'), links: help },
   ];
 }

@@ -138,7 +138,7 @@ async function main() {
       overflow: document.documentElement.scrollWidth > innerWidth,
     })`);
     add('d6-selector-tablet', order && /6R/.test(sixResult) && sixMessage === 'Hi OTONOM, I need about 6 channels, and the suggestion is 6R.' && /engineer review/i.test(productFacts.result ?? '') && productFacts.forms === 0 && productFacts.textInputs === 0 && !productFacts.price && productFacts.h1 === 1 && !productFacts.overflow, { order, sixResult, sixMessage, ...productFacts });
-    add('d6-selector-business-links', JSON.stringify(productFacts.business) === '["/en/business/developers","/en/business/contractors"]', productFacts);
+    add('d6-selector-business-links', JSON.stringify(productFacts.business) === '["/en/business#developers","/en/business#contractors"]', productFacts);
     add('products-v3-controller-cards', JSON.stringify(productFacts.productLinks) === '["/en/products/16r","/en/products/4r","/en/products/6r"]' && productFacts.simLink === '/en/try', productFacts);
     add('products-browser-errors', cleanIssues(products.issues).length === 0, cleanIssues(products.issues));
     await products.screenshot('hybrid03-products-en-768.png');
@@ -161,7 +161,7 @@ async function main() {
       return {
         mode: selector?.getAttribute('data-mode'),
         total: document.querySelector('.selector-room-total bdi')?.textContent,
-        packages: [...document.querySelectorAll('.selector-packages [data-package]')].map((node) => node.getAttribute('data-package')),
+        packages: [...document.querySelectorAll('[data-testid="selector-option-package"]')].map((node) => node.getAttribute('data-package')),
         packageLinks: [...document.querySelectorAll('.selector-package-links a')].map((node) => node.getAttribute('href')),
         caveat: document.querySelector('.selector-caveat')?.textContent,
         message: new URL(document.querySelector('[data-testid="selector-whatsapp"]').href).searchParams.get('text'),
@@ -178,7 +178,7 @@ async function main() {
     for (let i = 0; i < 10; i++) await rooms.click('.selector-room-row:nth-child(1) .selector-stepper button:first-child');
     await rooms.waitFor(`document.querySelector('.selector-room-total bdi')?.textContent === '10'`);
     const ten = await roomFacts();
-    add('d6-room-mode-10-16r-essential', JSON.stringify(ten.packages) === '["essential"]' && /16R/.test(ten.message ?? '') && !ten.price && !ten.overflow, ten);
+    add('d6-room-mode-10-16r-essential', JSON.stringify(ten.packages) === '["essential"]' && /16R/.test(ten.message ?? '') && !ten.overflow, ten);
     add('d6-room-mode-browser-errors', cleanIssues(rooms.issues).length === 0, cleanIssues(rooms.issues));
     await rooms.close();
 
@@ -201,7 +201,7 @@ async function main() {
       message: new URL(document.querySelector('[data-testid="selector-whatsapp"]').href).searchParams.get('text'),
       simLink: document.querySelector('[data-testid="selector-sim-link"]')?.textContent,
     })`);
-    add('d6-room-mode-ar-mobile', arFacts.dir === 'rtl' && !arFacts.overflow && singleRow.removeDisabled === true && singleRow.removeLabel === 'شيل: صالة' && arFacts.smallestTarget >= 44 && arFacts.message === 'أهلًا OTONOM، محتاج حوالي 3 قناة في 3 أوضة، والمقترح 4R.' && arFacts.simLink === 'جرّب بيتك الذكي ←', { ...arFacts, ...singleRow });
+    add('d6-room-mode-ar-mobile', arFacts.dir === 'rtl' && !arFacts.overflow && singleRow.removeDisabled === true && singleRow.removeLabel === 'شيل: صالة' && arFacts.smallestTarget >= 44 && arFacts.message === 'أهلًا OTONOM، محتاج حوالي 3 قنوات في 3 أوض، والمقترح 4R.' && arFacts.simLink === 'جرّب بيتك الذكي ←', { ...arFacts, ...singleRow });
     add('d6-room-names-unique-ar', JSON.stringify(arFacts.remove) === JSON.stringify(['شيل: صالة', 'شيل: أخرى (1)', 'شيل: أخرى (2)']) && new Set(arFacts.circuits).size === 3 && arFacts.circuits[2] === 'القنوات: أخرى (2)', arFacts);
     add('d6-room-mode-ar-browser-errors', cleanIssues(roomsAr.issues).length === 0, cleanIssues(roomsAr.issues));
     await roomsAr.screenshot('hybrid03-products-ar-390-rooms.png');

@@ -1,6 +1,6 @@
 // D8-C v3 route inventory (copied from the D8-A tooling and updated for design v3.1 / DR-107). Class: how the route behaves
 // on the public profile (no synthetic flags). SITEMAP_STATIC mirrors app/(site)/sitemap.xml/route.ts.
-export const SITEMAP_STATIC = ['', '/about', '/services', '/services/iot-embedded', '/services/software-engineering', '/services/smart-home-automation', '/services/custom-engineering', '/business/developers', '/business/contractors', '/start-project', '/smart-home/packages', '/try', '/projects', '/products', '/products/4r', '/products/6r', '/products/16r', '/contact', '/support'];
+export const SITEMAP_STATIC = ['', '/about', '/services', '/services/iot-embedded', '/services/software-engineering', '/services/smart-home-automation', '/services/custom-engineering', '/business', '/start-project', '/smart-home/packages', '/try', '/products', '/products/4r', '/products/6r', '/products/16r', '/contact', '/support'];
 
 const GATED = ['/account', '/shop', '/cart', '/checkout', '/support/warranty'];
 
@@ -8,7 +8,8 @@ const GATED = ['/account', '/shop', '/cart', '/checkout', '/support/warranty'];
 export const REDIRECTS = [
   ['/solutions', '/services'], ['/solutions/multi-unit-developments', '/services'], ['/solutions/villas', '/services'], ['/solutions/apartments', '/services'], ['/solutions/scenarios', '/services'],
   ['/engineering-process', '/about'], ['/build-with-us', '/start-project'], ['/products/compare', '/products'], ['/consultation', '/contact'],
-  ['/business/request-a-proposal', '/contact'], ['/business/partners', '/business/contractors'],
+  ['/business/request-a-proposal', '/contact'], ['/business/partners', '/business#contractors'], ['/business/developers', '/business#developers'], ['/business/contractors', '/business#contractors'],
+  ['/smart-home', '/services/smart-home-automation'], ['/packages', '/smart-home/packages'], ['/work', '/projects'],
   ['/technology', '/products'], ['/technology/controllers', '/products'], ['/technology/integrations', '/products'], ['/technology/documentation', '/products'],
   ['/insights', ''], ['/support/service', '/support'],
 ];

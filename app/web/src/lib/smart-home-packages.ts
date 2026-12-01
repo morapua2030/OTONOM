@@ -1,5 +1,6 @@
 import type { Locale } from './i18n.ts';
 import type { ProductModel } from './products.ts';
+import { channels, rooms } from './count.ts';
 
 export const SMART_HOME_PACKAGE_IDS = ['premium', 'plus', 'essential'] as const;
 export type SmartHomePackageId = (typeof SMART_HOME_PACKAGE_IDS)[number];
@@ -58,7 +59,7 @@ export const SMART_HOME_PACKAGES: readonly SmartHomePackage[] = [
 /** Updated per DR-102: installation by OTONOM is included; scope, site conditions and extra wiring are confirmed first. */
 export const PACKAGE_COMMERCIAL_CAVEAT: LocalText = {
   en: 'Installation by OTONOM is included in the package price. The final scope, site conditions and any extra wiring are confirmed with OTONOM before any agreement.',
-  ar: 'التركيب بواسطة فريق OTONOM مشمول في سعر الباقة. يتم تأكيد النطاق النهائي وظروف الموقع وأي أسلاك إضافية مع OTONOM قبل الاتفاق.',
+  ar: 'التركيب بإيد فريق OTONOM داخل في سعر الباقة. قبل الاتفاق، بنأكد معاك النطاق النهائي وظروف المكان وأي أسلاك زيادة.',
 };
 
 export function isSmartHomePackageId(value: unknown): value is SmartHomePackageId {
@@ -122,3 +123,66 @@ export function formatPackageAmount(priceEgp: number): string {
 }
 
 export const packageCurrency = (locale: Locale) => (locale === 'ar' ? 'ج.م' : 'EGP');
+
+// ---- R9 (D2): who each package fits, computed from its controllers --------------------------------------------------
+/** Channels on one 16R controller (the board's own count; the simulator reads the same figure). */
+export const CHANNELS_PER_16R = 16;
+
+/** Channels a package covers: the number of 16R controllers in it × 16. Stays right when the owner edits a package. */
+export function packageChannels(entry: SmartHomePackage): number {
+  return entry.items.filter((item) => item.model === '16r' || item.key === 'controller').reduce((total, item) => total + item.quantity, 0) * CHANNELS_PER_16R;
+}
+
+/** How an added item is named in a fit line ("+ a smart lock"); any other item falls back to its own name. */
+const FIT_EXTRA: Partial<Record<PackageItemKey, LocalText>> = {
+  lock: { ar: 'قفل ذكي', en: 'a smart lock' },
+  alexa: { ar: 'Amazon Alexa', en: 'Amazon Alexa' },
+  ir: { ar: 'ريموت IR', en: 'an IR remote' },
+  gas: { ar: 'حساس غاز', en: 'a gas sensor' },
+};
+
+export type PackageFit =
+  | { kind: 'channels'; channels: number; home: 'apartment' | 'large' | null }
+  | { kind: 'superset'; base: SmartHomePackage; extras: SmartHomePackageItem[] };
+
+/**
+ * A package that has the same channels as a smaller package plus new items reads "everything in <smaller> + <items>"
+ * (Premium = Plus + a smart lock). Any other package reads "up to N channels", with an example home from the capacity:
+ * up to 16 channels = a 6-room apartment (the simulator's apartment preset is 13), up to 32 = a duplex or villa (19 and
+ * 31). Above 32 no example is given. A package with no 16R gets no fit line.
+ */
+export function packageFit(entry: SmartHomePackage, packages: readonly SmartHomePackage[] = SMART_HOME_PACKAGES): PackageFit | null {
+  const capacity = packageChannels(entry);
+  if (capacity <= 0) return null;
+  const quantity = (pkg: SmartHomePackage, key: PackageItemKey) => pkg.items.filter((item) => item.key === key).reduce((total, item) => total + item.quantity, 0);
+  const bases = packages.filter((other) =>
+    other.id !== entry.id
+    && packageChannels(other) === capacity
+    && other.items.every((item) => quantity(entry, item.key) >= quantity(other, item.key))
+    && entry.items.some((item) => quantity(other, item.key) === 0));
+  // the closest base: the one with the most items
+  const base = bases.sort((a, b) => b.items.length - a.items.length)[0];
+  if (base) return { kind: 'superset', base, extras: entry.items.filter((item) => quantity(base, item.key) === 0) };
+  return { kind: 'channels', channels: capacity, home: capacity <= 16 ? 'apartment' : capacity <= 32 ? 'large' : null };
+}
+
+/** The apartment example: the simulator's apartment preset has 6 rooms. */
+export const FIT_APARTMENT_ROOMS = 6;
+
+/** «لحد 16 قناة، زي شقة 6 أوض» · «لحد 32 قناة، زي دوبلكس أو فيلا» · «كل اللي في Plus + قفل ذكي» (and the English twins). */
+export function packageFitLine(entry: SmartHomePackage, locale: Locale, packages: readonly SmartHomePackage[] = SMART_HOME_PACKAGES): string | null {
+  const fit = packageFit(entry, packages);
+  if (!fit) return null;
+  if (fit.kind === 'superset') {
+    const extras = fit.extras.map((item) => (FIT_EXTRA[item.key] ?? item.name)[locale]).join(locale === 'ar' ? ' و' : ' and ');
+    return locale === 'ar' ? `كل اللي في ${packageText(fit.base.name, locale)} + ${extras}` : `Everything in ${packageText(fit.base.name, locale)} + ${extras}`;
+  }
+  const upTo = locale === 'ar' ? `لحد ${channels(fit.channels, locale)}` : `Up to ${channels(fit.channels, locale)}`;
+  if (fit.home === 'apartment') return locale === 'ar' ? `${upTo}، زي شقة ${rooms(FIT_APARTMENT_ROOMS, locale)}` : `${upTo}, like a ${FIT_APARTMENT_ROOMS}-room apartment`;
+  if (fit.home === 'large') return locale === 'ar' ? `${upTo}، زي دوبلكس أو فيلا` : `${upTo}, like a duplex or villa`;
+  return upTo;
+}
+
+/** Muted line under the fit lines, and the channel definition under the first «قناة» on a page. */
+export const PACKAGE_FIT_NOTE: LocalText = { ar: 'تقدير، والمهندس بيأكد في الزيارة', en: 'An estimate; the engineer confirms it at the visit' };
+export const CHANNEL_DEFINITION: LocalText = { ar: 'القناة = خط نور أو جهاز واحد', en: '1 channel = 1 light line or device' };

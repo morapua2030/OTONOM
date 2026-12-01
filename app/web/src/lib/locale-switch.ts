@@ -4,7 +4,7 @@ import { portfolioQuery, portfolioSearch } from './portfolio.ts';
 import { isSmartHomePackageId, SMART_HOME_PACKAGE_IDS } from './smart-home-packages.ts';
 import { isSimDemo } from './simulator/demo.ts';
 
-const PACKAGE_HASH = new RegExp(`^#package-(?:${SMART_HOME_PACKAGE_IDS.join('|')})$`);
+const PACKAGE_HASH = new RegExp(`^#(?:package-)?(?:${SMART_HOME_PACKAGE_IDS.join('|')})$`);
 
 /**
  * Same page in `target` locale. Only allow-listed, validated state survives the switch; the query is

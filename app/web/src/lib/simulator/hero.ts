@@ -7,6 +7,7 @@
  * A demonstration only: no device, no network, no storage.
  */
 import type { Locale } from '../i18n.ts';
+import { rooms as roomCount } from '../count.ts';
 import { SIMD } from './copy.ts';
 import { DEVK, MARKS, routine, simAt, simClk, simDemoState, simNames, type DevKey, type OnMap, type RoutineId } from './rules.ts';
 import type { Requires, RoutineStep, StepsInput } from './steps.ts';
@@ -31,7 +32,7 @@ export type HeroDemoData = {
 export type HeroRoutines = ReadonlyArray<{ id: RoutineId; title: { ar: string; en: string }; premium: boolean; steps?: readonly RoutineStep[]; requires?: Requires }>;
 
 const HERO_COPY: Record<Locale, { demo: string; play: string; allOff: string; lit: (n: number) => string; plan: string }> = {
-  ar: { demo: 'عرض توضيحي', play: 'شغّل يوم في بيتك', allOff: 'كل الأنوار مطفية', lit: (n) => (n === 1 ? 'أوضة واحدة منوّرة' : `${n} أوض منوّرين`), plan: 'رسمة الشقة' },
+  ar: { demo: 'عرض توضيحي', play: 'شغّل يوم في بيتك', allOff: 'كل الأنوار مطفية', lit: (n) => (n === 1 ? 'أوضة واحدة منوّرة' : `${roomCount(n, 'ar')} ${n > 10 ? 'منوّرة' : 'منوّرين'}`), plan: 'رسمة الشقة' },
   en: { demo: 'Demo', play: 'Play a day in your home', allOff: 'All the lights are off', lit: (n) => (n === 1 ? '1 room lit' : `${n} rooms lit`), plan: 'Apartment plan' },
 };
 /** Hint under the hero buttons (desktop). */

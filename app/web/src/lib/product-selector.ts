@@ -4,7 +4,7 @@
  */
 import type { Locale } from './i18n.ts';
 import { PRODUCTS, requireProductByModel, type PublicProduct } from './products.ts';
-import { SMART_HOME_PACKAGES, type SmartHomePackage } from './smart-home-packages.ts';
+import { formatPackageAmount, packageCurrency, packageText, SMART_HOME_PACKAGES, type SmartHomePackage } from './smart-home-packages.ts';
 
 const PRODUCTS_BY_CAPACITY: readonly PublicProduct[] = [...PRODUCTS].sort((a, b) => a.channels - b.channels);
 
@@ -45,7 +45,7 @@ export type SelectorRoom = { type: RoomType; circuits: number };
 
 const ROOM_LABELS: Record<RoomType, { ar: string; en: string }> = {
   living: { ar: 'صالة', en: 'Living room' },
-  bedroom: { ar: 'غرفة نوم', en: 'Bedroom' },
+  bedroom: { ar: 'أوضة نوم', en: 'Bedroom' },
   kitchen: { ar: 'مطبخ', en: 'Kitchen' },
   bathroom: { ar: 'حمام', en: 'Bathroom' },
   entrance: { ar: 'مدخل وممرات', en: 'Entrance & corridors' },
@@ -91,4 +91,47 @@ export function sanitizeCircuits(value: unknown): number {
 
 export function totalCircuits(rooms: readonly SelectorRoom[]): number {
   return rooms.reduce((total, room) => total + sanitizeCircuits(room.circuits), 0);
+}
+
+/** Price as the calculator writes it: «4,000 ج.م» / "EGP 4,000" (Latin digits, as on the price cards). */
+export const selectorPrice = (priceEgp: number, locale: Locale): string =>
+  locale === 'ar' ? `${formatPackageAmount(priceEgp)} ${packageCurrency('ar')}` : `${packageCurrency('en')} ${formatPackageAmount(priceEgp)}`;
+
+export type SelectorOptions = {
+  /** The smallest controller that covers the need, with its store price (null while the store does not sell it). */
+  controller: { product: PublicProduct; priceEgp: number | null };
+  /** The cheapest package in the smallest tier that covers the need (null if none does). */
+  pkg: SmartHomePackage | null;
+};
+
+/**
+ * R9 (H): when the need fits a single controller, the calculator names both ways to buy it: the controller alone
+ * (at the store price) and a full package with installation (at the package price). Every name and price comes from
+ * the registries and the admin data passed in; nothing is hard-coded. Undefined when no single controller fits.
+ */
+export function selectorOptions(
+  channels: number,
+  packages: readonly SmartHomePackage[] = SMART_HOME_PACKAGES,
+  controllerPrices: Partial<Record<string, number | null>> | null = null,
+): SelectorOptions | undefined {
+  const product = recommendController(channels);
+  if (!product) return undefined;
+  const price = controllerPrices?.[product.model];
+  return {
+    controller: { product, priceEgp: typeof price === 'number' && price > 0 ? price : null },
+    pkg: packagesCovering(channels, packages)[0] ?? null,
+  };
+}
+
+/**
+ * The two option lines. The controller-alone line needs a store price (the store sells the board); without one it is
+ * left out rather than guessed, and the package line stays.
+ */
+export function selectorOptionLines(options: SelectorOptions, locale: Locale): { controller: string | null; pkg: string | null } {
+  const { product, priceEgp } = options.controller;
+  const controller = priceEgp ? `${product.model.toUpperCase()} (${selectorPrice(priceEgp, locale)})` : null;
+  const pkg = options.pkg ? `${packageText(options.pkg.name, locale)} (${selectorPrice(options.pkg.priceEgp, locale)})` : null;
+  return locale === 'ar'
+    ? { controller: controller && `لو هتشتري كنترولر لوحده: ${controller}`, pkg: pkg && `لو عايز باقة كاملة بالتركيب: ${pkg}` }
+    : { controller: controller && `Buying a controller alone: ${controller}`, pkg: pkg && `Want a full package with installation: ${pkg}` };
 }

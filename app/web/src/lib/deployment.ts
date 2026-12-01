@@ -140,7 +140,7 @@ const LEGACY_ROUTES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/products\/compare\/?$/, '/products'],
   [/^\/consultation\/?$/, '/contact'],
   [/^\/business\/request-a-proposal\/?$/, '/contact'],
-  [/^\/business\/partners\/?$/, '/business/contractors'],
+  [/^\/business\/partners\/?$/, '/business#contractors'],
   [/^\/technology(?:\/.*)?$/, '/products'],
   [/^\/insights\/?$/, ''],
   [/^\/support\/service\/?$/, '/support'],
@@ -148,13 +148,34 @@ const LEGACY_ROUTES: ReadonlyArray<readonly [RegExp, string]> = [
   // privacy text in the admin (final release, supersedes the DR-108 removal).
 ];
 
+/**
+ * R9 (H, C3): short public URLs and the merged business page, 308 with the locale kept. Unlike LEGACY_ROUTES these apply in every mode, the local test
+ * harness included: no harness suite needs the old paths to answer 200, and the E2E redirect guard runs there.
+ * Exact paths only: /smart-home/packages is a real page and never matches /smart-home.
+ */
+const ALWAYS_ROUTES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/smart-home\/?$/, '/services/smart-home-automation'],
+  [/^\/packages\/?$/, '/smart-home/packages'],
+  [/^\/work\/?$/, '/projects'],
+  // R9 (C3): the two business pages are one page, /business, with a section each (also in the harness, so the E2E
+  // redirect guard checks what production serves)
+  [/^\/business\/developers\/?$/, '/business#developers'],
+  [/^\/business\/contractors\/?$/, '/business#contractors'],
+];
+
 export const legacyRouteHarness = (env: NodeJS.ProcessEnv = process.env) =>
   testHarnessBuild() && env.OTONOM_TEST_PAGES === '1' && env.VERCEL !== '1' && env.OTONOM_FORCE_PREVIEW !== '1';
 
-/** Target path (locale kept, no query) for a legacy public route, or null. */
+/**
+ * Target (locale kept, no query) for a legacy public route, or null. The target may end in a fragment
+ * ("/ar/business#developers"); proxy.ts sets it as the redirect URL's hash, never inside the path.
+ */
 export function legacyRouteRedirect(pathname: string, env: NodeJS.ProcessEnv = process.env): string | null {
   const match = /^\/(ar|en)(\/.*)?$/.exec(pathname);
-  if (!match || !match[2] || legacyRouteHarness(env)) return null;
+  if (!match || !match[2]) return null;
+  const always = ALWAYS_ROUTES.find(([pattern]) => pattern.test(match[2]!))?.[1];
+  if (always !== undefined) return `/${match[1]}${always}`;
+  if (legacyRouteHarness(env)) return null;
   const target = LEGACY_ROUTES.find(([pattern]) => pattern.test(match[2]!))?.[1];
   return target === undefined ? null : `/${match[1]}${target}`;
 }

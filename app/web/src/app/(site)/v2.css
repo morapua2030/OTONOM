@@ -1065,3 +1065,179 @@ html[dir='rtl'] .home-try-bar-go svg { transform: scaleX(-1); }
   .package-compare-scroll .package-compare-price td > bdi { display: block; }
 }
 /* ===== end R8 packages ===== */
+/* R9 booking */
+/* B3: the package is chosen once, at the top of Contact, above the two options */
+.r9-booking-step .v2-contact-chips { display: flex; flex-direction: column; gap: 14px; }
+/* B2: links that open WhatsApp say so; the service-page start chips carry a small «واتساب» tag */
+.r9-wa-tag { font-weight: 400; opacity: 0.8; white-space: nowrap; }
+/* D4: support starts with the question and one WhatsApp button */
+.r9-support-top { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: clamp(18px, 3vw, 24px); border: 1px solid var(--v2-navy); border-radius: 20px; background: var(--v2-ice); }
+.r9-support-top .v2-lead { margin: 0; color: var(--v2-navy); font-weight: 600; }
+/* /R9 booking */
+/* R9 nav */
+/* R9 (A1, A2, H; owner 2026-12-01). Breakpoints (unchanged): desktop header from 1000px (nav, «احجز زيارة»);
+   below 1000px the mobile header: logo · language · cart · menu button, and the one-column menu panel. */
+.header .brand { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; }
+.menu-mobile > summary .hamburger span { transition: transform .2s ease, opacity .2s ease; }
+.menu-mobile[open] > summary .hamburger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-mobile[open] > summary .hamburger span:nth-child(2) { opacity: 0; }
+.menu-mobile[open] > summary .hamburger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.header-cart-slot { display: inline-flex; }
+@media (max-width: 999.98px) {
+  /* the panel is placed against the sticky .header (not the padded .wrap row): the full screen width */
+  .header .header-row { position: static; }
+  .header .nav-mobile {
+    position: absolute;
+    top: calc(100% + 1px);
+    inset-inline: 0;
+    width: auto;
+    /* MobileMenu sets --menu-height = the screen minus the header; the fallback works without JavaScript */
+    height: var(--menu-height, calc(100dvh - 77px));
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 4px 16px calc(24px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--v2-card);
+    border: 0;
+    border-block-end: 1px solid var(--v2-hairline);
+  }
+  .nav-mobile .menu-group, .nav-mobile .menu-end { display: flex; flex-direction: column; gap: 2px; padding-block: 10px; }
+  .nav-mobile .menu-group + .menu-group, .nav-mobile .menu-end { border-block-start: 1px solid var(--v2-hairline); }
+  .nav-mobile .menu-group-label { padding: 4px 16px; color: var(--v2-body); font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .nav-mobile .menu-group > a, .nav-mobile .menu-end > a:not(.btn) {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    border-radius: 12px;
+    color: var(--v2-navy);
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .nav-mobile .menu-group > a[aria-current='page'], .nav-mobile .menu-end > a[aria-current='page'] { background: var(--v2-ice); }
+  .nav-mobile .menu-group > a:hover, .nav-mobile .menu-end > a:not(.btn):hover { color: var(--v2-blue); }
+  .nav-mobile .menu-end { gap: 8px; }
+  .nav-mobile .drawer-book { width: 100%; margin: 0; }
+  /* A2: the cart stays in the mobile header (hybrid03 hides header buttons below 760px), as an icon with its count */
+  .header .header-actions .header-cart { display: inline-flex; position: relative; width: 44px; min-width: 44px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .header .header-actions .header-cart bdi { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 20px; height: 20px; padding-inline: 5px; display: grid; place-items: center; border-radius: 9999px; background: var(--v2-navy); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; }
+  /* the account link moves into the menu (Help) on the narrow header */
+  .header .header-actions .header-account { display: none; }
+}
+@media (max-width: 400px) {
+  .header .header-row { gap: 8px; padding-inline: 16px; }
+  .header .header-actions { gap: 4px; }
+}
+@media (max-width: 360px) {
+  .header .brand-logo-header { width: 128px; }
+}
+/* H: the sticky «جرّب بيتك الذكي» bar shows only after the hero (StickyBarWatch sets data-sticky-bar="show"),
+   never over the open menu, and never on a short screen (a phone held sideways, where it covered the hero buttons). */
+html:not([data-sticky-bar='show']) .home-try-bar, html[data-menu-open] .home-try-bar { display: none; }
+@media (max-height: 499px) {
+  .home-try-bar { display: none; }
+}
+/* /R9 nav */
+
+/* R9 packages */
+/* R9 (owner 2026-12-01): small package cards on Home and the smart-home page (C1), fit lines (D2), the promise line
+   (E1), B1 hero buttons on phones, C2 one-line services link. Tokens only. */
+
+/* B1: the home hero shows «جرّب بيتك الذكي» (primary), «عرض الباقات» (secondary) and «ابدأ مشروعك» (text link) at every width. */
+.home-hero .home-try-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+/* E1: the promise line, one link to the returns and warranty page. */
+.trust-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--v2-body); }
+.trust-line a { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: underline; text-decoration-color: var(--v2-hairline); text-underline-offset: 4px; }
+.trust-line a:hover { color: var(--v2-navy); text-decoration-color: currentColor; }
+.trust-line-icon { flex: none; display: inline-flex; color: var(--v2-navy); }
+.package-hero .trust-line { margin-block-start: 8px; }
+
+/* C1: three small cards (name, price, fit line, «شوف التفاصيل»). */
+.pkg-mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.pkg-mini { display: flex; flex-direction: column; gap: 8px; padding: 20px 22px 12px; background: var(--v2-card); color: var(--v2-navy); border: 1px solid var(--v2-navy); border-radius: 20px; }
+.pkg-mini.is-featured { background: var(--v2-navy); color: #fff; }
+.pkg-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pkg-mini h3 { margin: 0; color: inherit; font-size: 24px; line-height: 1.2; }
+html[lang='en'] .pkg-mini h3 { font-family: var(--font-display-en); font-weight: 400; letter-spacing: -0.5px; }
+html[lang='ar'] .pkg-mini h3 { font-weight: 700; }
+.pkg-mini-price { margin: 0; font-size: 32px; line-height: 1.1; }
+html[lang='en'] .pkg-mini-price { font-family: var(--font-display-en); letter-spacing: -0.5px; }
+html[lang='ar'] .pkg-mini-price { font-weight: 700; font-size: 28px; }
+.pkg-mini .pkg-mini-link { color: inherit; }
+.pkg-mini .pkg-mini-link:hover { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.pkg-mini-notes { display: flex; flex-direction: column; gap: 4px; margin-block-start: -16px; }
+
+/* D2: the fit line, the estimate note and the channel definition. */
+.pkg-fit { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; color: inherit; }
+.pkg-fit-note, .pkg-channel-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--v2-body); }
+.is-featured .pkg-fit-note, .is-featured .pkg-channel-note { color: var(--v2-lightblue); }
+.v2-pkg-list + .pkg-fit-note { margin-block-start: 12px; }
+
+/* C1: the full card lists its items once, each with a small decorative photo; the id is the slug (#premium). */
+.package-card { position: relative; scroll-margin-top: 16px; }
+.pkg-anchor { position: absolute; inset-block-start: 0; inset-inline-start: 0; scroll-margin-top: 16px; }
+.v2-pkg-items.pkg-items-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px 24px; }
+.pkg-items-list li::before { display: none; }
+.pkg-item-thumb { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--v2-card); border: 1px solid var(--v2-hairline); border-radius: 8px; color: var(--v2-navy); }
+.pkg-item-thumb img { max-width: 36px; max-height: 36px; width: auto; height: auto; object-fit: contain; }
+
+/* C2: one line and «شوف خدماتنا» on Home and the company page. */
+.v2-section > .v2-arrow-link { align-self: flex-start; }
+
+/* Smart-home page on phones: the parts grid and the controller cards take less height (same content). */
+@media (max-width: 640px) {
+  .v2-home .v2-items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .v2-home .v2-item-card { gap: 6px; padding: 8px; border-radius: 12px; }
+  .v2-home .v2-item-visual { height: 64px; }
+  .v2-home .v2-item-visual img { max-height: 60px; }
+  .v2-home .v2-item-label { font-size: 13px; }
+  .v3-ctrl-cards { gap: 12px; }
+  .v3-ctrl-card { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 2px 16px; padding: 12px 16px; }
+  .v3-ctrl-img { grid-row: 1 / span 2; width: 88px; height: 88px; }
+  .v3-ctrl-img img { max-height: 80px; max-width: 100%; }
+  .v3-ctrl-card .v2-mini-name { align-self: end; }
+  .v3-ctrl-card .v2-mini-ch { align-self: start; }
+}
+/* /R9 packages */
+/* R9 checkout */
+/* R9 F1–F4: cart line photo + product link, cart actions, «عدّل السلة» and the reassurance line above «اطلب». */
+.store-line-product { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; min-height: 48px; }
+.store-line-product:hover .store-line-name, .store-line-product:focus-visible .store-line-name { text-decoration: underline; }
+.store-line-photo { inline-size: 56px; block-size: 56px; object-fit: contain; border-radius: 10px; background: var(--v2-page); flex: none; }
+.store-cart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.store-cart-actions > p { flex-basis: 100%; margin: 0; }
+.checkout-edit-cart { margin: -8px 0 0; text-align: end; }
+.checkout-edit-cart a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.checkout-reassure { margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--v2-ice); color: var(--v2-navy); font-size: 15px; line-height: 1.6; }
+.booking-submit.btn[aria-disabled='true'] { cursor: progress; opacity: .85; }
+/* /R9 checkout */
+/* R9 products */
+/* R9 (owner 2026-12-01): controller pages and /products. D2 «القناة = خط نور أو جهاز واحد» under the first channel
+   pill; B1 one primary button, then «احجز زيارة» (outline) and the text links; E1 promise line next to the price;
+   H calculator: the two ways to buy when one controller fits. */
+.v2-ctrl-info .channel-note, .v3-hero-copy .channel-note { margin-block-start: -8px; font-size: 14px; line-height: 1.5; color: var(--v2-body); }
+.product-actions { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.product-actions > .v2-actions { margin: 0; }
+.product-links { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.product-links .text-link { min-height: 44px; color: var(--v2-navy); text-decoration: underline; text-underline-offset: 4px; }
+.product-links-sep { color: var(--v2-body); }
+.v3-selector .selector-options { list-style: none; margin: 0; padding: 14px 0 0; border-block-start: 1px solid var(--v2-hairline); display: flex; flex-direction: column; gap: 8px; }
+.v3-selector .selector-options a { display: flex; align-items: center; min-height: 44px; padding: 10px 14px; border: 1px solid var(--v2-navy); border-radius: 12px; background: var(--v2-ice); color: var(--v2-navy); font-weight: 600; text-decoration: none; }
+.v3-selector .selector-options a:hover { text-decoration: underline; }
+/* /R9 products */
+/* R9 home steps (owner 2026-12-01, C1 length): the four step titles in one compact numbered list */
+.home-steps-mini-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 20px; }
+.home-steps-mini-list li { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: var(--v2-navy); }
+.home-steps-mini-list .v2-step-num { flex: none; margin: 0; }
+@media (max-width: 640px) { .home-steps-mini-list { grid-template-columns: 1fr 1fr; } .home-steps-mini-list li { font-size: 16px; gap: 8px; } .home-steps-mini-list .v2-step-num { width: 32px; height: 32px; font-size: 15px; } }
+/* home on phones: a little less air between sections (R9 length target: home ≤ 6 screens at 390×844) */
+@media (max-width: 640px) { .v2-home > .v2-section { margin-block-start: 44px; gap: 20px; } }
+/* /R9 home steps */

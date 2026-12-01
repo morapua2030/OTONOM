@@ -19,13 +19,19 @@ HARNESS_FLAGS=(OTONOM_TRUST_PROXY=1 OTONOM_TEST_PAGES=1 OTONOM_ENABLE_SYNTHETIC_
 
 stop_port() { powershell.exe -NoProfile -Command "\$c = Get-NetTCPConnection -LocalPort ${1:-$PORT} -State Listen -ErrorAction SilentlyContinue; if (\$c) { Stop-Process -Id \$c.OwningProcess -Force }" > /dev/null 2>&1 || true; }
 
-wait_ready() { # url [host-header]
-  local c=000
-  for _ in $(seq 1 90); do
-    if [ -n "${2:-}" ]; then c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $2" "$1"); else c=$(curl -s -o /dev/null -w "%{http_code}" "$1"); fi
+# wait_ready <url> [host-header]: polls until 200, at most WAIT_READY_SECONDS (default 180) in all; each request is
+# capped at 5 s, so a server that accepts the connection but never answers can't hang the run. Prints the last status
+# on stdout (callers capture it); on failure, the last 40 lines of $SERVER_LOG (set by start_server) go to stderr.
+wait_ready() {
+  local c=000 deadline=$(( $(date +%s) + ${WAIT_READY_SECONDS:-180} ))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    if [ -n "${2:-}" ]; then c=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" -H "Host: $2" "$1"); else c=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" "$1"); fi
     [ "$c" = 200 ] && break
     sleep 1
   done
+  if [ "$c" != 200 ] && [ -n "${SERVER_LOG:-}" ] && [ -f "$SERVER_LOG" ]; then
+    { echo "wait_ready: $1 not ready after ${WAIT_READY_SECONDS:-180}s (last status $c); last 40 lines of $SERVER_LOG:"; tail -n 40 "$SERVER_LOG"; } >&2
+  fi
   echo "$c"
 }
 
@@ -77,6 +83,7 @@ start_server() {
   stop_port
   # The whole background group writes to server.log (never to the caller's stdout), so `$(start_server ...)` returns
   # as soon as the server is ready instead of waiting for the server to exit.
-  (cd "$APP/web" && env OTONOM_DB="$CLONE_DB" "${flags[@]}" npx --no-install next start -H 127.0.0.1 -p $PORT &) > "$out/server.log" 2>&1 < /dev/null
+  SERVER_LOG="$out/server.log"
+  (cd "$APP/web" && env OTONOM_DB="$CLONE_DB" "${flags[@]}" npx --no-install next start -H 127.0.0.1 -p $PORT &) > "$SERVER_LOG" 2>&1 < /dev/null
   wait_ready "$BASE/api/ready"
 }
