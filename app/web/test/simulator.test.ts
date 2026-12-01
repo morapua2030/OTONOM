@@ -194,6 +194,10 @@ test('simulator code has no form, text input, network, storage, cookies or analy
     assert.doesNotMatch(src, /<form|<textarea|<select|type="(text|number|email|tel|search)"/, `${file}: form or text input`);
     assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|gtag|dataLayer|analytics/i, `${file}: network, storage or analytics`);
   }
+  // R9 G3 (owner 2026-12-01): the design (no personal data) is kept in this browser, only through lib/simulator/save.ts
+  const save = read('lib/simulator/save.ts');
+  assert.doesNotMatch(save, /\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|sessionStorage|indexedDB|document\.cookie|gtag|dataLayer|analytics/i, 'save.ts: no network, cookies or analytics');
+  assert.match(save, /SIM_SAVE_KEY = 'otonom-sim-v1'/);
   const ui = read('components/simulator/Simulator.tsx');
   assert.equal((ui.match(/<input /g) ?? []).length, 1, 'only the time-of-day range');
   assert.match(ui, /<input type="range"/);

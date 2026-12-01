@@ -4,6 +4,7 @@ import { isLocale } from '@/lib/i18n.ts';
 import { publicProjects } from '@/lib/portfolio-public.ts';
 import { portfolioCopy, portfolioQuery } from '@/lib/portfolio.ts';
 import { pageMetadata } from '@/lib/seo.ts';
+import { projectsIndexed } from '@/lib/public-routes.ts';
 import { WorkEmptyV3 } from '@/components/v3-pages.tsx';
 import { PortfolioOverview } from '@/components/portfolio.tsx';
 import '../../portfolio.css';
@@ -14,7 +15,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const d = portfolioCopy[locale];
-  return pageMetadata({ locale, path: '/projects', title: d.all, description: d.intro });
+  // R9 (A4): noindex while no case study is published (data-driven; the page itself stays reachable)
+  const published = (await publicProjects(locale)).length;
+  return pageMetadata({ locale, path: '/projects', title: d.all, description: d.intro, noindex: projectsIndexed(published) ? undefined : true });
 }
 export default async function Projects({ params, searchParams }: P) {
   const { locale } = await params;

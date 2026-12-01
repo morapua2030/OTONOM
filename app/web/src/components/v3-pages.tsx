@@ -1,11 +1,10 @@
-import { AddToCart } from '@/components/store.tsx';
-import { egp } from '@/lib/store.ts';
+import { ChannelFact, ProductActions } from '@/components/products.tsx';
 import Image from 'next/image';
 import type { Locale } from '@/lib/i18n.ts';
 import { SITE_COPY } from '@/lib/site-copy.ts';
 import { INNER } from '@/lib/site-copy-inner.ts';
 import { localProductText, requireProductByModel, type ProductModel } from '@/lib/products.ts';
-import { bookVisitMessage, contractorMessage, developerMessage, ENTRY_STAGES, entryStageLabel, entryStageMessage, EXTERNAL_LINK, talkMessage, telHref, whatsappHref } from '@/lib/contact.ts';
+import { bookVisitHref, bookVisitMessage, contractorMessage, developerMessage, ENTRY_STAGES, entryStageLabel, entryStageMessage, EXTERNAL_LINK, supportMessage, talkMessage, telHref, whatsappHref, whatsappLabel } from '@/lib/contact.ts';
 import { Bidi } from './bidi.tsx';
 import { Circuit, CtaBand, Icon, IconCards, InnerHero, SplitTitle, StepCards } from './v3.tsx';
 import { FaqAccordion } from './FaqAccordion.tsx';
@@ -43,12 +42,12 @@ export function ServiceV3({ locale, path, faqs }: { locale: Locale; path: V3Serv
       <section className="v2-section" aria-labelledby="svc-where">
         <h2 id="svc-where">{t.whereStart}</h2>
         <div className="v2-entry">
-          {ENTRY_STAGES.map((stage) => <a className="v2-chip" href={whatsappHref(entryStageMessage(locale, stage))} {...EXTERNAL_LINK} key={stage}>{entryStageLabel(locale, stage)}</a>)}
+          {ENTRY_STAGES.map((stage) => <a className="v2-chip" href={whatsappHref(entryStageMessage(locale, stage))} {...EXTERNAL_LINK} key={stage}>{entryStageLabel(locale, stage)}<span className="r9-wa-tag"> · {whatsappLabel(locale)}</span></a>)}
         </div>
       </section>
       <section className="v2-section" aria-labelledby="svc-how"><h2 id="svc-how">{t.howWeWork}</h2><StepCards steps={SITE_COPY[locale].svcSteps} locale={locale} /></section>
       <section className="v2-section" aria-labelledby="svc-faq"><h2 id="svc-faq">{t.questions}</h2><FaqAccordion items={faqs ? faqs.map((f) => [f.q[locale], f.a[locale]] as const) : svc.faq} locale={locale} /></section>
-      <CtaBand locale={locale} message={talk} />
+      <CtaBand locale={locale} message={talk} kind="project" />
     </>
   );
 }
@@ -87,7 +86,7 @@ export function ServicesIndex({ locale }: { locale: Locale }) {
         <h2 id="services-index-title" className="sr-only">{t.whatWeDo}</h2>
         <DisciplineCards locale={locale} />
       </section>
-      <CtaBand locale={locale} message={bookVisitMessage(locale)} />
+      <CtaBand locale={locale} message={bookVisitMessage(locale)} kind="project" />
     </>
   );
 }
@@ -102,7 +101,7 @@ export function SmartHomeLanding({ locale, packages }: { locale: Locale; package
     <div className="v2-home">
       <section className="v2-hero" aria-labelledby="smart-title">
         <div className="v2-hero-copy">
-          <span className="v2-eyebrow" dir="ltr">{s.eyebrow}</span>
+          <span className="v2-eyebrow"><Bidi text={s.eyebrow} locale={locale} /></span>
           <h1 id="smart-title"><SplitTitle parts={s.h1} locale={locale} /></h1>
           <p className="v2-lead"><Bidi text={s.lead} locale={locale} /></p>
           <div className="v2-actions">
@@ -117,7 +116,8 @@ export function SmartHomeLanding({ locale, packages }: { locale: Locale; package
         </div>
       </section>
       <HomeItemsSection locale={locale} packages={packages} />
-      <HomePackagesSection locale={locale} choose="contact" packages={packages} />
+      {/* R9 (C1): small cards here; the full details live on /smart-home/packages only. */}
+      <HomePackagesSection locale={locale} packages={packages} channelNote />
       <section className="v2-section" aria-labelledby="smart-steps"><h2 id="smart-steps">{s.howItWorks}</h2><StepCards steps={s.steps} locale={locale} /></section>
       <section className="v2-section" aria-labelledby="smart-ctrl">
         <div className="v2-section-head-row">
@@ -148,7 +148,7 @@ export function SmartHomeLanding({ locale, packages }: { locale: Locale; package
           <div className="v2-band-side">
             <span className="v2-band-visual"><ItemVisual item="alexa" locale={locale} sizes="200px" /></span>
             <div className="v2-band-actions">
-              <a className="btn btn-on-dark is-primary" href={whatsappHref(bookVisitMessage(locale))} {...EXTERNAL_LINK}>{t.bookVisit}</a>
+              <a className="btn btn-on-dark is-primary" href={bookVisitHref(locale)}>{t.bookVisit}</a>
               <a className="btn btn-on-dark" href={L(locale, '/smart-home/packages')}>{locale === 'ar' ? 'قارن الباقات' : 'Compare packages'}</a>
             </div>
           </div>
@@ -174,20 +174,11 @@ export function ProductV3({ locale, model, photo, store }: { locale: Locale; mod
         <div className="v3-hero-copy">
           <span className="v2-eyebrow"><Bidi text={t.ctrlEyebrow} locale={locale} /></span>
           <h1><Bidi text={p.h1} locale={locale} /></h1>
-          <span className="v2-pill"><Bidi text={p.ch} locale={locale} /></span>
+          {/* R9 (D2): the channel count, then what one channel is */}
+          <ChannelFact locale={locale} channels={product.channels} explain />
           <p className="v2-lead"><Bidi text={p.line} locale={locale} /></p>
-          {/* R5 store: price and order button, only while the store is open */}
-          {store ? (
-            <div className="v2-actions store-buy" data-testid="product-store">
-              {store.priceEgp ? <span className="store-price" data-testid="product-price">{egp(store.priceEgp, locale)}</span> : null}
-              <AddToCart locale={locale} model={model} available={store.available && !!store.priceEgp} />
-            </div>
-          ) : null}
-          <div className="v2-actions">
-            <a className="btn" href={whatsappHref(talk)} {...EXTERNAL_LINK}>{t.bookVisit}</a>
-            <a className="btn secondary" href={L(locale, '/smart-home/packages')}>{t.seePackages}</a>
-            {model === '16r' ? <a className="btn secondary" href={L(locale, '/try')} data-testid="sim-entry">{SIM_ENTRY[locale].cta}</a> : null}
-          </div>
+          {/* R9 (B1, E1): price + «ضيف للسلة» (primary), the promise line, «احجز زيارة» (outline, /contact), text links */}
+          <ProductActions locale={locale} model={model} store={store} />
         </div>
         <div className="v2-img-panel v3-product-photo">
           {photo ? (
@@ -210,7 +201,7 @@ export function ProductV3({ locale, model, photo, store }: { locale: Locale; mod
             const other = requireProductByModel(m);
             return (
               <a className="v2-mini-card" href={L(locale, `/products/${m}`)} key={m}>
-                <span className="v2-mini-img"><Image src={other.image} alt={localProductText(other.alt, locale)} width={1254} height={1254} sizes="88px" /></span>
+                <span className="v2-mini-img"><Image src={other.image} alt="" width={1254} height={1254} sizes="88px" /></span>
                 <span className="v2-mini-copy"><span className="v2-mini-name" dir="ltr">{MODEL_KEY[m]}</span><span className="v2-mini-ch"><Bidi text={copy[MODEL_KEY[m]].ch} locale={locale} /></span></span>
                 <span className="v2-mini-arrow" aria-hidden="true">→</span>
               </a>
@@ -218,7 +209,7 @@ export function ProductV3({ locale, model, photo, store }: { locale: Locale; mod
           })}
         </div>
       </section>
-      <CtaBand locale={locale} message={talk} />
+      <CtaBand locale={locale} message={talk} kind="smart" />
     </>
   );
 }
@@ -230,8 +221,15 @@ export function CompanyV3({ locale }: { locale: Locale }) {
     <>
       <InnerHero locale={locale} eyebrow={t.companyEyebrow} title={<SplitTitle parts={t.companyH1} locale={locale} />} lead={t.companyLead} />
       <section className="v2-section" aria-labelledby="about-values"><h2 id="about-values">{t.howWeOperate}</h2><IconCards cards={SITE_COPY[locale].values} locale={locale} /></section>
-      <section className="v2-section" aria-labelledby="about-disc"><h2 id="about-disc">{t.ourDisciplines}</h2><DisciplineCards locale={locale} /></section>
-      <CtaBand locale={locale} message={bookVisitMessage(locale)} />
+      {/* R9 (C2): the four discipline cards live on /services only; one line and a link here. */}
+      <section className="v2-section" aria-labelledby="about-disc">
+        <div className="v2-section-head">
+          <h2 id="about-disc">{t.ourDisciplines}</h2>
+          <p><Bidi text={t.servicesLead} locale={locale} /></p>
+        </div>
+        <a className="v2-arrow-link" href={L(locale, '/services')} data-testid="see-services">{locale === 'ar' ? 'شوف خدماتنا' : 'See our services'}<span className="v2-arrow-icon" aria-hidden="true">→</span></a>
+      </section>
+      <CtaBand locale={locale} message={bookVisitMessage(locale)} kind="project" />
     </>
   );
 }
@@ -248,60 +246,78 @@ export function WorkEmptyV3({ locale }: { locale: Locale }) {
           <p><Bidi text={t.workEmpty} locale={locale} /></p>
           <div className="v2-actions">
             <a className="btn secondary" href={L(locale, '/products')}>{t.controllers}</a>
-            <a className="btn" href={whatsappHref(bookVisitMessage(locale))} {...EXTERNAL_LINK}>{t.bookVisit}</a>
+            <a className="btn" href={bookVisitHref(locale)}>{t.bookVisit}</a>
           </div>
         </div>
       </section>
-      <CtaBand locale={locale} message={bookVisitMessage(locale)} />
+      <CtaBand locale={locale} message={bookVisitMessage(locale)} kind="project" />
     </>
   );
 }
 
 /** Design v3.1 "10 Business" (developers / contractors). */
-export function BusinessV3({ locale, kind }: { locale: Locale; kind: 'dev' | 'contr' }) {
+export function BusinessV3({ locale }: { locale: Locale }) {
   const t = INNER[locale];
   const c = SITE_COPY[locale];
-  const biz = c.biz[kind];
-  const message = kind === 'dev' ? developerMessage(locale) : contractorMessage(locale);
+  // R9 (C3): one page, /business, with a section per audience; each keeps its own text and its own WhatsApp message.
+  const audiences = [
+    { id: 'developers', biz: c.biz.dev, message: developerMessage(locale) },
+    { id: 'contractors', biz: c.biz.contr, message: contractorMessage(locale) },
+  ] as const;
   return (
     <>
       <InnerHero
         locale={locale}
-        eyebrow={t.bizEyebrow}
-        title={<Bidi text={biz.h1} locale={locale} />}
-        lead={biz.lead}
+        eyebrow="OTONOM"
+        title={<Bidi text={t.bizEyebrow} locale={locale} />}
+        lead={t.biz.lead}
         visual={<Circuit />}
         actions={<>
-          <a className="btn" href={whatsappHref(message)} {...EXTERNAL_LINK}>{t.bookVisit}</a>
-          <a className="btn secondary" href={telHref()}>{t.callUs}</a>
+          <a className="btn" href="#developers">{t.biz.dev}</a>
+          <a className="btn secondary" href="#contractors">{t.biz.contr}</a>
         </>}
       />
+      {audiences.map(({ id, biz, message }) => (
+        <section className="v2-section" id={id} aria-labelledby={`biz-${id}`} key={id} data-testid={`biz-${id}`}>
+          <h2 id={`biz-${id}`}><Bidi text={biz.h1} locale={locale} /></h2>
+          <p className="v2-lead"><Bidi text={biz.lead} locale={locale} /></p>
+          <div className="v2-actions">
+            <a className="btn" href={whatsappHref(message)} {...EXTERNAL_LINK}>{t.biz.wa}</a>
+            <a className="btn secondary" href={telHref()}>{t.callUs}</a>
+          </div>
+        </section>
+      ))}
       <section className="v2-section" aria-labelledby="biz-offer"><h2 id="biz-offer">{t.whatWeOffer}</h2><IconCards cards={c.bizModels} locale={locale} /></section>
       <section className="v2-section" aria-labelledby="biz-steps"><h2 id="biz-steps">{t.howItGoes}</h2><StepCards steps={c.bizSteps.map((step) => [step] as const)} locale={locale} /></section>
-      <CtaBand locale={locale} message={message} />
+      <CtaBand locale={locale} message={talkMessage(locale, t.biz.talk)} kind="project" />
     </>
   );
 }
 
-/** Design v3.1 "11 Text page" for Support (720px reading column). */
+/**
+ * Design v3.1 "11 Text page" for Support (720px reading column). R9 (D4): the question and ONE WhatsApp button at the
+ * top (a prefilled message asking for the model and the order or project number), the 3 tips, a link to returns and
+ * warranty. No «جاهز نبدأ؟» booking band on this page.
+ */
 export function SupportV3({ locale }: { locale: Locale }) {
   const t = INNER[locale];
   const c = SITE_COPY[locale];
+  const tx = (ar: string, en: string) => (locale === 'ar' ? ar : en);
   return (
-    <>
-      <section className="v3-text">
-        <h1><Bidi text={c.doc.support.title} locale={locale} /></h1>
-        <p className="v3-updated"><Bidi text={t.lastUpdated} locale={locale} /></p>
-        <p><Bidi text={t.supportLine} locale={locale} /></p>
-        {/* Feature gate (not in the v3.1 design): warranty/service intake stays off the website until the commercial release. */}
-        <p className="v3-note" data-testid="warranty-disabled"><Bidi text={t.warrantyOff} locale={locale} /></p>
-        <h2>{t.beforeContact}</h2>
-        <ol className="v3-tips">
-          {c.tips.map((tip, index) => <li key={tip}><span className="v2-step-num" dir="ltr">{index + 1}</span><span><Bidi text={tip} locale={locale} /></span></li>)}
-        </ol>
-      </section>
-      <CtaBand locale={locale} message={bookVisitMessage(locale)} />
-    </>
+    <section className="v3-text">
+      <h1><Bidi text={c.doc.support.title} locale={locale} /></h1>
+      <div className="r9-support-top" data-testid="support-top">
+        <p className="v2-lead">{tx('عندك مشكلة في جهاز أو تركيب؟', 'Problem with a device or installation?')}</p>
+        <a className="btn" href={whatsappHref(supportMessage(locale))} {...EXTERNAL_LINK} data-testid="support-whatsapp">{tx('كلّم الدعم على واتساب', 'Message support on WhatsApp')}</a>
+      </div>
+      <p className="v3-updated"><Bidi text={t.lastUpdated} locale={locale} /></p>
+      <p><Bidi text={t.supportLine} locale={locale} /></p>
+      <h2>{t.beforeContact}</h2>
+      <ol className="v3-tips">
+        {c.tips.map((tip, index) => <li key={tip}><span className="v2-step-num" dir="ltr">{index + 1}</span><span><Bidi text={tip} locale={locale} /></span></li>)}
+      </ol>
+      <p><a className="v2-arrow-link" href={L(locale, '/legal/returns')} data-testid="support-returns">{tx('الاسترجاع والضمان', 'Returns & warranty')}<span className="v2-arrow-icon" aria-hidden="true">→</span></a></p>
+    </section>
   );
 }
 

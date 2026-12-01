@@ -77,6 +77,27 @@ export const developerMessage = (locale: Locale) =>
 export const contractorMessage = (locale: Locale) =>
   tx(locale, 'أهلًا OTONOM، أنا مقاول وعايز أتكلم عن مشروع متعدد الوحدات.', 'Hi OTONOM, I’m a contractor and I’d like to discuss a multi-unit project.');
 
+/**
+ * R9 (B2): one booking rule. «احجز زيارة» / "Book a visit" and «اختار الباقة دي» always open the Contact page; from a
+ * package, `?package=<slug>` preselects it there (the page allow-lists the slug through the package registry).
+ * A link that opens WhatsApp always says «واتساب» / "WhatsApp" in its visible label (see `whatsappLabel`).
+ */
+export function bookVisitHref(locale: Locale, packageId?: SmartHomePackageId | null): string {
+  const pkg = packageId ? smartHomePackage(packageId)?.id : null;
+  return `/${locale}/contact${pkg ? `?package=${pkg}` : ''}`;
+}
+/** «ابدأ مشروعك» / "Start your project": the project brief page (services, company and business pages). */
+export const startProjectHref = (locale: Locale) => `/${locale}/start-project`;
+/** The visible label of a plain WhatsApp link. */
+export const whatsappLabel = (locale: Locale) => tx(locale, 'واتساب', 'WhatsApp');
+/** Visible labels of the booking links, so every page says the same words. */
+export const bookVisitLabel = (locale: Locale) => tx(locale, 'احجز زيارة', 'Book a visit');
+export const choosePackageLabel = (locale: Locale) => tx(locale, 'اختار الباقة دي', 'Choose this package');
+
+/** R9 (D4): the support WhatsApp message; the visitor fills in the model and the order or project number. */
+export const supportMessage = (locale: Locale) =>
+  tx(locale, 'أهلًا OTONOM، عندي مشكلة في جهاز. الموديل: … رقم الطلب أو المشروع: …', 'Hi OTONOM, I have a problem with a device. Model: … Order or project number: …');
+
 /** Shared attributes for every external WhatsApp link: new tab, no opener, no referrer data passed on. */
 export const EXTERNAL_LINK = { target: '_blank', rel: 'noopener noreferrer' } as const;
 

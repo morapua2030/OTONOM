@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { Locale } from '@/lib/i18n.ts';
 import { Bidi } from './bidi.tsx';
+import { BookingPackageContext } from './booking-package.ts';
 import { bookingFollowUpMessage, bookVisitMessage, EXTERNAL_LINK, whatsappHref } from '@/lib/contact.ts';
 import { LEAD_LIMITS, validateLead, type LeadErrors } from '@/lib/leads.ts';
 
@@ -23,6 +24,8 @@ const ERR: Record<string, Record<string, [string, string]>> = {
     EGYPTIAN_MOBILE: ['الرقم ده مش رقم موبايل مصري. اكتبه كده: 01012345678', 'That is not an Egyptian mobile number. Write it like this: 01012345678'],
   },
   package: { REQUIRED: ['اختار باقة، أو «مش متأكد».', 'Pick a package, or “Not sure”.'] },
+  /** R9 (B3): on Contact the package is chosen at the top of the page, not in the form. */
+  packageAbove: { REQUIRED: ['اختار الباقة فوق الأول، أو «مش متأكد».', 'Choose a package above first, or “Not sure”.'] },
   message: { TOO_LONG: ['الملاحظة أطول من 500 حرف.', 'The note is longer than 500 characters.'] },
   consent: { REQUIRED: ['علّم على الموافقة علشان نقدر نكلمك.', 'Please tick the box so we can contact you.'] },
 };
@@ -41,6 +44,8 @@ export function BookingForm(props: {
   token: string;
   packages: Pkg[];
   initialPackage?: string | null;
+  /** R9 (G5, simulator): show `initialPackage` as one line «الباقة: X (من خطتك) · غيّر» instead of the four chips. */
+  packageFromPlan?: boolean;
   source: 'contact' | 'simulator';
   plan?: string | null;
   contact: { phoneE164: string; whatsappE164: string };
@@ -54,7 +59,13 @@ export function BookingForm(props: {
   const key = useRef<string>('');
   if (!key.current) key.current = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '');
   const known = new Set([...props.packages.map((p) => p.id), 'unsure']);
-  const [pkg, setPkg] = useState<string>(props.initialPackage && known.has(props.initialPackage) ? props.initialPackage : '');
+  const [ownPkg, setPkg] = useState<string>(props.initialPackage && known.has(props.initialPackage) ? props.initialPackage : '');
+  // R9 (B3): inside the Contact page the package comes from the choice at the top (one question, asked once)
+  const picked = useContext(BookingPackageContext);
+  // R9 (G5): from the simulator the plan's package is one line and follows the plan, until «غيّر» opens the choice
+  const [pkgOpen, setPkgOpen] = useState(false);
+  const fromPlan = !picked && props.packageFromPlan && !pkgOpen && props.initialPackage && props.initialPackage !== 'unsure' && known.has(props.initialPackage) ? props.initialPackage : null;
+  const pkg = picked ? (known.has(picked.pkg) ? picked.pkg : '') : fromPlan ?? ownPkg;
   const [noteOpen, setNoteOpen] = useState(false);
   const [errors, setErrors] = useState<LeadErrors>({});
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'failed' | 'limited' | 'phone-limited' | 'expired' | 'closed'>('idle');
@@ -67,18 +78,19 @@ export function BookingForm(props: {
 
   useEffect(() => { if (state === 'done') thanks.current?.focus(); }, [state]);
   useEffect(() => { if (noteOpen) noteRef.current?.focus(); }, [noteOpen, noteRef]);
+  useEffect(() => { if (pkg) setErrors((e) => (e.package ? { ...e, package: undefined } : e)); }, [pkg]);
 
   const msg = (name: Field) => {
     const code = errors[name];
     if (!code) return null;
-    const pair = ERR[name]?.[code] ?? FALLBACK;
+    const pair = ERR[name === 'package' && picked ? 'packageAbove' : name]?.[code] ?? FALLBACK;
     return pair[locale === 'ar' ? 0 : 1];
   };
   const errorLine = (name: Field) => (msg(name) ? <p className="booking-error" id={f(`${name}-err`)}><Bidi text={msg(name)!} locale={locale} /></p> : null);
   const describedBy = (name: Field, hint?: string) => [hint, errors[name] ? f(`${name}-err`) : ''].filter(Boolean).join(' ') || undefined;
   const clear = (name: Field) => setErrors((e) => (e[name] ? { ...e, [name]: undefined } : e));
   const focusFirst = (e: LeadErrors) => {
-    for (const name of ['name', 'phone', 'package', 'message', 'consent'] as Field[]) if (e[name]) return refs[name].current?.focus();
+    for (const name of ['name', 'phone', 'package', 'message', 'consent'] as Field[]) if (e[name]) return name === 'package' && picked ? picked.focusPicker() : refs[name].current?.focus();
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -164,6 +176,18 @@ export function BookingForm(props: {
         <input ref={refs.phone} id={f('phone')} name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} required aria-invalid={!!errors.phone} aria-describedby={describedBy('phone', f('phone-hint'))} onChange={() => clear('phone')} />
         {errorLine('phone')}
       </div>
+      {picked ? (
+        errors.package ? <div data-testid="booking-package-error">{errorLine('package')}</div> : null
+      ) : fromPlan ? (
+        <p className="booking-field booking-plan-pkg" data-testid="sim-plan-package">
+          <Bidi text={tx(locale, `الباقة: ${props.packages.find((p) => p.id === fromPlan)?.label ?? fromPlan} (من خطتك)`, `Package: ${props.packages.find((p) => p.id === fromPlan)?.label ?? fromPlan} (from your plan)`)} locale={locale} />
+          <span aria-hidden="true"> · </span>
+          <button type="button" className="booking-more" aria-label={tx(locale, 'غيّر الباقة', 'Change package')} data-testid="sim-plan-package-change"
+            onClick={(e) => { const form = e.currentTarget.closest('form'); setPkg(fromPlan); setPkgOpen(true); setTimeout(() => form?.querySelector<HTMLInputElement>('[data-testid="booking-packages"] input:checked')?.focus(), 0); }}>
+            {tx(locale, 'غيّر', 'Change')}
+          </button>
+        </p>
+      ) : (
       <fieldset className="booking-field" aria-describedby={describedBy('package')} data-testid="booking-packages">
         <legend>{tx(locale, 'الباقة', 'Package')}<span aria-hidden="true"> *</span></legend>
         <div className="v2-chip-row">
@@ -176,6 +200,7 @@ export function BookingForm(props: {
         </div>
         {errorLine('package')}
       </fieldset>
+      )}
       <div className="booking-more-wrap">
         <button type="button" className="booking-more" aria-expanded={noteOpen} aria-controls={f('note-panel')} onClick={() => setNoteOpen((o) => !o)} data-testid="booking-note-toggle">
           {tx(locale, 'عايز تضيف ملاحظة؟', 'Want to add a note?')}

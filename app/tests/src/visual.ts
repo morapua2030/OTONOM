@@ -20,7 +20,7 @@ const WIDTHS = [360, 768, 1366];
 /** D8-C v4: the simulator is also checked at the design's 390 and 1440 widths (all its demo states). */
 const EXTRA_WIDTHS = (page: string) => (page.startsWith('/try') ? [390, 1440] : []);
 // D8-C v3: the design v3.1 pages are covered; legacy pages stay listed because the local synthetic harness still serves them (DR-107).
-const PAGES = ['', '/services', '/services/iot-embedded', '/services/software-engineering', '/services/custom-engineering', '/services/smart-home-automation', '/about', '/start-project', '/support', '/smart-home/packages', '/contact', '/solutions', '/solutions/villas', '/solutions/apartments', '/business/developers', '/business/contractors', '/technology/controllers', '/technology/integrations', '/technology/documentation', '/products', '/products/4r', '/products/6r', '/products/16r', '/products/compare', '/try', '/try?demo=night', '/try?demo=gas', '/try?demo=plan', '/projects', '/business/request-a-proposal', '/consultation', '/shop', '/support/warranty', '/preview', '/preview/bidi-samples'];
+const PAGES = ['', '/services', '/services/iot-embedded', '/services/software-engineering', '/services/custom-engineering', '/services/smart-home-automation', '/about', '/start-project', '/support', '/smart-home/packages', '/contact', '/solutions', '/solutions/villas', '/solutions/apartments', '/business', '/technology/controllers', '/technology/integrations', '/technology/documentation', '/products', '/products/4r', '/products/6r', '/products/16r', '/products/compare', '/try', '/try?demo=night', '/try?demo=gas', '/try?demo=plan', '/projects', '/business/request-a-proposal', '/consultation', '/shop', '/support/warranty', '/preview', '/preview/bidi-samples'];
 const rec = new Recorder();
 
 /**
@@ -104,7 +104,8 @@ const TABLE_FITS = `(t) => {
 const PROBE = `(() => {
   const html = document.documentElement, vw = window.innerWidth;
   const AR = /[\\u0600-\\u06FF]/, LAT = /[A-Za-z0-9]/;
-  const skip = (el) => !!el.closest('script,style,noscript,title,.hp,.skip,.table-scroll table');
+  // R9: the simulator's Alexa commands scroll sideways inside their own box on phones, like the scrollable tables
+  const skip = (el) => !!el.closest('script,style,noscript,title,.hp,.skip,.table-scroll table,.sim-alexa .sim-chip-row > *');
   const ISO = /\u2066[^\u2069]*\u2069/g;
   const over = [];
   for (const el of document.body.querySelectorAll('*')) {

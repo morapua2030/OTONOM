@@ -72,7 +72,7 @@ test('booking form markup: only the owner’s fields, accessible names, honeypot
   assert.match(form, /name="consent" type="checkbox" required/);
   assert.match(form, /role="region" aria-labelledby=\{f\('plan-label'\)\} tabIndex=\{0\}/, 'the simulator plan is a read-only, keyboard-scrollable preview');
   const contact = read('components/ContactBooking.tsx');
-  assert.ok(contact.includes("'احجز بالواتساب'") && contact.includes("'احجز بالفورم'"), 'two equal options on the contact page');
+  assert.ok(contact.includes("'ابعت على واتساب'") && contact.includes("'سيب رقمك ونكلمك'"), 'two equal options on the contact page (R9 B3)');
   assert.doesNotMatch(contact, /import \{ BookingForm \}/, 'the form code is not loaded while the form is off');
 });
 

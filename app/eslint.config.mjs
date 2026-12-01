@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.next/**',
       '**/results/**',
+      // local headless-Edge profiles from the browser suites (git-ignored too); they hold Edge's own bundled scripts
+      '**/.edge-*/**',
       '**/coverage/**',
       'web/src/payload-types.ts',
       'web/src/app/(payload)/admin/importMap.js',

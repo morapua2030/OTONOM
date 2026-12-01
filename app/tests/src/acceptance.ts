@@ -72,7 +72,7 @@ async function main() {
     const h = await anon.get('/ar');
     rec.add('APP-SEC-HEADERS', 'SEC', 'security headers present', h.headers.get('x-content-type-options') === 'nosniff' && h.headers.get('x-frame-options') === 'DENY' && !!h.headers.get('referrer-policy') && !h.headers.get('x-powered-by'), Object.fromEntries(h.headers));
   }
-  for (const p of ['about', 'solutions', 'solutions/villas', 'solutions/apartments', 'solutions/scenarios', 'business/developers', 'business/contractors', 'business/partners', 'technology', 'technology/controllers', 'technology/integrations', 'technology/documentation', 'projects', 'consultation', 'business/request-a-proposal', 'support', 'support/service', 'preview', 'contact']) {
+  for (const p of ['about', 'solutions', 'solutions/villas', 'solutions/apartments', 'solutions/scenarios', 'business/partners', 'technology', 'technology/controllers', 'technology/integrations', 'technology/documentation', 'projects', 'consultation', 'business/request-a-proposal', 'support', 'support/service', 'preview', 'contact']) {
     const r = await anon.get(`/en/${p}`);
     rec.add(`APP-WEB-PAGE-${p}`, 'WEB', `/en/${p} renders`, r.status === 200, r.status);
   }

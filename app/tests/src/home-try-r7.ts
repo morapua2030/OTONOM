@@ -16,7 +16,7 @@ const rec = new Recorder();
 setTimeout(() => { console.error('home-try-r7: suite time limit reached'); process.exit(3); }, 10 * 60_000).unref();
 const LOCALES = ['ar', 'en'] as const;
 const TEXT = {
-  ar: { h1: 'بيتك ومشروعك، شغّالين بذكاء.', swash: 'بذكاء.', status2: '2 أوض منوّرين', status3: '3 أوض منوّرين', light: 'نور أوضة نوم 1', cta: 'جرّب بيتك الذكي', line: 'صمّم بيتك ولعّب في النور والتكييف', kicker: 'عرض توضيحي · شقة · 6 أوض' },
+  ar: { h1: 'بيتك ومشروعك، شغّالين بذكاء.', swash: 'بذكاء.', status2: '2 أوضتين منوّرين', status3: '3 أوض منوّرين', light: 'نور أوضة نوم 1', cta: 'جرّب بيتك الذكي', line: 'صمّم بيتك ولعّب في النور والتكييف', kicker: 'عرض توضيحي · شقة · 6 أوض' },
   en: { h1: 'Your home and your project, running smart.', swash: 'smart.', status2: '2 rooms lit', status3: '3 rooms lit', light: 'Bedroom 1 lights', cta: 'Try your smart home', line: 'Design your home and play with the lights and AC', kicker: 'Demo · Apartment · 6 rooms' },
 };
 const settle = `(async () => { await document.fonts.ready; await new Promise((r) => setTimeout(r, 600)); })()`;
@@ -123,11 +123,16 @@ async function mobile(browser: Browser, locale: 'ar' | 'en') {
   await p.goto(`/${locale}`);
   await p.eval(settle);
   const cls = await p.eval<{ all: number; demo: number; nodes: string[] }>(CLS_PROBE);
-  const m = await p.eval<{ bar: boolean; pos: number[] | null; fixed: string | null; href?: string | null; title?: string; line?: string; demo: boolean; photo: boolean; img: boolean; oldActions: Array<string | null>; newActions: boolean; overflow: boolean }>(`(() => { const b = document.querySelector('.home-try-bar'); const r = b?.getBoundingClientRect(); const img = document.querySelector('.home-hero > .v2-hero-card img'); return { bar: ${shown('.home-try-bar')}, pos: r ? [Math.round(r.left), Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)] : null, fixed: b && getComputedStyle(b).position, href: b?.getAttribute('href'), title: b?.querySelector('.home-try-bar-title')?.textContent, line: b?.querySelector('.home-try-bar-line')?.textContent, demo: ${shown('.home-try')}, photo: ${shown('.home-hero > .v2-hero-card')}, img: !!img && img.complete && img.naturalWidth > 0, oldActions: [...document.querySelectorAll('.home-hero-actions > a')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('href')), newActions: ${shown('.home-try-actions')}, overflow: document.documentElement.scrollWidth > innerWidth }; })()`);
-  rec.add(`R7-M-BAR-${locale}`, 'R7-mobile', '390: the navy bar shows on the home page (12 px sides, 16 px bottom), links to /try, with the owner’s text',
-    m.bar && m.fixed === 'fixed' && JSON.stringify(m.pos) === '[12,12,16]' && m.href === `/${locale}/try` && m.title === T.cta && m.line === T.line, m);
-  rec.add(`R7-M-HERO-${locale}`, 'R7-mobile', '390: today’s hero stays (photo and the three buttons); no demo; no horizontal overflow',
-    !m.demo && m.photo && m.img && m.oldActions.length === 3 && m.oldActions[1] === `/${locale}/try` && !m.newActions && !m.overflow, m);
+  const M = `(() => { const b = document.querySelector('.home-try-bar'); const r = b?.getBoundingClientRect(); const img = document.querySelector('.home-hero > .v2-hero-card img'); return { bar: ${shown('.home-try-bar')}, pos: r ? [Math.round(r.left), Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)] : null, fixed: b && getComputedStyle(b).position, href: b?.getAttribute('href'), title: b?.querySelector('.home-try-bar-title')?.textContent, line: b?.querySelector('.home-try-bar-line')?.textContent, demo: ${shown('.home-try')}, photo: ${shown('.home-hero > .v2-hero-card')}, img: !!img && img.complete && img.naturalWidth > 0, oldActions: [...document.querySelectorAll('.home-hero-actions > a')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('href')), newActions: ${shown('.home-try-actions')}, overflow: document.documentElement.scrollWidth > innerWidth }; })()`;
+  const m = await p.eval<{ bar: boolean; pos: number[] | null; fixed: string | null; href?: string | null; title?: string; line?: string; demo: boolean; photo: boolean; img: boolean; oldActions: Array<string | null>; newActions: boolean; overflow: boolean }>(M);
+  // R9 (B1): the bar waits until the visitor has scrolled past the hero
+  await p.eval(`window.scrollTo({ top: document.querySelector('.home-hero').getBoundingClientRect().bottom + scrollY + 20, left: 0, behavior: 'instant' })`);
+  await sleep(500);
+  const m2 = await p.eval<{ bar: boolean; pos: number[] | null; fixed: string | null; href?: string | null; title?: string; line?: string; demo: boolean; photo: boolean; img: boolean; oldActions: Array<string | null>; newActions: boolean; overflow: boolean }>(M);
+  rec.add(`R7-M-BAR-${locale}`, 'R7-mobile', '390: the navy bar shows on the home page once the hero is scrolled past (R9 B1; hidden on load), 12 px sides, 16 px bottom, links to /try, with the owner’s text',
+    !m.bar && m2.bar && m2.fixed === 'fixed' && JSON.stringify(m2.pos) === '[12,12,16]' && m2.href === `/${locale}/try` && m2.title === T.cta && m2.line === T.line, { load: m.bar, scrolled: m2 });
+  rec.add(`R7-M-HERO-${locale}`, 'R7-mobile', '390: the hero keeps its photo and shows the desktop buttons (R9 B1: «جرّب بيتك الذكي» primary, packages secondary, a text link); no demo; no horizontal overflow',
+    !m.demo && m.photo && m.img && m.oldActions.length === 0 && m.newActions && !m.overflow, m);
   rec.add(`R7-M-CLS-${locale}`, 'R7-cls', 'no layout shift from the bar (mobile load)', cls.demo === 0, cls);
   await p.eval(`window.scrollTo(0, document.documentElement.scrollHeight)`);
   await sleep(300);
@@ -151,8 +156,10 @@ async function mobile(browser: Browser, locale: 'ar' | 'en') {
   await n.touch();
   await n.goto(`/${locale}`);
   await n.eval(settle);
+  await n.eval(`window.scrollTo({ top: document.querySelector('.home-hero').getBoundingClientRect().bottom + scrollY + 20, left: 0, behavior: 'instant' })`);
+  await sleep(500);
   const narrow = await n.eval<{ overflow: number; pill: boolean; bar: boolean }>(`({ overflow: document.documentElement.scrollWidth - innerWidth, pill: !!document.querySelector('.header-try-pill'), bar: ${shown('.home-try-bar')} })`);
-  rec.add(`R7-M-360-${locale}`, 'R7-mobile', '360: no overflow, header unchanged (no pill: it did not fit), the bar shows', narrow.overflow === 0 && !narrow.pill && narrow.bar, narrow);
+  rec.add(`R7-M-360-${locale}`, 'R7-mobile', '360: no overflow, header unchanged (no pill: it did not fit), the bar shows past the hero', narrow.overflow === 0 && !narrow.pill && narrow.bar, narrow);
   await n.close();
 }
 

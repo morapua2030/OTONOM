@@ -26,6 +26,7 @@
     "home-try-r7": "tsx src/home-try-r7.ts",
     "r8": "tsx src/r8.ts",
     "form-fields": "tsx src/form-fields.ts",
+    "r9": "tsx src/r9.ts",
     "fixes-20261115": "tsx src/fixes-20261115.ts",
     "hosts": "tsx src/hosts.ts",
     "release:verify": "tsx src/release-gate.ts",
@@ -44,6 +45,7 @@
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
     "axe-core": "4.14.0",
+    "playwright": "1.52.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
   }

@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { PRODUCTS, PRODUCT_MODELS, PRODUCT_REVIEW_NOTICE, productByModel, publicProductProjection } from '../src/lib/products.ts';
+import * as productsLib from '../src/lib/products.ts';
+import { PRODUCTS, PRODUCT_MODELS, productByModel, publicProductProjection } from '../src/lib/products.ts';
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -43,10 +44,13 @@ test('runtime public projection strips review-only and commercial fields', () =>
   assert.equal(JSON.stringify(projected).includes('123'), false);
 });
 
-test('public product notice uses launch-safe wording', () => {
-  assert.doesNotMatch(PRODUCT_REVIEW_NOTICE.en, /preview/i);
-  assert.doesNotMatch(PRODUCT_REVIEW_NOTICE.ar, /معاينة/);
-  assert.match(PRODUCT_REVIEW_NOTICE.en, /public information site/i);
+test('R9 (D1): the «بانتظار اعتماد المالك…» team note is gone from the product registry and the product pages', () => {
+  assert.equal('PRODUCT_REVIEW_NOTICE' in productsLib, false);
+  assert.equal('PRODUCT_REVIEW_NOTICE_STORE' in productsLib, false);
+  for (const rel of ['src/lib/products.ts', 'src/components/products.tsx', 'src/app/(site)/[locale]/products/page.tsx', 'src/app/(site)/[locale]/products/compare/page.tsx']) {
+    const source = readFileSync(path.join(webRoot, rel), 'utf8');
+    assert.doesNotMatch(source, /بانتظار اعتماد|await owner approval|PRODUCT_REVIEW_NOTICE/, rel);
+  }
 });
 
 test('website chrome uses the approved Hybrid 03 logo assets', () => {

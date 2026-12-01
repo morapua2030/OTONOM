@@ -17,7 +17,18 @@ export const SITE_COPY = {
    "contr": "للمقاولين",
    "start": "ابدأ مشروعك",
    "support": "الدعم",
-   "smartAuto": "المنزل الذكي والأتمتة"
+   "smartAuto": "المنزل الذكي والأتمتة",
+   "biz": "للشركات",
+   "aboutUs": "عن OTONOM",
+   "book": "احجز زيارة",
+   "cart": "السلة",
+   "track": "تابع طلبك",
+   "account": "حسابي",
+   "gSmart": "البيت الذكي",
+   "gCompany": "الشركة",
+   "gHelp": "المساعدة",
+   "menuOpen": "افتح القائمة",
+   "menuClose": "اقفل القائمة"
   },
   "foot": {
    "c1": "البيت الذكي",
@@ -52,7 +63,7 @@ export const SITE_COPY = {
      ],
      [
       "gateway",
-      "وحدات التحكم والبوابات",
+      "الكنترولرات والبوابات",
       "تحكم محلي وربط بالأنظمة الأكبر."
      ],
      [
@@ -208,7 +219,7 @@ export const SITE_COPY = {
      "16 قناة تحكم",
      "موجود في كل الباقات: اتنين في Premium و Plus، وواحد في Essential.",
      "بيشتغل مع Amazon Alexa.",
-     "التركيب بواسطة فريق OTONOM."
+     "فريق OTONOM هو اللي بيركّبه."
     ]
    },
    "4R": {
@@ -217,8 +228,8 @@ export const SITE_COPY = {
     "line": "بيتحكم في الإضاءة والتكييف والأجهزة.",
     "facts": [
      "4 قنوات تحكم",
-     "اسأل فريقنا إذا كان مناسب لبيتك.",
-     "التركيب بواسطة فريق OTONOM."
+     "اسأل فريقنا لو مناسب لبيتك.",
+     "فريق OTONOM هو اللي بيركّبه."
     ]
    },
    "6R": {
@@ -227,8 +238,8 @@ export const SITE_COPY = {
     "line": "بيتحكم في الإضاءة والتكييف والأجهزة.",
     "facts": [
      "6 قنوات تحكم",
-     "اسأل فريقنا إذا كان مناسب لبيتك.",
-     "التركيب بواسطة فريق OTONOM."
+     "اسأل فريقنا لو مناسب لبيتك.",
+     "فريق OTONOM هو اللي بيركّبه."
     ]
    }
   },
@@ -364,7 +375,18 @@ export const SITE_COPY = {
    "contr": "For contractors",
    "start": "Start a project",
    "support": "Support",
-   "smartAuto": "Smart Home & Automation"
+   "smartAuto": "Smart Home & Automation",
+   "biz": "For businesses",
+   "aboutUs": "About OTONOM",
+   "book": "Book a visit",
+   "cart": "Cart",
+   "track": "Track your order",
+   "account": "My account",
+   "gSmart": "Smart home",
+   "gCompany": "Company",
+   "gHelp": "Help",
+   "menuOpen": "Open menu",
+   "menuClose": "Close menu"
   },
   "foot": {
    "c1": "Smart home",

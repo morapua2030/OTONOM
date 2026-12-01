@@ -62,9 +62,10 @@ export function proxy(request: NextRequest) {
   const legacyTarget = (request.method === 'GET' || request.method === 'HEAD') ? legacyRouteRedirect(request.nextUrl.pathname) : null;
   if (legacyTarget) {
     const destination = request.nextUrl.clone();
-    destination.pathname = legacyTarget;
+    const hashAt = legacyTarget.indexOf('#');
+    destination.pathname = hashAt < 0 ? legacyTarget : legacyTarget.slice(0, hashAt);
     destination.search = '';
-    destination.hash = '';
+    destination.hash = hashAt < 0 ? '' : legacyTarget.slice(hashAt);
     return secured(NextResponse.redirect(destination, 308), policy, noindex);
   }
 

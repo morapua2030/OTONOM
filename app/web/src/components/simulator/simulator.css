@@ -247,3 +247,47 @@ html[lang='en'] .sim-plan-pkg-name { font-family: var(--font-display-en); font-w
 .sim-routine-btns .sim-play.btn { margin-top: 0; padding-inline: 8px; gap: 6px; }
 .sim-plan-add.btn { width: 100%; min-height: 48px; font-size: 15px; padding: 10px 8px; gap: 8px; }
 .sim-plan-add.btn[aria-pressed='true'] { background: var(--v2-ice); }
+/* R9 sim (owner 2026-12-01): shorter on phones (G1), saved design (G3), «رجّعها» (G4), the plan's package line (G5). */
+.sim-resume { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--v2-navy); border-radius: 16px; background: var(--v2-ice); }
+.sim-resume-text { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.5; }
+.sim-resume-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sim-undo[data-on='true'] { position: fixed; z-index: 45; bottom: 24px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 8px; padding-inline-start: 18px; border-radius: 9999px; background: var(--v2-navy); color: #fff; font-size: 15px; font-weight: 600; }
+.sim .sim-undo-btn { min-height: 44px; padding: 8px 16px; border: 1px solid #fff; border-radius: 9999px; background: var(--v2-sky); color: var(--v2-navy); font-weight: 700; }
+.sim-more.btn { align-self: flex-start; min-height: 48px; display: none; }
+.sim-booking .booking-plan-pkg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; font-weight: 600; }
+.sim-dev-row .sim-gas-chip { align-self: center; min-height: 44px; }
+@media (max-width: 999px) {
+  .sim-routines[data-collapsed='true'] > .sim-routine[data-extra='true'] { display: none; }
+  .sim-more.btn { display: inline-flex; }
+  .sim-undo[data-on='true'] { bottom: 108px; }
+}
+@media (max-width: 640px) {
+  .sim { gap: 28px; }
+  .sim-section { gap: 12px; }
+  /* the plan reads as a compact list (R9 length target: try ≤ 8 screens after «شقة») */
+  .sim-plan-row { padding: 10px 0; }
+  .sim-plan-rooms { gap: 6px; }
+  /* the four stage buttons on one line from 360 px: number above a short label */
+  .sim-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .sim-stage-pill { flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px 4px; border-radius: 16px; font-size: 14px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+  .sim-stage-pill-num { width: 26px; height: 26px; font-size: 13px; }
+  /* the three homes side by side */
+  .sim-homes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sim-home { gap: 6px; padding: 8px; border-radius: 14px; min-width: 0; }
+  .sim-home-art-box { height: 64px; border-radius: 10px; }
+  .sim-home-name { font-size: 18px; gap: 4px; flex-wrap: wrap; }
+  .sim-home-name > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  html[lang='en'] .sim-home-name { font-size: 16px; }
+  .sim-home-check { width: 24px; height: 24px; }
+  .sim-home .sim-small { font-size: 12px; line-height: 1.4; }
+  .sim-room-card { padding: 12px; gap: 8px; }
+  .sim-room { min-height: 100px; }
+  .sim-routines-wrap { margin-top: 16px; gap: 14px; }
+  .sim-routines { gap: 10px; }
+  .sim-routine { padding: 14px; gap: 8px; }
+  .sim-plan { padding: 18px; gap: 16px; }
+  /* Alexa commands scroll sideways inside their box instead of stacking */
+  .sim-alexa .sim-chip-row { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  .sim-alexa .sim-cmd { flex: none; scroll-snap-align: start; white-space: nowrap; }
+}
+/* /R9 sim */

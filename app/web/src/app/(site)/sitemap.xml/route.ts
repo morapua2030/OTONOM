@@ -1,6 +1,6 @@
 import { publicProjects } from '@/lib/portfolio-public.ts';
 import { SITE_URL } from '@/lib/server.ts';
-import { PUBLIC_STATIC_PATHS } from '@/lib/public-routes.ts';
+import { projectsIndexed, PUBLIC_STATIC_PATHS } from '@/lib/public-routes.ts';
 import { loadSiteContent } from '@/lib/site-content.ts';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,9 @@ export async function GET() {
   const casePaths = (await publicProjects('ar')).map((project) => `/projects/${project.slug}`);
   // the privacy page is listed only once the OWNER approved its text in the admin
   const privacy = (await loadSiteContent()).privacy.approved ? ['/legal/privacy'] : [];
-  const paths = [...PUBLIC_STATIC_PATHS, ...privacy, ...casePaths];
+  // R9 (A4): /projects is listed only once a case study is published (it is noindex until then)
+  const projects = projectsIndexed(casePaths.length) ? ['/projects'] : [];
+  const paths = [...PUBLIC_STATIC_PATHS, ...privacy, ...projects, ...casePaths];
   const url = (l: string, p: string) => `${SITE_URL}/${l}${p}`;
   const body = paths
     .map((p) => `<url><loc>${url('ar', p)}</loc><xhtml:link rel="alternate" hreflang="ar" href="${url('ar', p)}"/><xhtml:link rel="alternate" hreflang="en" href="${url('en', p)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${url('ar', p)}"/></url>`)

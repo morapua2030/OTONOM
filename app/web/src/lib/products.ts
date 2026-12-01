@@ -1,4 +1,5 @@
 import type { Locale } from './i18n.ts';
+import { channels, countForm, NOUNS } from './count.ts';
 
 export const PRODUCT_MODELS = ['4r', '6r', '16r'] as const;
 export type ProductModel = (typeof PRODUCT_MODELS)[number];
@@ -44,7 +45,7 @@ const PRODUCT_CANDIDATES: readonly PublicProduct[] = [
     channels: 4,
     image: '/products/otonom-4r-v2.png',
     alt: {
-      ar: 'وحدة تحكم OTONOM 4R بأربع قنوات — صورة المنتج الفعلي',
+      ar: 'كنترولر OTONOM 4R بأربع قنوات — صورة المنتج الفعلي',
       en: 'OTONOM 4R four-channel controller — genuine product image',
     },
     summary: {
@@ -63,7 +64,7 @@ const PRODUCT_CANDIDATES: readonly PublicProduct[] = [
     channels: 6,
     image: '/products/otonom-6r-v2.png',
     alt: {
-      ar: 'وحدة تحكم OTONOM 6R بست قنوات — صورة المنتج الفعلي',
+      ar: 'كنترولر OTONOM 6R بست قنوات — صورة المنتج الفعلي',
       en: 'OTONOM 6R six-channel controller — genuine product image',
     },
     summary: {
@@ -82,7 +83,7 @@ const PRODUCT_CANDIDATES: readonly PublicProduct[] = [
     channels: 16,
     image: '/products/otonom-16r.png',
     alt: {
-      ar: 'وحدة تحكم OTONOM 16R بست عشرة قناة — صورة المنتج الفعلي',
+      ar: 'كنترولر OTONOM 16R بست عشرة قناة — صورة المنتج الفعلي',
       en: 'OTONOM 16R sixteen-channel controller — genuine product image',
     },
     summary: {
@@ -116,13 +117,13 @@ const CHANNEL_LABELS: Record<PublicProduct['channels'], Localized> = {
 };
 export const productChannelLabel = (product: Pick<PublicProduct, 'channels'>, locale: Locale) => CHANNEL_LABELS[product.channels][locale];
 
-/** R5: the same notice once the store shows prices (the price is published; the rest still awaits approval). */
-export const PRODUCT_REVIEW_NOTICE_STORE: Localized = {
-  ar: 'المواصفات الكهربائية والميكانيكية والتوافق والضمان بانتظار اعتماد المالك والمراجعة الهندسية، وليست منشورة على موقع المعلومات العام.',
-  en: 'Electrical, mechanical, compatibility and warranty details await owner approval and engineering validation and are not published on the public information site.',
-};
+/** R9 (H): the order of the controllers on /products: the biggest first (16R, then 6R, then 4R). */
+export const CONTROLLERS_PAGE_ORDER: readonly ProductModel[] = ['16r', '6r', '4r'];
+export const productsInPageOrder = (): PublicProduct[] => CONTROLLERS_PAGE_ORDER.map(requireProductByModel);
 
-export const PRODUCT_REVIEW_NOTICE: Localized = {
-  ar: 'المواصفات الكهربائية والميكانيكية والتوافق والسعر والضمان بانتظار اعتماد المالك والمراجعة الهندسية، وليست منشورة على موقع المعلومات العام.',
-  en: 'Electrical, mechanical, compatibility, price and warranty details await owner approval and engineering validation and are not published on the public information site.',
-};
+/** R9 (D3): «16 قناة تحكم» / «4 قنوات تحكم» / "16 control channels", counted with the one helper (lib/count.ts). */
+export const controlChannels = (n: number, locale: Locale) =>
+  locale === 'ar' ? `${channels(n, 'ar')} تحكم` : `${n} control ${countForm(n, NOUNS.channel, 'en')}`;
+
+/** R9 (D2): what one channel is, shown under the first «قناة» on the controllers page and each product page. */
+export const CHANNEL_NOTE: Localized = { ar: 'القناة = خط نور أو جهاز واحد', en: '1 channel = 1 light line or device' };

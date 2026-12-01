@@ -36,8 +36,8 @@ test('signed in, no orders (AR): header row, account card, dashed empty card, de
   assert.match(html, /<p class="acct-muted">داخل بالإيميل<\/p><p class="acct-email"><bdi dir="ltr" data-testid="account-email">someone\.with\.a\.very\.long\.address\+orders@example\.com<\/bdi><\/p>/);
   assert.match(html, /<h2 class="acct-h2" id="[^"]+">طلباتي<\/h2>/);
   assert.equal(count(html, 'account-orders'), 0);
-  assert.equal(text(html, 'account-orders-empty'), 'لسه مفيش طلبات على الحساب ده.شوف الكنترولرز');
-  assert.match(html, /<a class="btn" href="\/ar\/products">شوف الكنترولرز<\/a>/);
+  assert.equal(text(html, 'account-orders-empty'), 'لسه مفيش طلبات على الحساب ده.شوف الكنترولرات');
+  assert.match(html, /<a class="btn" href="\/ar\/products">شوف الكنترولرات<\/a>/);
   assert.match(html, /<h2 class="acct-h2" id="[^"]+">بيانات التوصيل<\/h2><p class="acct-muted">بنكتبها لك في الطلب الجاي علشان متكتبهاش تاني\.<\/p>/);
   assert.match(tag(html, 'account-save'), /^<button type="submit" class="btn booking-submit"/);
   assert.equal(text(html, 'account-save'), 'احفظ');

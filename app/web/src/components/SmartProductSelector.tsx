@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import type { Locale } from '@/lib/i18n.ts';
-import { localProductText } from '@/lib/products.ts';
+import { controlChannels } from '@/lib/products.ts';
+import { channels as countChannels, countForm, NOUNS } from '@/lib/count.ts';
 import {
   MAX_CIRCUITS_PER_ROOM,
   MAX_ROOMS,
@@ -15,6 +16,8 @@ import {
   roomControlNames,
   roomTypeLabel,
   sanitizeCircuits,
+  selectorOptionLines,
+  selectorOptions,
   totalCircuits,
   type RoomType,
 } from '@/lib/product-selector.ts';
@@ -48,9 +51,9 @@ function PackageGuidance({ locale, total, list }: { locale: Locale; total: numbe
             <span className="selector-package-meta">
               {packageControllers(pkg).map((entry) => <bdi dir="ltr" key={entry.product.model}>{`${entry.quantity} × ${entry.product.model.toUpperCase()}`}</bdi>)}
               {' · '}
-              {tx(locale, 'حتى ', 'up to ')}<bdi dir="ltr">{packageChannelCapacity(pkg)}</bdi>{tx(locale, ' قناة', ' channels')}
+              {tx(locale, 'لحد ', 'up to ')}<bdi dir="ltr">{packageChannelCapacity(pkg)}</bdi>{` ${countForm(packageChannelCapacity(pkg), NOUNS.channel, locale)}`}
             </span>
-            <span className="selector-package-links"><a href={`/${locale}/smart-home/packages#package-${pkg.id}`}>{tx(locale, 'شوف الباقة', 'See the package')}</a></span>
+            <span className="selector-package-links"><a href={`/${locale}/smart-home/packages#package-${pkg.id}`}>{tx(locale, 'شوف التفاصيل', 'See details')}<span className="sr-only">: <Bidi text={packageText(pkg.name, locale)} locale={locale} /></span></a></span>
           </li>
         ))}
       </ul>
@@ -58,8 +61,36 @@ function PackageGuidance({ locale, total, list }: { locale: Locale; total: numbe
   );
 }
 
+/**
+ * R9 (H): when the need fits one controller, name both ways to get it: the controller alone (store price) and a full
+ * package with installation (package price). Names and prices come from the data passed in, never from literals.
+ */
+function BuyOptions({ locale, total, list, controllerPrices }: { locale: Locale; total: number; list: readonly SmartHomePackage[]; controllerPrices: ControllerPrices }) {
+  const options = selectorOptions(total, list, controllerPrices);
+  if (!options) return null;
+  const lines = selectorOptionLines(options, locale);
+  if (!lines.controller && !lines.pkg) return null;
+  return (
+    <ul className="selector-options" data-testid="selector-options">
+      {lines.controller ? (
+        <li data-testid="selector-option-controller" data-model={options.controller.product.model}>
+          <a href={`/${locale}/products/${options.controller.product.model}`}><Bidi text={lines.controller} locale={locale} /></a>
+        </li>
+      ) : null}
+      {lines.pkg && options.pkg ? (
+        <li data-testid="selector-option-package" data-package={options.pkg.id}>
+          <a href={`/${locale}/smart-home/packages#package-${options.pkg.id}`}><Bidi text={lines.pkg} locale={locale} /></a>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/** Store prices per controller model (only while the store sells them); null hides the controller-alone line. */
+type ControllerPrices = Partial<Record<string, number | null>> | null;
+
 /** Design v3 restyle of the D6 Smart Product Selector (DR-112): chips, white cards with navy borders, pills. Logic unchanged. */
-export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKAGES, contact = BUILTIN_CONTACT }: { locale: Locale; packages?: readonly SmartHomePackage[]; contact?: { whatsappE164: string } }) {
+export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKAGES, contact = BUILTIN_CONTACT, controllerPrices = null }: { locale: Locale; packages?: readonly SmartHomePackage[]; contact?: { whatsappE164: string }; controllerPrices?: ControllerPrices }) {
   const MAX_PACKAGE_CHANNELS = maxPackageChannels(list);
   const [mode, setMode] = useState<Mode>('channels');
   const [channels, setChannels] = useState(4);
@@ -102,7 +133,7 @@ export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKA
       <div className="product-selector-control v2-card">
         <div className="selector-mode v2-chip-row" role="group" aria-label={tx(locale, 'طريقة الاختيار', 'Selection method')}>
           <button type="button" className="v2-chip" aria-pressed={mode === 'channels'} onClick={() => setMode('channels')}>{tx(locale, 'بعدد القنوات', 'By channel count')}</button>
-          <button type="button" className="v2-chip" aria-pressed={mode === 'rooms'} onClick={() => setMode('rooms')}>{tx(locale, 'بالغرف', 'By room')}</button>
+          <button type="button" className="v2-chip" aria-pressed={mode === 'rooms'} onClick={() => setMode('rooms')}>{tx(locale, 'بالأوض', 'By room')}</button>
         </div>
         <p className="selector-intro">
           <Bidi
@@ -143,7 +174,7 @@ export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKA
                 );
               })}
             </ol>
-            <p className="selector-room-total">{tx(locale, 'الإجمالي: ', 'Total: ')}<bdi dir="ltr">{roomTotal}</bdi>{tx(locale, ' قناة', ' channels')}</p>
+            <p className="selector-room-total">{tx(locale, 'الإجمالي: ', 'Total: ')}<bdi dir="ltr">{roomTotal}</bdi>{` ${countForm(roomTotal, NOUNS.channel, locale)}`}</p>
             {atRoomLimit ? (
               <p className="selector-room-limit" id="selector-room-limit">{tx(locale, 'وصلت لأقصى عدد أوض (', 'You’ve reached the maximum of ')}<bdi dir="ltr">{MAX_ROOMS}</bdi>{tx(locale, ').', ' rooms.')}</p>
             ) : (
@@ -160,31 +191,31 @@ export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKA
         <span className="v2-eyebrow">{tx(locale, 'المقترح', 'Suggested')}</span>
         {product ? (
           <div className="selector-result-product">
-            <span className="selector-result-photo"><Image src={product.image} alt={localProductText(product.alt, locale)} width={1254} height={1254} sizes="120px" /></span>
+            <span className="selector-result-photo"><Image src={product.image} alt="" width={1254} height={1254} sizes="120px" /></span>
             <div>
               <h3><a href={`/${locale}/products/${product.model}`}><bdi dir="ltr">{product.model.toUpperCase()}</bdi></a></h3>
-              <span className="v2-pill"><Bidi text={tx(locale, `${product.channels} قنوات تحكم`, `${product.channels} control channels`)} locale={locale} /></span>
+              <span className="v2-pill"><Bidi text={controlChannels(product.channels, locale)} locale={locale} /></span>
             </div>
           </div>
         ) : packages.length ? (
           <div className="selector-result-product product-selector-multi">
             <div>
               <h3><bdi dir="ltr">{selectorModel(locale, total)}</bdi></h3>
-              <span className="v2-pill"><Bidi text={tx(locale, `حتى ${packageChannelCapacity(packages[0]!)} قناة`, `up to ${packageChannelCapacity(packages[0]!)} channels`)} locale={locale} /></span>
+              <span className="v2-pill"><Bidi text={`${tx(locale, 'لحد', 'up to')} ${countChannels(packageChannelCapacity(packages[0]!), locale)}`} locale={locale} /></span>
             </div>
           </div>
         ) : (
           <div className="product-selector-complex">
             <h3>{tx(locale, 'مشروعك محتاج مراجعة مهندس', 'Your project needs an engineer review')}</h3>
-            <p><Bidi text={tx(locale, `الاحتياج أكتر من ${MAX_PACKAGE_CHANNELS} قناة، فالمهندس بيراجع توزيع الكنترولرات معاك.`, `That’s more than ${MAX_PACKAGE_CHANNELS} channels, so an engineer reviews the controller layout with you.`)} locale={locale} /></p>
+            <p><Bidi text={tx(locale, `الاحتياج أكتر من ${countChannels(MAX_PACKAGE_CHANNELS, 'ar')}، فالمهندس بيراجع توزيع الكنترولرات معاك.`, `That’s more than ${countChannels(MAX_PACKAGE_CHANNELS, 'en')}, so an engineer reviews the controller layout with you.`)} locale={locale} /></p>
             <p className="product-selector-business">{tx(locale, 'للمشروعات متعددة الوحدات:', 'For multi-unit projects:')}</p>
             <div className="v2-actions">
-              <a className="btn secondary" href={`/${locale}/business/developers`}>{tx(locale, 'للمطوّرين', 'Developers')}</a>
-              <a className="btn secondary" href={`/${locale}/business/contractors`}>{tx(locale, 'للمقاولين', 'Contractors')}</a>
+              <a className="btn secondary" href={`/${locale}/business#developers`}>{tx(locale, 'للمطوّرين', 'Developers')}</a>
+              <a className="btn secondary" href={`/${locale}/business#contractors`}>{tx(locale, 'للمقاولين', 'Contractors')}</a>
             </div>
           </div>
         )}
-        <PackageGuidance locale={locale} total={total} list={list} />
+        {product ? <BuyOptions locale={locale} total={total} list={list} controllerPrices={controllerPrices} /> : <PackageGuidance locale={locale} total={total} list={list} />}
         <a className="btn selector-whatsapp" href={whatsappHref(message, contact.whatsappE164)} {...EXTERNAL_LINK} data-testid="selector-whatsapp">{tx(locale, 'ابعت على واتساب', 'Send on WhatsApp')}</a>
         <p className="selector-caveat">{tx(locale, 'ده تقدير مبدئي، والمهندس بيأكد في الزيارة.', 'This is an initial estimate; the engineer confirms it at the visit.')}</p>
         <a className="selector-sim-link" href={`/${locale}/try`} data-testid="selector-sim-link">{tx(locale, 'جرّب بيتك الذكي ←', 'Try your smart home →')}</a>

@@ -133,7 +133,7 @@ export function AccountPanel({ locale, title, profile, orders, governorates }: {
         ) : (
           <div className="acct-empty" data-testid="account-orders-empty">
             <p>{tx(locale, 'لسه مفيش طلبات على الحساب ده.', 'No orders on this account yet.')}</p>
-            <a className="btn" href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرز', 'See the controllers')}</a>
+            <a className="btn" href={`/${locale}/products`}>{tx(locale, 'شوف الكنترولرات', 'See the controllers')}</a>
           </div>
         )}
       </section>

@@ -69,23 +69,24 @@ async function main() {
           const names = form ? [...new Set([...form.querySelectorAll('[name]')].map((e) => e.getAttribute('name')))].sort() : [];
           return { options: !!a && !!b, sideBySide: !!a && !!b && Math.abs(a.top - b.top) < 2 && Math.abs(a.width - b.width) < 2, stacked: !!a && !!b && b.top >= a.bottom,
             call: !!q('[data-testid="contact-call"]'), whatsapp: !!q('[data-testid="contact-whatsapp"]'), names,
-            premium: !!form?.querySelector('input[name="package"][value="premium"]:checked'), noteHidden: !!form && form.querySelector('textarea[name="message"]').offsetParent === null };
+            premium: !!q('[data-testid="contact-package-premium"][aria-pressed="true"]') && !form?.querySelector('input[name="package"]'), noteHidden: !!form && form.querySelector('textarea[name="message"]').offsetParent === null };
         })()`);
-        const layoutOk = layout.options && (width === 390 ? layout.stacked : layout.sideBySide) && layout.call && layout.whatsapp && layout.premium && layout.noteHidden && JSON.stringify(layout.names) === JSON.stringify(['consent', 'message', 'name', 'package', 'phone', 'website']);
+        const layoutOk = layout.options && (width === 390 ? layout.stacked : layout.sideBySide) && layout.call && layout.whatsapp && layout.premium && layout.noteHidden && JSON.stringify(layout.names) === JSON.stringify(['consent', 'message', 'name', 'phone', 'website']);
         const v = width === 390 ? await axe(contact) : [];
         await contact.screenshot(`${locale}-${width}-contact-form-on.png`);
-        rec.add(`S-CONTACT-ON-${locale}-${width}`, 'PUBLIC', `${locale} ${width}: two equal options (${width === 390 ? 'stacked' : 'side by side'}) «احجز بالواتساب» / «احجز بالفورم» + Call; only name, mobile, package, consent and the collapsed note; ?package= preselects; axe 0; no browser errors`, layoutOk && v.length === 0 && errors(contact).length === 0, { layout, axe: v, issues: errors(contact) });
+        rec.add(`S-CONTACT-ON-${locale}-${width}`, 'PUBLIC', `${locale} ${width}: two equal options (${width === 390 ? 'stacked' : 'side by side'}) «ابعت على واتساب» / «سيب رقمك ونكلمك» + Call under the package chosen once (R9 B3); the form has only name, mobile, consent and the collapsed note; ?package= preselects; axe 0; no browser errors`, layoutOk && v.length === 0 && errors(contact).length === 0, { layout, axe: v, issues: errors(contact) });
         if (width === 390) {
           // 44 px targets for every control a visitor touches
-          const sizes = await contact.eval<Record<string, number>>(`(() => { const h = (s) => Math.min(...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().height)); const f = '[data-testid="booking-form-contact"] '; return { name: h(f + 'input[name="name"]'), phone: h(f + 'input[name="phone"]'), chips: h(f + '.booking-chip span'), consent: h(f + '.booking-check label'), note: h(f + '.booking-more'), privacy: h(f + '.booking-privacy'), submit: h(f + '.booking-submit'), call: h('[data-testid="contact-call"]'), whatsapp: h('[data-testid="contact-whatsapp"]') }; })()`);
+          const sizes = await contact.eval<Record<string, number>>(`(() => { const h = (s) => Math.min(...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().height)); const f = '[data-testid="booking-form-contact"] '; return { name: h(f + 'input[name="name"]'), phone: h(f + 'input[name="phone"]'), chips: h('[data-testid="contact-package"] .v2-chip'), consent: h(f + '.booking-check label'), note: h(f + '.booking-more'), privacy: h(f + '.booking-privacy'), submit: h(f + '.booking-submit'), call: h('[data-testid="contact-call"]'), whatsapp: h('[data-testid="contact-whatsapp"]') }; })()`);
           rec.add(`S-FORM-TARGETS-${locale}`, 'A11Y', `${locale} 390: every form control, the Call and the WhatsApp buttons are at least 44 px tall`, Object.values(sizes).every((n) => n >= 44), sizes);
           // keyboard order: name -> mobile -> the selected package chip
           await contact.eval(`document.querySelector('[data-testid="booking-form-contact"] input[name="name"]').focus(); true`);
           await contact.press('Tab');
           const k1 = await contact.eval<string>(`document.activeElement?.getAttribute('name') ?? ''`);
           await contact.press('Tab');
-          const k2 = await contact.eval<string>(`(document.activeElement?.getAttribute('name') ?? '') + ':' + (document.activeElement?.value ?? '')`);
-          rec.add(`S-FORM-KEYBOARD-${locale}`, 'A11Y', `${locale}: Tab moves name -> mobile -> the selected package chip`, k1 === 'phone' && k2 === 'package:premium', { k1, k2 });
+          const k2 = await contact.eval<string>(`document.activeElement?.getAttribute('data-testid') ?? ''`);
+          const chipsFirst = await contact.eval<boolean>(`!!(document.querySelector('[data-testid="contact-package"]')?.compareDocumentPosition(document.querySelector('[data-testid="booking-form-contact"]')) & Node.DOCUMENT_POSITION_FOLLOWING)`);
+          rec.add(`S-FORM-KEYBOARD-${locale}`, 'A11Y', `${locale}: the package chips come before the form (R9 B3); Tab moves name -> mobile -> the note toggle`, chipsFirst && k1 === 'phone' && k2 === 'booking-note-toggle', { chipsFirst, k1, k2 });
           // empty submit: friendly inline errors, focus on the first problem
           await contact.click('[data-testid="booking-submit"]');
           await sleep(300);
@@ -142,7 +143,7 @@ async function main() {
         await sleep(300);
         await sim.eval(`document.querySelector('[data-testid="booking-form-simulator"]')?.scrollIntoView({ block: 'start' }); true`);
         await sleep(300);
-        const simState = await sim.eval<any>(`(() => { const f = document.querySelector('[data-testid="booking-form-simulator"]'); const plan = f?.querySelector('[data-testid="booking-plan"] .booking-plan-text'); return { open: document.querySelector('[data-testid="sim-team"]')?.getAttribute('aria-expanded') === 'true' && !!f && f.offsetParent !== null, plan: (plan?.textContent ?? '').length, planReadOnly: !!plan && !plan.querySelector('input,textarea,[contenteditable]'), pkg: f?.querySelector('input[name="package"]:checked')?.value ?? null, whatsapp: !!document.querySelector('[data-testid="sim-whatsapp"]') }; })()`);
+        const simState = await sim.eval<any>(`(() => { const f = document.querySelector('[data-testid="booking-form-simulator"]'); const plan = f?.querySelector('[data-testid="booking-plan"] .booking-plan-text'); return { open: document.querySelector('[data-testid="sim-team"]')?.getAttribute('aria-expanded') === 'true' && !!f && f.offsetParent !== null, plan: (plan?.textContent ?? '').length, planReadOnly: !!plan && !plan.querySelector('input,textarea,[contenteditable]'), pkg: f?.querySelector('[data-testid="sim-plan-package"]')?.textContent || (f?.querySelector('input[name="package"]:checked')?.value ?? null), whatsapp: !!document.querySelector('[data-testid="sim-whatsapp"]') }; })()`);
         const sv = width === 390 ? await axe(sim) : [];
         await sim.screenshot(`${locale}-${width}-simulator-stage4-form.png`);
         rec.add(`S-SIM-STAGE4-${locale}-${width}`, 'PUBLIC', `${locale} ${width}: «ابعت خطتك للفريق» opens the same form with the plan attached read-only (<= 900) and the recommended package chosen, next to WhatsApp; axe 0; no browser errors`, closedBefore && simState.open && simState.plan > 0 && simState.plan <= 900 && simState.planReadOnly && !!simState.pkg && simState.whatsapp && sv.length === 0 && errors(sim).length === 0, { closedBefore, simState, axe: sv, issues: errors(sim) });

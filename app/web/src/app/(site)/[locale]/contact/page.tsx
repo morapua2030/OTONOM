@@ -15,8 +15,8 @@ export const dynamic = 'force-dynamic';
 type P = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const COPY = {
-  ar: { eyebrow: 'احجز زيارة', title: 'خلّينا نخطط لبيتك الذكي.', swash: 'الذكي.', body: 'كلّمنا أو ابعتلنا على واتساب. اختار الباقة الأول والرسالة هتكون جاهزة.', bodyForm: 'احجز بالطريقة اللي تريحك: واتساب أو الفورم، أو كلّمنا على طول.' },
-  en: { eyebrow: 'Book a visit', title: 'Let’s plan your smart home.', swash: 'smart home.', body: 'Call us or message us on WhatsApp. Pick a package first and the WhatsApp message is written for you.', bodyForm: 'Book the way that suits you: WhatsApp or the form, or just call us.' },
+  ar: { eyebrow: 'احجز زيارة', title: 'خلّينا نخطط لبيتك الذكي.', swash: 'الذكي.', body: 'كلّمنا أو ابعتلنا على واتساب. اختار الباقة الأول والرسالة هتكون جاهزة.', bodyForm: 'اختار الباقة، وبعدين ابعتلنا على واتساب أو سيب رقمك ونكلمك.' },
+  en: { eyebrow: 'Book a visit', title: 'Let’s plan your smart home.', swash: 'smart home.', body: 'Call us or message us on WhatsApp. Pick a package first and the WhatsApp message is written for you.', bodyForm: 'Choose a package, then message us on WhatsApp or leave your number and we’ll call you.' },
 };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -27,8 +27,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 /**
  * Design v2 "04 Contact" (DR-101): phone and WhatsApp. When the OWNER approved the privacy text AND enabled intake in
- * the admin (final release, owner 2026-11-04), the page offers two equal options, «احجز بالواتساب» (unchanged) and
- * «احجز بالفورم», plus the Call button; otherwise the page is unchanged.
+ * the admin (final release, owner 2026-11-04), the package is chosen once at the top (R9 B3), then two options:
+ * «ابعت على واتساب» and «سيب رقمك ونكلمك» (the form sends the package chosen above), plus the Call button; otherwise
+ * the package choice, Call and WhatsApp.
  */
 export default async function ContactPage({ params, searchParams }: P) {
   const { locale: value } = await params;

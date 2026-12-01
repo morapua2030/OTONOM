@@ -1,6 +1,10 @@
 import type { Locale } from '@/lib/i18n.ts';
 import {
+  CHANNEL_DEFINITION,
   formatPackageAmount,
+  PACKAGE_FIT_NOTE,
+  packageFit,
+  packageFitLine,
   PACKAGE_COMMERCIAL_CAVEAT,
   packageComparisonRows,
   packageCurrency,
@@ -9,9 +13,10 @@ import {
   type SmartHomePackage,
   type SmartHomePackageItem,
 } from '@/lib/smart-home-packages.ts';
-import { Bidi } from './bidi.tsx';
+import { Bidi, isolateText } from './bidi.tsx';
 import { ItemVisual } from './package-items.tsx';
 import { SIM_ENTRY } from '@/lib/simulator/copy.ts';
+import { bookVisitHref, choosePackageLabel } from '@/lib/contact.ts';
 
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 
@@ -25,21 +30,6 @@ export const packageDisplayName = (entry: SmartHomePackage, locale: Locale) =>
 
 export const packageItemLine = (packageItem: SmartHomePackageItem, locale: Locale) =>
   showsQuantity(packageItem) ? `${packageText(packageItem.name, locale)} × ${packageItem.quantity}` : packageText(packageItem.name, locale);
-
-/** Decorative photo/icon tiles; the item list next to them carries the names and quantities for assistive technology. */
-export function PackageTiles({ entry, labels = false, locale }: { entry: SmartHomePackage; labels?: boolean; locale: Locale }) {
-  return (
-    <ul className="v2-tiles" aria-hidden="true">
-      {entry.items.map((packageItem) => (
-        <li className="v2-tile" key={packageItem.key}>
-          <span className="v2-tile-visual"><ItemVisual item={packageItem.key} locale={locale} decorative sizes="(max-width: 600px) 28vw, 140px" /></span>
-          {labels ? <span className="v2-tile-label"><Bidi text={packageText(packageItem.name, locale)} locale={locale} /></span> : null}
-          {showsQuantity(packageItem) ? <span className="v2-qty" dir="ltr">×{packageItem.quantity}</span> : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function ItemName({ packageItem, locale }: { packageItem: SmartHomePackageItem; locale: Locale }) {
   const line = packageItemLine(packageItem, locale);
@@ -99,34 +89,64 @@ export function PackageComparison({ locale, packages = SMART_HOME_PACKAGES }: { 
   );
 }
 
-/** Packages page (design v2 "03 Packages"): full-width cards; "Choose" preselects the package on Contact. */
+/** R9 (D2): the channel definition, under the first «قناة» on a page. */
+export function ChannelDefinition({ locale }: { locale: Locale }) {
+  return <p className="pkg-channel-note" data-testid="channel-note"><Bidi text={packageText(CHANNEL_DEFINITION, locale)} locale={locale} /></p>;
+}
+
+/** R9 (D2): the muted line under the fit lines. */
+export function PackageFitNote({ locale }: { locale: Locale }) {
+  return <p className="pkg-fit-note" data-testid="package-fit-note">{packageText(PACKAGE_FIT_NOTE, locale)}</p>;
+}
+
+/** Index of the first package whose fit line counts channels (the channel definition goes under it). */
+export const firstChannelFit = (packages: readonly SmartHomePackage[]) => packages.findIndex((entry) => packageFit(entry, packages)?.kind === 'channels');
+
+/**
+ * Packages page (design v2 "03 Packages"): the only place with the full package details (R9 C1). Each card lists its
+ * items once (the duplicate photo grid is gone); the card id is the package slug, so «شوف التفاصيل» on Home and the
+ * smart-home page lands on it (`#premium`); the old `#package-<slug>` anchors keep working. «اختار الباقة دي»
+ * preselects the package on Contact.
+ */
 export function SmartHomePackages({ locale, comparison = false, packages = SMART_HOME_PACKAGES }: { locale: Locale; comparison?: boolean; packages?: readonly SmartHomePackage[] }) {
+  const channelAt = firstChannelFit(packages);
   return (
     <>
       <div className="v2-pkg-list" data-testid="smart-home-packages">
-        {packages.map((entry, index) => (
-          <article className={`package-card v2-pkg-card v2-pkg-wide package-${entry.id}${entry.badge ? ' is-featured' : ''}`} id={`package-${entry.id}`} key={entry.id}>
-            <div className="v2-pkg-main">
-              <div className="v2-pkg-top">
-                <span className="v2-pkg-num" dir="ltr">{String(index + 1).padStart(2, '0')}</span>
-                {entry.badge ? <span className="v2-pkg-badge">{packageText(entry.badge, locale)}</span> : null}
-              </div>
-              <h3><Bidi text={packageDisplayName(entry, locale)} locale={locale} /></h3>
-              <ul className="v2-pkg-items">
-                {entry.items.map((packageItem) => <li key={packageItem.key}><ItemName packageItem={packageItem} locale={locale} /></li>)}
-              </ul>
-              <div className="v2-pkg-foot">
-                <div className="v2-pkg-price">
-                  <span className="v2-pkg-price-label">{tx(locale, 'السعر الإجمالي', 'Total price')}</span>
-                  <span className="v2-pkg-price-value"><bdi dir="ltr">{formatPackageAmount(entry.priceEgp)}</bdi> <span className="v2-pkg-currency">{packageCurrency(locale)}</span></span>
+        {packages.map((entry, index) => {
+          const fit = packageFitLine(entry, locale, packages);
+          return (
+            <article className={`package-card v2-pkg-card v2-pkg-wide package-${entry.id}${entry.badge ? ' is-featured' : ''}`} id={entry.id} key={entry.id} data-testid="package-full" data-package={entry.id}>
+              <span className="pkg-anchor" id={`package-${entry.id}`} aria-hidden="true" />
+              <div className="v2-pkg-main">
+                <div className="v2-pkg-top">
+                  <span className="v2-pkg-num" dir="ltr">{String(index + 1).padStart(2, '0')}</span>
+                  {entry.badge ? <span className="v2-pkg-badge">{packageText(entry.badge, locale)}</span> : null}
                 </div>
-                <a className="btn" href={`/${locale}/contact?package=${entry.id}`} data-metric={`package_${entry.id}`}>{tx(locale, 'اختر هذه الباقة', 'Choose this package')}</a>
+                <h3><Bidi text={packageDisplayName(entry, locale)} locale={locale} /></h3>
+                {fit ? <p className="pkg-fit" data-testid="package-fit"><Bidi text={fit} locale={locale} /></p> : null}
+                {index === channelAt ? <ChannelDefinition locale={locale} /> : null}
+                <ul className="v2-pkg-items pkg-items-list">
+                  {entry.items.map((packageItem) => (
+                    <li key={packageItem.key}>
+                      <span className="pkg-item-thumb" aria-hidden="true"><ItemVisual item={packageItem.key} locale={locale} decorative sizes="40px" /></span>
+                      <ItemName packageItem={packageItem} locale={locale} />
+                    </li>
+                  ))}
+                </ul>
+                <div className="v2-pkg-foot">
+                  <div className="v2-pkg-price">
+                    <span className="v2-pkg-price-label">{tx(locale, 'السعر الإجمالي', 'Total price')}</span>
+                    <span className="v2-pkg-price-value"><bdi dir="ltr">{formatPackageAmount(entry.priceEgp)}</bdi> <span className="v2-pkg-currency">{packageCurrency(locale)}</span></span>
+                  </div>
+                  <a className="btn" href={bookVisitHref(locale, entry.id)} data-metric={`package_${entry.id}`} data-testid={`package-choose-${entry.id}`}>{choosePackageLabel(locale)}</a>
+                </div>
               </div>
-            </div>
-            <PackageTiles entry={entry} labels locale={locale} />
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
+      <PackageFitNote locale={locale} />
       {comparison ? (
         <div className="sim-entry-banner" data-testid="sim-entry">
           <p><Bidi text={SIM_ENTRY[locale].banner} locale={locale} /></p>
@@ -138,12 +158,30 @@ export function SmartHomePackages({ locale, comparison = false, packages = SMART
   );
 }
 
+/** R9 (C1): the small card on Home and the smart-home page: name, price, fit line and «شوف التفاصيل» to the packages page. */
+export function PackageMiniCard({ entry, locale, packages = SMART_HOME_PACKAGES }: { entry: SmartHomePackage; locale: Locale; packages?: readonly SmartHomePackage[] }) {
+  const name = packageDisplayName(entry, locale);
+  const fit = packageFitLine(entry, locale, packages);
+  return (
+    <article className={`pkg-mini${entry.badge ? ' is-featured' : ''}`} data-testid="package-mini" data-package={entry.id}>
+      <div className="pkg-mini-head">
+        <h3><Bidi text={name} locale={locale} /></h3>
+        {entry.badge ? <span className="v2-pkg-badge">{packageText(entry.badge, locale)}</span> : null}
+      </div>
+      <p className="pkg-mini-price"><bdi dir="ltr">{formatPackageAmount(entry.priceEgp)}</bdi> <span className="v2-pkg-currency">{packageCurrency(locale)}</span></p>
+      {fit ? <p className="pkg-fit" data-testid="package-fit"><Bidi text={fit} locale={locale} /></p> : null}
+      <a className="v2-arrow-link pkg-mini-link" href={`/${locale}/smart-home/packages#${entry.id}`} data-testid={`package-details-${entry.id}`}>
+        {tx(locale, 'شوف التفاصيل', 'See details')}<span className="sr-only">: {isolateText(name, locale)}</span><span className="v2-arrow-icon" aria-hidden="true">→</span>
+      </a>
+    </article>
+  );
+}
+
 export function PackageCaveat({ locale }: { locale: Locale }) {
   return (
     <aside className="package-caveat" aria-label={tx(locale, 'تنبيه تجاري', 'Commercial notice')}>
       <strong>{tx(locale, 'قبل الاتفاق النهائي', 'Before any final agreement')}</strong>
       <p><Bidi text={packageText(PACKAGE_COMMERCIAL_CAVEAT, locale)} locale={locale} /></p>
-      <p><Bidi text={tx(locale, 'لا تتضمن هذه الصفحة دفعًا أو حجزًا أو Checkout.', 'This page does not provide payment, booking or checkout.')} locale={locale} /></p>
     </aside>
   );
 }

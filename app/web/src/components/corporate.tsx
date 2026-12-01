@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { Locale } from '@/lib/i18n.ts';
 import { wave, type WaveItem, type WavePage } from '@/lib/wave1.ts';
 import { requireProductByModel } from '@/lib/products.ts';
+import { SHOW_PROJECTS_LINKS } from '@/lib/nav-flags.ts';
 import { Bidi } from './bidi.tsx';
 import { BrandLogo } from './BrandLogo.tsx';
 import { SwashText } from './v2.tsx';
@@ -80,7 +81,7 @@ export function CorporateHome({ locale }: { locale: Locale }) {
       </section>
 
       <section className="wave-section work-note">
-        <p className="eyebrow">{locale === 'ar' ? 'أعمالنا' : 'Our work'}</p><h2>{d.workTitle}</h2><p>{d.workBody}</p><LocalLink className="text-arrow" locale={locale} href="/projects">{locale === 'ar' ? 'كيف نعرض الأعمال بمسؤولية' : 'How we present work responsibly'} <span aria-hidden="true">→</span></LocalLink>
+        <p className="eyebrow">{locale === 'ar' ? 'أعمالنا' : 'Our work'}</p><h2>{d.workTitle}</h2><p>{d.workBody}</p>{SHOW_PROJECTS_LINKS ? <LocalLink className="text-arrow" locale={locale} href="/projects">{locale === 'ar' ? 'كيف نعرض الأعمال بمسؤولية' : 'How we present work responsibly'} <span aria-hidden="true">→</span></LocalLink> : null}
       </section>
 
       <section className="wave-section path-section">
