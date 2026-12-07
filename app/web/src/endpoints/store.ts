@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Endpoint, PayloadRequest } from 'payload';
-import type { CatalogController, Order, PrivacyPolicy, ReturnsPolicy, StoreSetting } from '../payload-types.ts';
+import type { Order, StoreSetting } from '../payload-types.ts';
 import { body, guard, jsonRes, mutationOriginGuard } from '../lib/access.ts';
 import { auditRow } from '../lib/audit.ts';
 import { checkBookingToken } from '../lib/booking-token.ts';
@@ -13,11 +13,12 @@ import { previewLocked, SITE_URL } from '../lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from '../lib/deployment.ts';
 import { GOVERNORATES, itemSummary, priceOrder, storeCatalogFrom, storeRulesFrom, storeVisible, validateOrder } from '../lib/store.ts';
 import { sendOrderAlert } from '../lib/whatsapp.ts';
+import { ORDER_PUBLIC_SELECT, PRIVACY_FLAGS_SELECT, RETURNS_FLAGS_SELECT, STORE_CATALOG_SELECT, STORE_SERVER_SELECT } from '../lib/public-select.ts';
 import { combineAlerts, orderTelegramText, sendTelegram } from '../lib/telegram.ts';
 import { csvCell } from './final-release.ts';
 
 const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const orderCode = () => `ORD-${new Date().getUTCFullYear()}-${Array.from(randomBytes(6), (b) => B32[b % 32]).join('')}`;
+export const orderCode = () => `ORD-${new Date().getUTCFullYear()}-${Array.from(randomBytes(6), (b) => B32[b % 32]).join('')}`;
 const noStore = { 'cache-control': 'no-store' };
 const adminOrigin = () => (publicMarketingOnly() && protectedAdminOrigin()) || SITE_URL;
 /** Same abuse limits as bookings: a generous per-network ceiling and a per-customer limit on the mobile. */
@@ -28,10 +29,11 @@ export const ORDER_MAX_BYTES = 8 * 1024;
 /** Everything the order needs, read fresh from the database (never from the public cache). */
 export async function storeState(req: PayloadRequest) {
   const [store, privacy, returns, controllers] = await Promise.all([
-    req.payload.findGlobal({ slug: 'store-settings', overrideAccess: true, depth: 0 }).catch((): StoreSetting | null => null),
-    req.payload.findGlobal({ slug: 'privacy-policy', overrideAccess: true, depth: 0 }).catch((): PrivacyPolicy | null => null),
-    req.payload.findGlobal({ slug: 'returns-policy', overrideAccess: true, depth: 0 }).catch((): ReturnsPolicy | null => null),
-    req.payload.find({ collection: 'catalog-controllers', draft: false, overrideAccess: true, depth: 0, limit: 20, pagination: false, req }).then((r) => r.docs).catch((): CatalogController[] => []),
+    // R10 (A2): each read names its fields (lib/public-select.ts)
+    req.payload.findGlobal({ slug: 'store-settings', select: STORE_SERVER_SELECT, overrideAccess: true, depth: 0 }).catch(() => null),
+    req.payload.findGlobal({ slug: 'privacy-policy', select: PRIVACY_FLAGS_SELECT, overrideAccess: true, depth: 0 }).catch(() => null),
+    req.payload.findGlobal({ slug: 'returns-policy', select: RETURNS_FLAGS_SELECT, overrideAccess: true, depth: 0 }).catch(() => null),
+    req.payload.find({ collection: 'catalog-controllers', select: STORE_CATALOG_SELECT, draft: false, overrideAccess: true, depth: 0, limit: 20, pagination: false, req }).then((r) => r.docs).catch(() => []),
   ]);
   const rules = storeRulesFrom(store);
   const out = {
@@ -67,7 +69,7 @@ export const storeEndpoints: Endpoint[] = [
       const v = validateOrder(b, state.rules);
       if (!v.ok) return jsonRes(422, { code: 'VALIDATION_FAILED', fieldErrors: v.errors });
       const i = v.value;
-      const existing = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, overrideAccess: true, depth: 0, limit: 1, req });
+      const existing = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, select: ORDER_PUBLIC_SELECT, overrideAccess: true, depth: 0, limit: 1, req });
       if (existing.docs[0]) return jsonRes(200, receipt(existing.docs[0], state.store, true));
       // the price is the server's: the client's prices and totals are ignored
       const priced = priceOrder(i.lines, i.governorate, state.catalog, state.rules);
@@ -85,13 +87,15 @@ export const storeEndpoints: Endpoint[] = [
           context: { system: true },
           data: {
             code, name: i.name, phone: i.phone, email: i.email, governorate: i.governorate, area: i.area, address: i.address, note: i.note,
-            items: priced.value.items, subtotalEgp: priced.value.subtotalEgp, deliveryEgp: priced.value.deliveryEgp, totalEgp: priced.value.totalEgp,
+            items: priced.value.items.map((x) => ({ kind: 'controller' as const, ...x })), subtotalEgp: priced.value.subtotalEgp, deliveryEgp: priced.value.deliveryEgp, totalEgp: priced.value.totalEgp,
             payment: i.payment, status: 'NEW', paymentStatus: 'PENDING', locale: i.locale, consentAt: new Date().toISOString(), idempotencyKey: i.idempotencyKey,
+            // R10: an online order is always a customer's website order on the customer list (the Orders hook derives these too)
+            customerType: 'customer', priceTier: 'b2c', source: 'website', discountEgp: 0, discountStatus: 'none',
             ...(customer ? { customer: customer.id } : {}),
           },
         });
       } catch (e) {
-        const again = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, overrideAccess: true, depth: 0, limit: 1, req });
+        const again = await req.payload.find({ collection: 'orders', where: { idempotencyKey: { equals: i.idempotencyKey } }, select: ORDER_PUBLIC_SELECT, overrideAccess: true, depth: 0, limit: 1, req });
         if (again.docs[0]) return jsonRes(200, receipt(again.docs[0], state.store, true));
         throw e;
       }
@@ -125,8 +129,15 @@ export const storeEndpoints: Endpoint[] = [
       const g = guard(req, 'leads.export');
       if (g) return g;
       const r = await req.payload.find({ collection: 'orders', overrideAccess: true, depth: 0, limit: 5000, pagination: false, sort: '-createdAt', req });
-      const head = ['code', 'createdAt', 'status', 'paymentStatus', 'payment', 'name', 'phone', 'email', 'governorate', 'area', 'address', 'items', 'subtotalEgp', 'deliveryEgp', 'totalEgp', 'note'];
-      const rows = r.docs.map((d) => [d.code, d.createdAt, d.status, d.paymentStatus, d.payment, d.name, d.phone, d.email, d.governorate, d.area, d.address, itemSummary(d.items ?? [], 'en'), d.subtotalEgp, d.deliveryEgp, d.totalEgp, d.note]);
+      // R10 (D5): type, price list, source, the contractor's company and the discount columns
+      const ids = [...new Set(r.docs.map((d) => (typeof d.contractor === 'object' ? d.contractor?.id : d.contractor)).filter((v): v is number => typeof v === 'number'))];
+      const companies = new Map((ids.length ? (await req.payload.find({ collection: 'contractors', where: { id: { in: ids } }, overrideAccess: true, depth: 0, limit: ids.length, pagination: false, req, select: { companyName: true } })).docs : []).map((c) => [c.id, c.companyName]));
+      const head = ['code', 'createdAt', 'status', 'paymentStatus', 'payment', 'customerType', 'priceTier', 'source', 'contractorCompany', 'name', 'phone', 'email', 'governorate', 'area', 'address', 'items', 'subtotalEgp', 'discountEgp', 'discountStatus', 'deliveryEgp', 'totalEgp', 'note'];
+      const rows = r.docs.map((d) => [
+        d.code, d.createdAt, d.status, d.paymentStatus, d.payment, d.customerType, d.priceTier, d.source,
+        companies.get((typeof d.contractor === 'object' ? d.contractor?.id : d.contractor) as number) ?? '',
+        d.name, d.phone, d.email, d.governorate, d.area, d.address, itemSummary(d.items ?? [], 'en'), d.subtotalEgp, d.discountEgp ?? 0, d.discountStatus, d.deliveryEgp, d.totalEgp, d.note,
+      ]);
       await auditRow(req, 'order.export', 'order', 'all', undefined, { rows: rows.length });
       const csv = '﻿' + [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
       return new Response(csv, { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="otonom-orders-${cairoDay()}.csv"`, ...noStore } });
@@ -135,13 +146,14 @@ export const storeEndpoints: Endpoint[] = [
 ];
 
 /** What the customer gets back: the code, the server's totals, and the wallet details for the chosen method. */
-function receipt(o: Order, store: StoreSetting | null, replay: boolean) {
+function receipt(o: Pick<Order, 'id' | 'code' | 'items' | 'subtotalEgp' | 'deliveryEgp' | 'totalEgp' | 'payment' | 'locale'> & Partial<Order>, store: Pick<StoreSetting, 'vodafoneNumber' | 'instapayHandle'> | null, replay: boolean) {
   // R6: the signed «تابع طلبك» link and, on a fresh order, the claim that lets this browser save it to an account
   const r6 = { trackUrl: trackPath(o.locale ?? 'ar', o.code), ...(replay ? {} : { claim: claimToken(o.id) }) };
   const pay = o.payment === 'vodafone_cash' ? { vodafoneNumber: store?.vodafoneNumber || null } : o.payment === 'instapay' ? { instapayHandle: store?.instapayHandle || null } : {};
   return {
     code: o.code,
-    items: (o.items ?? []).map((x) => ({ model: x.model, qty: x.qty, unitEgp: x.unitEgp, lineEgp: x.lineEgp })),
+    // R10: an online order has controller lines only; a package line (a team order) carries its package instead
+    items: (o.items ?? []).map((x) => (x.kind === 'package' ? { model: null, packageId: x.packageId ?? null, qty: x.qty, unitEgp: x.unitEgp, lineEgp: x.lineEgp } : { model: x.model, qty: x.qty, unitEgp: x.unitEgp, lineEgp: x.lineEgp })),
     subtotalEgp: o.subtotalEgp, deliveryEgp: o.deliveryEgp, totalEgp: o.totalEgp, payment: o.payment, ...pay,
     ...r6,
     ...(replay ? { replay: true } : {}),

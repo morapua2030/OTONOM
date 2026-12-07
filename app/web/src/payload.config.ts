@@ -10,10 +10,14 @@ import { cmsPoolMax, POOL_CONNECT_TIMEOUT_MS } from '@otonom/domain';
 import { collections } from './collections/index.ts';
 import { Settings } from './globals/Settings.ts';
 import { siteContentGlobals } from './collections/SiteContent.ts';
+import { PriceList } from './collections/Pricing.ts';
 import { endpoints } from './endpoints/index.ts';
 import { finalReleaseEndpoints } from './endpoints/final-release.ts';
 import { storeEndpoints } from './endpoints/store.ts';
 import { customerEndpoints } from './endpoints/customer.ts';
+import { contractorEndpoints } from './endpoints/contractors.ts';
+import { priceEndpoints } from './endpoints/prices.ts';
+import { staffOrderEndpoints } from './endpoints/staff-orders.ts';
 import { cmsConnString, payloadSecret, SITE_URL, trustedCsrfOrigins } from './lib/server.ts';
 import { protectedAdminOrigin, publicMarketingOnly } from './lib/deployment.ts';
 import { blobStorageEnabled } from './lib/blob-origin.ts';
@@ -58,6 +62,14 @@ export default buildConfig({
         productDrafts: { Component: '/components/admin/ProductDraftsView#ProductDraftsView', path: '/product-drafts', exact: true },
         accountSecurity: { Component: '/components/admin/AccountSecurityView#AccountSecurityView', path: '/account-security', exact: true },
         sales: { Component: '/components/admin/SalesView#SalesView', path: '/sales', exact: true },
+        // R10 (B): the two price lists (every staff role sees them; the Save is POST /api/prices)
+        prices: { Component: '/components/admin/PricesView#PricesView', path: '/prices', exact: true },
+        // R10 (D2): «طلبية جديدة» (leads.write; saved by POST /api/staff-orders); ?contractor=<id> preselects one
+        newOrder: { Component: '/admin-ui/orders/NewOrderView#NewOrderView', path: '/new-order', exact: true },
+        // R10 (E): bare A4 pages (no menu) that open the print dialog: ?tier=b2c|b2b&lang=ar|en (any staff) and
+        // ?order=<id>&lang=ar|en (leads.read). Private + noindex headers in src/proxy.ts (lib/print-paths.ts).
+        priceSheet: { Component: '/admin-ui/print/PriceSheetView#PriceSheetView', path: '/price-sheet', exact: true },
+        orderQuote: { Component: '/admin-ui/print/QuoteView#QuoteView', path: '/quote', exact: true },
       },
     },
     meta: {
@@ -77,8 +89,8 @@ export default buildConfig({
   // connection and concurrent saves could deadlock the pool. Without locking a save uses only its own transaction.
   // Trade-off: the admin no longer warns that someone else is editing the same document.
   collections: collections.map((collection) => ({ ...collection, lockDocuments: false as const })),
-  globals: [Settings, ...siteContentGlobals].map((global) => ({ ...global, lockDocuments: false as const })),
-  endpoints: [...endpoints, ...finalReleaseEndpoints, ...storeEndpoints, ...customerEndpoints],
+  globals: [Settings, ...siteContentGlobals, PriceList].map((global) => ({ ...global, lockDocuments: false as const })),
+  endpoints: [...endpoints, ...finalReleaseEndpoints, ...storeEndpoints, ...customerEndpoints, ...contractorEndpoints, ...priceEndpoints, ...staffOrderEndpoints],
   // expected business-rule refusals are not server faults (see lib/errors.ts BusinessRuleError)
   // custom error name (not in Payload's ErrorName union) — matched at runtime by err.name in logError
   loggingLevels: { BusinessRuleError: 'info' } as Record<string, 'info'>,

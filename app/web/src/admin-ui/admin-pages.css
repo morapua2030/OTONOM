@@ -61,6 +61,10 @@ html[dir='rtl' i] .otn-flip { transform: scaleX(-1); }
 .otn-icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--otn-navy); border-radius: 9999px; background: var(--otn-card); color: var(--otn-navy); }
 .otn-icon-btn .otn-icon { width: 18px; height: 18px; }
 .otn-icon-btn:hover { background: var(--otn-ice); color: var(--otn-navy); }
+/* R10 contractors: the owner's export above the list, and the orders block on one contractor */
+.otn-list-tools { margin-block: 4px 16px; }
+.otn-contractor-orders { margin-block: 8px 24px; }
+.otn-contractor-orders .otn-card { max-width: 420px; }
 
 /* ---------- One booking (M7) ---------- */
 .otn-lead-top { display: grid; gap: 10px; margin-bottom: 8px; }

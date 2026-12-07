@@ -3,7 +3,8 @@ import { LEAD_STATUSES } from '@/lib/leads.ts';
 import { metricsSummary, type MetricEvent } from '@/lib/metrics.ts';
 import { egp, ORDER_STATUSES } from '@/lib/store.ts';
 import { domainDb } from '@/lib/server.ts';
-import { EVENT_COPY, LEAD_PACKAGE_COPY, LEAD_STATUS_COPY, PAGE, pick, SALES_V } from '@/admin-ui/copy.ts';
+import { cairoPeriodStarts, CONFIRMED_STATUSES, confirmedSplit, topContractors, type NumbersRow } from '@/lib/order-pricing.ts';
+import { EVENT_COPY, LEAD_PACKAGE_COPY, LEAD_STATUS_COPY, ORDER_R10, PAGE, pick, SALES_V } from '@/admin-ui/copy.ts';
 import { count as fmt } from '@/admin-ui/format.ts';
 import { NoAccess, StaffShell, staffOf, viewLang } from './shell.tsx';
 import s from './staff.module.css';
@@ -36,14 +37,24 @@ export async function SalesView(props: AdminViewServerProps) {
     ]);
     leads = { newToday, waiting, byStatus: LEAD_STATUSES.map((st, i) => [pick(LEAD_STATUS_COPY[st.value].label, lang), byStatus[i] ?? 0]) };
   }
-  // R5: orders by status and this month's confirmed total (confirmed, shipped or delivered)
-  let orders: { byStatus: Array<[string, number]>; monthTotal: number } | null = null;
+  // R5: orders by status and this month's confirmed total (confirmed, shipped or delivered). R10 (D6): the month split
+  // into customers (website + team customer orders) and contractors, and the top 5 contractors this year (Cairo time).
+  let orders: { byStatus: Array<[string, number]>; monthTotal: number; split: ReturnType<typeof confirmedSplit>; top: Array<{ id: string; name: string; total: number; count: number }> } | null = null;
   if (staff.can('leads.read')) {
-    const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+    const { month, year } = cairoPeriodStarts();
     const counts = await Promise.all(ORDER_STATUSES.map((st) => payload.count({ collection: 'orders', where: { status: { equals: st.value } }, overrideAccess: true }).then((r) => r.totalDocs).catch(() => 0)));
-    const confirmed = await payload.find({ collection: 'orders', where: { and: [{ status: { in: ['CONFIRMED', 'SHIPPED', 'DELIVERED'] } }, { createdAt: { greater_than_equal: month.toISOString() } }] }, overrideAccess: true, depth: 0, limit: 5000, pagination: false, select: { totalEgp: true } }).then((r) => r.docs as Array<{ totalEgp?: number | null }>).catch((): Array<{ totalEgp?: number | null }> => []);
-    orders = { byStatus: ORDER_STATUSES.map((st, i) => [lang === 'ar' ? st.ar : st.en, counts[i] ?? 0]), monthTotal: confirmed.reduce((sum, d) => sum + (typeof d.totalEgp === 'number' ? d.totalEgp : 0), 0) };
+    const confirmed = await payload.find({ collection: 'orders', where: { and: [{ status: { in: [...CONFIRMED_STATUSES] } }, { createdAt: { greater_than_equal: month } }] }, overrideAccess: true, depth: 0, limit: 5000, pagination: false, select: { totalEgp: true, status: true, customerType: true } }).then((r) => r.docs as NumbersRow[]).catch((): NumbersRow[] => []);
+    const yearRows = await payload.find({ collection: 'orders', where: { and: [{ customerType: { equals: 'contractor' } }, { status: { in: [...CONFIRMED_STATUSES] } }, { createdAt: { greater_than_equal: year } }] }, overrideAccess: true, depth: 0, limit: 10000, pagination: false, select: { totalEgp: true, status: true, customerType: true, contractor: true } }).then((r) => r.docs as NumbersRow[]).catch((): NumbersRow[] => []);
+    const top = topContractors(yearRows, 5);
+    const names = top.length ? new Map((await payload.find({ collection: 'contractors', where: { id: { in: top.map((x) => Number(x.id)) } }, overrideAccess: true, depth: 0, limit: 5, pagination: false, select: { companyName: true } }).then((r) => r.docs).catch(() => [])).map((c) => [String(c.id), c.companyName])) : new Map<string, string>();
+    orders = {
+      byStatus: ORDER_STATUSES.map((st, i) => [lang === 'ar' ? st.ar : st.en, counts[i] ?? 0]),
+      monthTotal: confirmed.reduce((sum, d) => sum + (typeof d.totalEgp === 'number' ? d.totalEgp : 0), 0),
+      split: confirmedSplit(confirmed),
+      top: top.map((x) => ({ ...x, name: names.get(x.id) ?? `#${x.id}` })),
+    };
   }
+  const r10 = (k: keyof typeof ORDER_R10) => pick(ORDER_R10[k], lang);
   const metrics = staff.can('metrics.read') ? await metricsSummary(domainDb()).catch(() => null) : null;
   return (
     <StaffShell {...shell}>
@@ -73,6 +84,22 @@ export async function SalesView(props: AdminViewServerProps) {
           <div className={s.grid}>
             <div className={s.card}><span className={s.muted}>{lang === 'ar' ? 'المؤكد الشهر ده' : 'Confirmed this month'}</span><strong className={s.securityValue} data-testid="sales-orders-month">{egp(orders.monthTotal, lang)}</strong></div>
           </div>
+          <h3>{r10('split')}</h3>
+          <div className={s.grid} data-testid="numbers-split">
+            <div className={s.card} data-testid="numbers-split-customers"><span className={s.muted}>{r10('customers')}</span><strong className={s.securityValue} data-value={orders.split.customers.total}>{egp(orders.split.customers.total, lang)}</strong><span className={s.muted}>{r10('ordersCount')}: <span data-testid="numbers-split-customers-count">{fmt(orders.split.customers.count)}</span></span></div>
+            <div className={s.card} data-testid="numbers-split-contractors"><span className={s.muted}>{r10('contractors')}</span><strong className={s.securityValue} data-value={orders.split.contractors.total}>{egp(orders.split.contractors.total, lang)}</strong><span className={s.muted}>{r10('ordersCount')}: <span data-testid="numbers-split-contractors-count">{fmt(orders.split.contractors.count)}</span></span></div>
+          </div>
+          <h3>{r10('topContractors')}</h3>
+          {orders.top.length ? (
+            <div className={s.tableWrap}>
+              <table className={s.table} data-testid="numbers-top-contractors">
+                <thead><tr><th scope="col">{r10('company')}</th><th scope="col">{r10('confirmedTotal')}</th><th scope="col">{r10('ordersCount')}</th></tr></thead>
+                <tbody>{orders.top.map((c) => <tr key={c.id}><td data-label={r10('company')}><a href={`/admin/collections/contractors/${encodeURIComponent(c.id)}`}>{c.name}</a></td><td data-label={r10('confirmedTotal')}>{egp(c.total, lang)}</td><td data-label={r10('ordersCount')}>{fmt(c.count)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          ) : (
+            <p className={s.muted} data-testid="numbers-top-contractors">{r10('noneYet')}</p>
+          )}
           <div className={s.tableWrap}>
             <table className={s.table}>
               <thead><tr><th scope="col">{t('status')}</th><th scope="col">{lang === 'ar' ? 'طلبات' : 'Orders'}</th></tr></thead>

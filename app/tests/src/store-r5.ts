@@ -2,7 +2,7 @@
 // - store off (as shipped: texts not approved) → /cart, /checkout, /legal/returns 404, POST /api/order 404, no price;
 // - the OWNER approves the privacy text (with its orders part) and the returns text in the admin API → the store opens;
 // - real browser flow in Arabic and English: product → add to cart → cart (quantity) → checkout → thank-you with the code;
-//   the stored order is priced by the server (8,000 per 16R), its alert is SENT (R5.1: the team e-mail via the local test provider; no Telegram or WhatsApp env here);
+//   the stored order is priced by the server (9,000 per 16R, the R10 customer price), its alert is SENT (R5.1: the team e-mail via the local test provider; no Telegram or WhatsApp env here);
 // - API: a tampered total/price is ignored, an unavailable board is refused (409), a switched-off payment method is
 //   refused (422), honeypot answers 202 and stores nothing;
 // - everything is switched back at the end.
@@ -92,8 +92,8 @@ async function main() {
       await p.screenshot(`${locale}-390-thanks.png`);
       const row = code ? await orderRow(code) : null;
       rec.add(`R5-FLOW-${locale}`, 'STORE', `${locale}: product price → add to cart ×2 → cart → checkout (2 of 3 methods offered) → thank-you with an ORD- code; the order is priced by the server, alert SENT by the team e-mail`,
-        /8,000/.test(price) && qty === '2' && /16,000/.test(sub) && /16,000/.test(total) && methods === 2 && /^ORD-\d{4}-[A-Z0-9]{6}$/.test(code)
-          && Number(row?.total_egp) === 16000 && Number(row?.delivery_egp) === 0 && row?.alert_status === 'SENT' && row?.status === 'NEW' && row?.payment_status === 'PENDING' && p.issues.length === 0,
+        /9,000/.test(price) && qty === '2' && /18,000/.test(sub) && /18,000/.test(total) && methods === 2 && /^ORD-\d{4}-[A-Z0-9]{6}$/.test(code)
+          && Number(row?.total_egp) === 18000 && Number(row?.delivery_egp) === 0 && row?.alert_status === 'SENT' && row?.status === 'NEW' && row?.payment_status === 'PENDING' && p.issues.length === 0,
         { price, qty, sub, total, methods, code, row, issues: p.issues.slice(0, 3) });
       await p.close();
     }
@@ -107,7 +107,7 @@ async function main() {
   await sleep(3200);
   const tampered = await anon.post('/api/order', order(t, { totalEgp: 1, subtotalEgp: 1, lines: [{ model: '16r', qty: 1, unitEgp: 1, priceEgp: 1 }] }), { 'x-forwarded-for': ip() });
   const tRow = tampered.json?.code ? await orderRow(tampered.json.code) : null;
-  rec.add('R5-TAMPER', 'STORE', 'a tampered client price or total is ignored: the server stores and answers 8,000 for one 16R', tampered.status === 201 && tampered.json?.totalEgp === 8000 && Number(tRow?.total_egp) === 8000, { status: tampered.status, body: tampered.json, row: tRow });
+  rec.add('R5-TAMPER', 'STORE', 'a tampered client price or total is ignored: the server stores and answers 9,000 for one 16R', tampered.status === 201 && tampered.json?.totalEgp === 9000 && Number(tRow?.total_egp) === 9000, { status: tampered.status, body: tampered.json, row: tRow });
   await su.query(`UPDATE cms.catalog_controllers SET available = false WHERE model = '4r'`);
   const unavailable = await anon.post('/api/order', order(t, { lines: [{ model: '4r', qty: 1 }] }), { 'x-forwarded-for': ip() });
   await su.query(`UPDATE cms.catalog_controllers SET available = true WHERE model = '4r'`);

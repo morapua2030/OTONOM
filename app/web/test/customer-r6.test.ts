@@ -33,7 +33,7 @@ test('stepper: done before the current status, current highlighted, delivered al
 });
 
 test('track view never carries the address, the full mobile or the e-mail', () => {
-  const v = trackView({ code: CODE, status: 'NEW', createdAt: 'a', items: [{ model: '16r', qty: 2, lineEgp: 16000 }], totalEgp: 16000, deliveryEgp: 0, payment: 'cod', governorate: 'giza', phone: '+201012345678', address: '1 Secret St', email: 'x@example.com' } as Parameters<typeof trackView>[0]);
+  const v = trackView({ code: CODE, status: 'NEW', createdAt: 'a', items: [{ model: '16r', qty: 2, lineEgp: 18000 }], totalEgp: 18000, deliveryEgp: 0, payment: 'cod', governorate: 'giza', phone: '+201012345678', address: '1 Secret St', email: 'x@example.com' } as Parameters<typeof trackView>[0]);
   const json = JSON.stringify(v);
   assert.equal(v.phone, '+2010•••••678');
   assert.equal(/Secret|example\.com|12345/.test(json), false, json);

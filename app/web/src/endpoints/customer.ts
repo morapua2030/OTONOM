@@ -15,6 +15,7 @@ import {
   readChallenge, readSession, sealed, SESSION_DAYS, sessionToken, setCookie, trackTokenOk, trackView, unseal,
 } from '../lib/customer.ts';
 import { storeState } from './store.ts';
+import { ORDER_PUBLIC_SELECT } from '../lib/public-select.ts';
 
 const noStore = { 'cache-control': 'no-store' };
 export const TRACK_IP_LIMIT = 30;
@@ -45,7 +46,7 @@ export async function currentCustomer(req: PayloadRequest): Promise<Customer | n
 }
 
 async function linkOrder(req: PayloadRequest, orderId: string, customerId: number) {
-  const o = await req.payload.findByID({ collection: 'orders', id: orderId, overrideAccess: true, depth: 0, req }).catch(() => null);
+  const o = await req.payload.findByID({ collection: 'orders', id: orderId, select: { customer: true }, overrideAccess: true, depth: 0, req }).catch(() => null);
   if (!o || o.customer) return false;
   await req.payload.update({ collection: 'orders', id: orderId, data: { customer: customerId }, overrideAccess: true, req, context: { system: true } });
   await auditRow(req, 'order.claimed', 'order', orderId, undefined, { customer: String(customerId) });
@@ -101,7 +102,8 @@ export const customerEndpoints: Endpoint[] = [
       if (!ORDER_CODE_RE.test(code)) return jsonRes(404, { code: 'NOT_FOUND' });
       const pc = await rateLimit(`track-code:${code}`, TRACK_CODE_LIMIT, 60 * 60_000);
       if (!pc.allowed) return limited(pc.retryAfterSec);
-      const found = await req.payload.find({ collection: 'orders', where: { code: { equals: code } }, overrideAccess: true, depth: 0, limit: 1, req });
+      // R10 (A2): only the order's own public fields are read (never the price list, type, contractor or discount state)
+      const found = await req.payload.find({ collection: 'orders', where: { code: { equals: code } }, select: ORDER_PUBLIC_SELECT, overrideAccess: true, depth: 0, limit: 1, req });
       const o = found.docs[0];
       const byLink = b.t !== undefined && trackTokenOk(code, b.t);
       const byPhone = !byLink && !!o && egyptianMobile(b.phone) === o.phone;
@@ -255,7 +257,7 @@ export const customerEndpoints: Endpoint[] = [
       const c = await currentCustomer(req);
       if (!c) return jsonRes(401, { code: 'SIGNED_OUT' });
       // the orders stay for the business, unlinked; the customer record goes
-      const mine = await req.payload.find({ collection: 'orders', where: { customer: { equals: c.id } }, overrideAccess: true, depth: 0, limit: 500, pagination: false, req });
+      const mine = await req.payload.find({ collection: 'orders', where: { customer: { equals: c.id } }, select: { customer: true }, overrideAccess: true, depth: 0, limit: 500, pagination: false, req });
       for (const o of mine.docs) await req.payload.update({ collection: 'orders', id: o.id, data: { customer: null }, overrideAccess: true, req, context: { system: true } });
       await req.payload.delete({ collection: 'customers', id: c.id, overrideAccess: true, req, context: { system: true } });
       return withCookies(jsonRes(200, { ok: true }), [clearCookie(CUSTOMER_COOKIE)]);

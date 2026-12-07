@@ -219,7 +219,7 @@ async function main() {
     await gate.waitFor(`document.querySelector('[data-testid="sim-pkg"]')?.textContent === 'Premium'`, 5000).catch(() => null);
     await sleep(400);
     const after = await gate.eval<any>(`({ pkg: document.querySelector('[data-testid="sim-pkg"]')?.textContent, lock: document.querySelector('[data-testid="sim-lock"]')?.getAttribute('aria-checked'), upsell: !!document.querySelector('[data-testid="sim-upsell"]'), door: document.querySelector('[data-testid="sim-door"]')?.textContent, nightLocked: document.querySelectorAll('.sim-routine[data-routine="night"] .sim-act[data-locked="true"]').length })`);
-    add('try-premium-gating-upsell', before === 'Essential' && up.routine === 'leave' && /Premium \(44,000 ج\.م\)/.test(up.text ?? '') && up.locked === 1, up);
+    add('try-premium-gating-upsell', before === 'Essential' && up.routine === 'leave' && /Premium \(46,900 ج\.م\)/.test(up.text ?? '') && up.locked === 1, up);
     add('try-add-lock-recommends-premium', after.pkg === 'Premium' && after.lock === 'true' && !after.upsell && after.nightLocked === 0 && /القفل الذكي/.test(after.door ?? ''), after);
     add('try-gating-browser-errors', cleanIssues(gate.issues).length === 0, cleanIssues(gate.issues));
     await gate.close();

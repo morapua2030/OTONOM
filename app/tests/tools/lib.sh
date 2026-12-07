@@ -53,6 +53,8 @@ clone_create() {
   (cd "$APP/packages/domain" && OTONOM_DB="$CLONE_DB" npx --no-install tsx -e "import('./src/migrate.ts').then(async (m) => console.log(JSON.stringify(await m.migrate())))" > "$out/database-migrate.log" 2>&1) || { echo "clone domain migration failed"; return 2; }
   (cd "$APP/web" && OTONOM_DB="$CLONE_DB" npx --no-install payload migrate < /dev/null > "$out/payload-migrate.log" 2>&1) || { echo "clone Payload migration failed"; return 2; }
   (cd "$APP/web" && OTONOM_DB="$CLONE_DB" npx --no-install tsx scripts/seed-site-content.ts < /dev/null > "$out/content-seed.log" 2>&1) || { echo "clone content seed failed"; return 2; }
+  # R10: the price-list seed runs right after the migration, exactly as the guarded production build does
+  (cd "$APP/web" && OTONOM_DB="$CLONE_DB" npx --no-install tsx scripts/r10-seed-prices.ts < /dev/null > "$out/r10-seed.log" 2>&1) || { echo "clone R10 price seed failed"; return 2; }
   PGHOST=127.0.0.1 PGPORT=5433 PGUSER=spike_admin PGPASSWORD="$(cat "$PG_PW_FILE")" "$PG/psql.exe" -q -d "$CLONE_DB" -c 'DELETE FROM domain.rate_limits' > /dev/null 2>&1
   echo $(( $(date +%s) - t0 )) > "$out/clone-seconds.txt"
 }

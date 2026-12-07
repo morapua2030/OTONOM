@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { contentSecurityPolicy } from './lib/csp.ts';
 import { adminPathRequiresSessionCookie, isUnknownLocalePath, legacyRouteRedirect, marketingDecision, publicMarketingOnly } from './lib/deployment.ts';
+import { isPrintPath, PRINT_HEADERS } from './lib/print-paths.ts';
 
 function secured(response: NextResponse, policy: string, noindex = false) {
   response.headers.set('Content-Security-Policy', policy);
@@ -78,6 +79,8 @@ export function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // R10 (E): the printable price sheets and quotes are staff-only pages with prices: never cached, never indexed
+  if (isPrintPath(request.nextUrl.pathname)) for (const [name, value] of Object.entries(PRINT_HEADERS)) response.headers.set(name, value);
   return secured(response, policy, noindex);
 }
 

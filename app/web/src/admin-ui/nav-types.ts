@@ -4,10 +4,10 @@ import type { Permission } from '@otonom/domain';
 export type NavPageKey =
   | 'home' | 'leads' | 'siteNumbers' | 'packages' | 'controllers' | 'media' | 'announcement' | 'faqs' | 'contact'
   | 'simRoutines' | 'simRules' | 'privacy' | 'bookingForm' | 'users' | 'accountSecurity' | 'reports' | 'settings' | 'hidden'
-  | 'orders' | 'returns' | 'store' | 'customers';
+  | 'orders' | 'returns' | 'store' | 'customers' | 'contractors' | 'prices';
 export type NavIcon =
   | 'home' | 'inbox' | 'chart' | 'box' | 'chip' | 'image' | 'megaphone' | 'help' | 'phone' | 'route' | 'sliders'
-  | 'shield' | 'form' | 'users' | 'lock' | 'report' | 'gear' | 'eyeOff' | 'cart';
+  | 'shield' | 'form' | 'users' | 'lock' | 'report' | 'gear' | 'eyeOff' | 'cart' | 'briefcase' | 'tag';
 
 export type NavPage = {
   key: NavPageKey;

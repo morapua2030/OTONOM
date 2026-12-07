@@ -19,6 +19,7 @@ import { REQUIRES, SEED_REQUIRES, SEED_STEPS, STEP_DEVICES, STEP_ROOMS, type Req
 import { PRIVACY_DRAFT } from './privacy-draft.ts';
 import { SITE_CONTENT_TAG } from './content-workflow.ts';
 import { DEFAULT_PRICES, storeRulesFrom, storeVisible, validPrice, type Governorate, type PaymentMethod } from './store.ts';
+import { ANNOUNCEMENT_SELECT, CONTACT_SELECT, CONTROLLERS_SELECT, FAQS_SELECT, INTAKE_SELECT, PACKAGES_SELECT, PRIVACY_SELECT, RETURNS_SELECT, ROUTINES_SELECT, SIM_RULES_SELECT, STORE_PUBLIC_SELECT } from './public-select.ts';
 
 export type Pair = { ar: string; en: string };
 /** An approved admin-uploaded image (owner 2026-11-15): its URL, bilingual alt text and intrinsic size. */
@@ -264,24 +265,25 @@ const READ_TIMEOUT_MS = 6000;
 async function readPublished(): Promise<SiteContent> {
   const [{ getPayload }, { default: config }] = await Promise.all([import('payload'), import('@payload-config')]);
   const payload = await getPayload({ config });
-  const list = (collection: string, withMedia = false) =>
+  // R10 (A2): every read names its fields (lib/public-select.ts), so nothing else stored on a document reaches the site.
+  const list = (collection: string, select: Record<string, unknown>, withMedia = false) =>
     payload
       // Controllers populate their photo (read access applies: only APPROVED media) with both alt languages.
-      .find({ collection: collection as any, draft: false, overrideAccess: false, depth: withMedia ? 1 : 0, ...(withMedia ? { locale: 'all' } : {}), limit: 200, pagination: false } as any)
+      .find({ collection: collection as any, select, draft: false, overrideAccess: false, depth: withMedia ? 1 : 0, ...(withMedia ? { locale: 'all' } : {}), limit: 200, pagination: false } as any)
       .then((r: any) => r.docs as any[]);
-  const global = (slug: string, overrideAccess = false) => payload.findGlobal({ slug: slug as any, draft: false, overrideAccess, depth: 0 } as any).catch(() => null);
+  const global = (slug: string, select: Record<string, unknown>, overrideAccess = false) => payload.findGlobal({ slug: slug as any, select, draft: false, overrideAccess, depth: 0 } as any).catch(() => null);
   const [pk, ct, rt, fq, contact, ann, rules, privacy, intake, store, returns] = await Promise.all([
-    list('catalog-packages'),
-    list('catalog-controllers', true),
-    list('sim-routines'),
-    list('service-faqs'),
-    global('contact-settings'),
-    global('announcement'),
-    global('sim-rules'),
-    global('privacy-policy'),
-    global('intake-settings', true), // staff-only read access; only the on/off value is used
-    global('store-settings', true), // staff-only read access; only the public parts are used (storeFrom)
-    global('returns-policy'),
+    list('catalog-packages', PACKAGES_SELECT),
+    list('catalog-controllers', CONTROLLERS_SELECT, true),
+    list('sim-routines', ROUTINES_SELECT),
+    list('service-faqs', FAQS_SELECT),
+    global('contact-settings', CONTACT_SELECT),
+    global('announcement', ANNOUNCEMENT_SELECT),
+    global('sim-rules', SIM_RULES_SELECT),
+    global('privacy-policy', PRIVACY_SELECT),
+    global('intake-settings', INTAKE_SELECT, true), // staff-only read access; only the on/off value is used
+    global('store-settings', STORE_PUBLIC_SELECT, true), // staff-only read access; only the public parts are read (storeFrom)
+    global('returns-policy', RETURNS_SELECT),
   ]);
   return mergeContent({ packages: pk, controllers: ct, routines: rt, faqs: fq, contact, announcement: ann, simRules: rules, privacy, intake, store: store as unknown as Parameters<typeof storeFrom>[0], returns: returns as unknown as Parameters<typeof returnsFrom>[0] });
 }
@@ -331,8 +333,9 @@ export async function loadSiteContent(): Promise<SiteContent> {
     if (!cachedLoader) {
       const { unstable_cache } = await import('next/cache');
       // The cache key carries the database name, so servers sharing one build but pointing at different databases (test
-      // clones, a restored backup) never read each other's snapshot.
-      cachedLoader = unstable_cache(() => withTimeout(readPublished(), READ_TIMEOUT_MS), ['site-content-v2', `db:${process.env.OTONOM_DB ?? 'default'}`], { tags: [SITE_CONTENT_TAG], revalidate: 300 });
+      // clones, a restored backup) never read each other's snapshot. R10: v3 — the snapshot now has explicit field
+      // lists (public-select.ts) and the new prices, so a deployment never reads a snapshot written by older code.
+      cachedLoader = unstable_cache(() => withTimeout(readPublished(), READ_TIMEOUT_MS), ['site-content-v3', `db:${process.env.OTONOM_DB ?? 'default'}`], { tags: [SITE_CONTENT_TAG], revalidate: 300 });
     }
     const content = await cachedLoader();
     setActiveContact({ phoneE164: content.contact.phoneE164, whatsappE164: content.contact.whatsappE164, address: content.contact.address });

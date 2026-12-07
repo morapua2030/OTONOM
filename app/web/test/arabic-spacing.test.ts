@@ -45,6 +45,6 @@ test('Arabic copy never glues an Arabic letter to a Latin/number run without a s
 
 test('Arabic pages use Latin digits for prices and figures (design v2)', () => {
   const ARABIC_INDIC = /[٠-٩۰-۹]/;
-  for (const value of [formatPackagePrice(44_000, 'ar'), formatPackageAmount(44_000), formatNumber(1234, 'ar')]) assert.doesNotMatch(value, ARABIC_INDIC, value);
-  assert.equal(formatPackageAmount(44_000), '44,000');
+  for (const value of [formatPackagePrice(46_900, 'ar'), formatPackageAmount(46_900), formatNumber(1234, 'ar')]) assert.doesNotMatch(value, ARABIC_INDIC, value);
+  assert.equal(formatPackageAmount(46_900), '46,900');
 });

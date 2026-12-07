@@ -161,7 +161,7 @@ test('site content: every section falls back on its own; invalid admin data neve
   assert.deepEqual(mergeContent({}).packages, DEFAULT_SITE_CONTENT.packages);
   assert.equal(mergeContent({}).fromAdmin.length, 0);
   const good = SMART_HOME_PACKAGES.map((p, i) => ({ packageId: p.id, nameAr: p.name.ar, nameEn: p.name.en, priceEgp: p.priceEgp + 1000, mostComplete: !!p.badge, badgeAr: p.badge?.ar, badgeEn: p.badge?.en, items: p.items.map((it) => ({ key: it.key, nameAr: it.name.ar, nameEn: it.name.en, quantity: it.quantity, model: it.model })), order: i, active: true }));
-  assert.equal(packagesFrom(good)?.[0]?.priceEgp, 45_000);
+  assert.equal(packagesFrom(good)?.[0]?.priceEgp, 47_900); // R10: Premium 46,900 + 1,000
   const bad = good.map((p, i) => (i === 0 ? { ...p, priceEgp: 12.5 } : p));
   const m = mergeContent({ packages: bad, contact: { _status: 'published', phoneE164: 'abc', whatsappE164: '+201090721847', addressAr: 'x', addressEn: 'y' } });
   assert.deepEqual(m.packages, DEFAULT_SITE_CONTENT.packages, 'an invalid price keeps the built-in packages');

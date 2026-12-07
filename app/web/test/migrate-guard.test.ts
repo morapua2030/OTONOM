@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { checkStatus, migrateDecision, MUST_BE_DONE, parseStatus, verifyR8, type R8Checks } from '../src/lib/migrate-guard.ts';
+import { checkStatus, migrateDecision, MUST_BE_DONE, parseStatus, SEED_STEPS, verifyR8, type R8Checks } from '../src/lib/migrate-guard.ts';
 
 // R6 guarded build-time migration: off unless switched on in a Vercel Production build; exactly one expected pending.
 const R6 = '20261129_161700_r6_customer';
@@ -66,8 +66,20 @@ test('R8 gate: everything present, 9 routines with steps, no row lost, routines 
 
 test('the build runner seeds only behind the decision and never echoes the child scripts', () => {
   const src = readFileSync(new URL('../scripts/migrate-on-build.ts', import.meta.url), 'utf8');
-  assert.match(src, /if \(seed\) \{\n  pre = checks\('before'\);/);
-  assert.match(src, /if \(seed && pre\) \{\n  const s = tsx\('scripts\/r8-seed-routines\.ts'\);/);
+  // R10: the seed steps are table-driven (SEED_STEPS); the runner still checks, migrates and seeds only behind the decision
+  assert.match(src, /const step = seed \? seedStep\(seed\) : null;/);
+  assert.match(src, /if \(seed && step\) \{\n  pre = checks\(step\.checksScript, 'before'\);/);
+  assert.match(src, /if \(seed && step && pre\) \{\n  const s = tsx\(step\.seedScript\);/);
+  assert.equal(SEED_STEPS['r8-routines'].seedScript, 'scripts/r8-seed-routines.ts');
+  assert.equal(SEED_STEPS['r8-routines'].checksScript, 'scripts/r8-db-checks.ts');
+  assert.equal(SEED_STEPS['r8-routines'].verify, verifyR8);
   assert.doesNotMatch(src, /process\.env\.[A-Z_]+\}/, 'no env value in a log line');
   assert.doesNotMatch(src, /say\([^)]*\.last\b/, 'the child output is never printed');
+});
+
+test('R8 seed report → one log line of counts (the child’s own words are never echoed)', () => {
+  const step = SEED_STEPS['r8-routines'];
+  const report = { routines: 9, missing: [], report: { morning: ['steps:3', 'requires:none'], guests: ['kept'], travel: ['triggerAr', 'triggerEn'], pump: ['SKIPPED: has an unpublished draft'] } };
+  assert.deepEqual(step.readSeed(JSON.stringify(report)), { ok: true, line: 'routines 9, missing 0, filled 1 (3 steps), trigger texts 2, kept 1, skipped 1' });
+  assert.equal(step.readSeed('not json').ok, false);
 });

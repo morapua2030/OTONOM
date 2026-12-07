@@ -6,7 +6,7 @@ import { leadsNotifyList, leadsNotifyTo, sendTeamMail } from '../src/lib/notify-
 // R5.1 alerts: mocked fetch only, never a real Telegram or Resend call. The token is built at run time (no literal).
 const TOKEN = '1'.repeat(9) + ':' + 'A'.repeat(35);
 const TG = { OTONOM_TELEGRAM_BOT_TOKEN: TOKEN, OTONOM_TELEGRAM_CHAT_IDS: '111, 222 ,bad,111' } as unknown as NodeJS.ProcessEnv;
-const ORDER = { code: 'ORD-2026-ABCDEF', items: [{ model: '16r', qty: 2 }, { model: '4r', qty: 1 }], totalEgp: 20000, phone: '+201000000077', governorate: 'الجيزة', payment: 'cod' };
+const ORDER = { code: 'ORD-2026-ABCDEF', items: [{ model: '16r', qty: 2 }, { model: '4r', qty: 1 }], totalEgp: 22500, phone: '+201000000077', governorate: 'الجيزة', payment: 'cod' };
 const LINK = 'https://admin.example/admin/collections/orders/7';
 type Seen = { url: string; body: { chat_id: string; text: string; parse_mode?: string; reply_markup?: { inline_keyboard: Array<Array<{ text: string; url: string }>> } } };
 const recorder = (ok: (n: number) => boolean) => {
@@ -27,7 +27,7 @@ test('Telegram: config needs a token and numeric chat ids (deduped)', () => {
 
 test('Telegram: plain-text order and booking messages, one «افتح الطلب» button on https only', () => {
   const text = orderTelegramText(ORDER);
-  assert.deepEqual(text.split('\n'), ['طلب جديد ORD-2026-ABCDEF', 'البوردات: 2× 16R، 1× 4R', 'الإجمالي: 20,000 ج.م', 'موبايل الزبون: +201000000077', 'المحافظة: الجيزة', 'طريقة الدفع: الدفع عند الاستلام']);
+  assert.deepEqual(text.split('\n'), ['طلب جديد ORD-2026-ABCDEF', 'البوردات: 2× 16R، 1× 4R', 'الإجمالي: 22,500 ج.م', 'موبايل الزبون: +201000000077', 'المحافظة: الجيزة', 'طريقة الدفع: الدفع عند الاستلام']);
   assert.deepEqual(bookingTelegramText({ ref: 'BK-2026-TEST01', package: 'plus', phone: '+201000000077' }).split('\n'), ['حجز جديد BK-2026-TEST01', 'الباقة: Plus', 'الموبايل: +201000000077']);
   const p = telegramPayload('111', '<b>x</b>', LINK);
   assert.equal('parse_mode' in p, false, 'never a parse_mode');

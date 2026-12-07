@@ -110,7 +110,7 @@ export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKA
   const product = recommendController(total);
   const packages = packagesCovering(total, list);
   const atRoomLimit = rooms.length >= MAX_ROOMS;
-  const message = selectorMessage(locale, { channels: total, rooms: mode === 'rooms' ? rooms.length : null, model: selectorModel(locale, total) });
+  const message = selectorMessage(locale, { channels: total, rooms: mode === 'rooms' ? rooms.length : null, model: selectorModel(locale, total, list) });
 
   const updateRoom = (id: number, patch: Partial<Omit<RoomRow, 'id'>>) =>
     setRooms((current) => current.map((room) => (room.id === id ? { ...room, ...patch } : room)));
@@ -200,7 +200,7 @@ export function SmartProductSelector({ locale, packages: list = SMART_HOME_PACKA
         ) : packages.length ? (
           <div className="selector-result-product product-selector-multi">
             <div>
-              <h3><bdi dir="ltr">{selectorModel(locale, total)}</bdi></h3>
+              <h3><bdi dir="ltr">{selectorModel(locale, total, list)}</bdi></h3>
               <span className="v2-pill"><Bidi text={`${tx(locale, 'لحد', 'up to')} ${countChannels(packageChannelCapacity(packages[0]!), locale)}`} locale={locale} /></span>
             </div>
           </div>

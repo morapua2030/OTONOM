@@ -10,31 +10,34 @@ import { ACCOUNT_PAGE, HIDDEN_PAGES, isCurrent, menuFor, NAV } from '../src/admi
 const EXPECTED: Record<(typeof STAFF_ROLES)[number], Array<[string, string[]]>> = {
   OWNER: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
-    ['catalog', ['packages', 'controllers']],
+    ['bookings', ['leads', 'orders', 'contractors', 'customers', 'siteNumbers']],
+    ['catalog', ['packages', 'controllers', 'prices']],
     ['photos', ['media']],
     ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'simRules', 'privacy', 'returns']],
     ['settings', ['bookingForm', 'store', 'users', 'reports', 'settings', 'hidden']],
   ],
   ADMIN: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
-    ['catalog', ['packages', 'controllers']],
+    ['bookings', ['leads', 'orders', 'contractors', 'customers', 'siteNumbers']],
+    ['catalog', ['packages', 'controllers', 'prices']],
     ['photos', ['media']],
     ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy', 'returns']],
     ['settings', ['reports']],
   ],
-  ENGINEER: [['home', ['home']]],
-  STORE: [['home', ['home']]],
+  // R10 (C4): every staff role works on contractors; R10 (B): every staff role sees «الأسعار» (editing is checked there)
+  ENGINEER: [['home', ['home']], ['bookings', ['contractors']], ['catalog', ['prices']]],
+  STORE: [['home', ['home']], ['bookings', ['contractors']], ['catalog', ['prices']]],
   EDITOR: [
     ['home', ['home']],
-    ['catalog', ['packages', 'controllers']],
+    ['bookings', ['contractors']],
+    ['catalog', ['packages', 'controllers', 'prices']],
     ['photos', ['media']],
     ['site', ['announcement', 'faqs', 'contact', 'simRoutines', 'privacy', 'returns']],
   ],
   SALES: [
     ['home', ['home']],
-    ['bookings', ['leads', 'orders', 'customers', 'siteNumbers']],
+    ['bookings', ['leads', 'orders', 'contractors', 'customers', 'siteNumbers']],
+    ['catalog', ['prices']],
   ],
 };
 
@@ -45,8 +48,10 @@ test('the menu of every staff role equals the table', () => {
   }
 });
 
-test('SALES sees Home and Bookings only; nobody without a role sees anything', () => {
-  assert.deepEqual(menuFor('SALES').map((g) => g.key), ['home', 'bookings']);
+test('SALES sees Home, Bookings and «الأسعار» only; nobody without a role sees anything', () => {
+  // R10 (B): «الأسعار» (read-only for SALES) is the only catalog page every staff role sees
+  assert.deepEqual(menuFor('SALES').map((g) => g.key), ['home', 'bookings', 'catalog']);
+  assert.deepEqual(menuFor('SALES').find((g) => g.key === 'catalog')?.pages.map((p) => p.key), ['prices']);
   assert.deepEqual(menuFor(undefined), []);
   assert.deepEqual(menuFor('CUSTOMER').map((g) => g.key), ['home']);
 });

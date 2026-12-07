@@ -4,12 +4,12 @@ import { Gutter, Link } from '@payloadcms/ui';
 import { can } from '@otonom/domain';
 import { mfaOk } from '@/lib/access.ts';
 import { redirect } from 'next/navigation';
-import { HOME, LEAD_PACKAGE_COPY, LEAD_STATUS_COPY, langOf, PAGE, pick, type AdminLang } from './copy.ts';
+import { HOME, LEAD_PACKAGE_COPY, LEAD_STATUS_COPY, langOf, ORDER_R10, PAGE, pick, type AdminLang } from './copy.ts';
 import { cairoHour, count as fmtCount, longDate, timeAgo } from './format.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
 
-type Card = { key: string; label: string; value: string; tone?: 'attention' | 'ok' | 'off'; note?: string; href?: string; action?: string; icon: IconName };
+type Card = { key: string; label: string; value: string; tone?: 'attention' | 'ok' | 'off'; note?: string; href?: string; action?: string; icon: IconName; testId?: string };
 type Latest = { id: number | string; ref: string; name: string; package: string; status: string; createdAt: string };
 
 const leadsHref = (status?: string) => (status ? `/admin/collections/leads?where%5Bstatus%5D%5Bequals%5D=${status}` : '/admin/collections/leads');
@@ -39,6 +39,13 @@ async function HomeBody({ req }: { req: PayloadRequest }) {
     // R5: new store orders, next to the bookings
     const newOrders = await countOf('orders', { status: { equals: 'NEW' } }).catch(() => 0);
     cards.push({ key: 'new-orders', icon: 'cart', label: pick(HOME.cards.newOrders, lang), value: fmtCount(newOrders), tone: newOrders > 0 ? 'attention' : undefined, href: '/admin/collections/orders?where%5Bstatus%5D%5Bequals%5D=NEW', action: pick(HOME.cards.newOrdersAction, lang) });
+    // R10 (D6): new contractor orders; for the owner, the extra discounts waiting for a decision
+    const contractorNew = await countOf('orders', { and: [{ customerType: { equals: 'contractor' } }, { status: { equals: 'NEW' } }] }).catch(() => 0);
+    cards.push({ key: 'contractor-orders', testId: 'home-contractor-orders', icon: 'briefcase', label: pick(ORDER_R10.homeContractorOrders, lang), value: fmtCount(contractorNew), tone: contractorNew > 0 ? 'attention' : undefined, href: '/admin/collections/orders?where%5BcustomerType%5D%5Bequals%5D=contractor&where%5Bstatus%5D%5Bequals%5D=NEW', action: pick(ORDER_R10.homeContractorOrdersAction, lang) });
+    if (can(role, 'leads.export')) {
+      const pending = await countOf('orders', { discountStatus: { equals: 'pending' } }).catch(() => 0);
+      cards.push({ key: 'pending-discounts', testId: 'home-pending-discounts', icon: 'tag', label: pick(ORDER_R10.homePendingDiscounts, lang), value: fmtCount(pending), tone: pending > 0 ? 'attention' : undefined, href: '/admin/collections/orders?where%5BdiscountStatus%5D%5Bequals%5D=pending', action: pick(ORDER_R10.homePendingDiscountsAction, lang) });
+    }
     cards.push({ key: 'week', icon: 'chart', label: pick(HOME.cards.week, lang), value: fmtCount(week), href: leadsHref() });
     latest = (list.docs as unknown as Latest[]).map((d) => ({ id: d.id, ref: d.ref, name: d.name, package: d.package, status: d.status, createdAt: d.createdAt }));
   }
@@ -76,7 +83,7 @@ async function HomeBody({ req }: { req: PayloadRequest }) {
       {cards.length ? (
         <section className="otn-cards" aria-label={pick(PAGE.home.name, lang)}>
           {cards.map((c) => (
-            <article key={c.key} className={`otn-card otn-card--${c.tone ?? 'plain'}`} data-testid={`home-card-${c.key}`}>
+            <article key={c.key} className={`otn-card otn-card--${c.tone ?? 'plain'}`} data-testid={c.testId ?? `home-card-${c.key}`}>
               <div className="otn-card__head">
                 <Icon name={c.icon} />
                 <h2 className="otn-card__label">{c.label}</h2>

@@ -35,12 +35,14 @@ test('every admin word has a non-empty Arabic and English side', () => {
 });
 
 test('every page line: one sentence, at most 12 words per language, no technical words', () => {
+  // R10 (management 2026-12-07): the «الأسعار» line is management's own wording; in English it is two short sentences
+  const MANAGEMENT_LINES = new Set(['prices.en']);
   for (const [key, page] of Object.entries(C.PAGE)) {
     for (const lang of ['ar', 'en'] as const) {
       const line = page.line[lang];
       assert.ok(C.wordCount(line) <= 12, `${key}.${lang}: ${C.wordCount(line)} words`);
       // one sentence: a full stop / question mark only at the very end
-      assert.ok(!/[.!?؟](?=.)/.test(line.replace(/\.$/, '').replace(/\d\.\d/g, '')), `${key}.${lang} has more than one sentence: ${line}`);
+      if (!MANAGEMENT_LINES.has(`${key}.${lang}`)) assert.ok(!/[.!?؟](?=.)/.test(line.replace(/\.$/, '').replace(/\d\.\d/g, '')), `${key}.${lang} has more than one sentence: ${line}`);
       assert.deepEqual(banned(line), [], `${key}.${lang}`);
     }
   }

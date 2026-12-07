@@ -64,23 +64,29 @@ async function main() {
   rec.add('F-CONTENT-SEEDED', 'CONTENT', 'the three packages are seeded and published (anonymous read of published content)', pk.status === 200 && pk.json?.docs?.length === 3, { status: pk.status, n: pk.json?.docs?.length });
   const premium = (await owner.get('/api/catalog-packages?where[packageId][equals]=premium&draft=true')).json?.docs?.[0];
   const page0 = await anon.get('/ar/smart-home/packages');
-  rec.add('F-CONTENT-UNCHANGED', 'CONTENT', 'the packages page shows the seeded price (44,000), same as before the admin integration', page0.status === 200 && page0.text.includes('44,000'), page0.status);
-  const draft = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}?draft=true`, { json: { priceEgp: 45_000, _status: 'draft' } });
+  rec.add('F-CONTENT-UNCHANGED', 'CONTENT', 'the packages page shows the seeded price (R10 customer price 46,900), from the published catalog', page0.status === 200 && page0.text.includes('46,900'), page0.status);
+  // R10: a package price is computed from its items and the price list (read-only), so the draft/publish checks edit the
+  // Premium badge (shown on the packages page) instead, and put the original back
+  const badge = typeof premium?.badgeAr === 'string' && premium.badgeAr.trim() ? premium.badgeAr : 'الأكثر تكاملاً';
+  const marker = 'شارة TEST R10';
+  const draft = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}?draft=true`, { json: { badgeAr: marker, _status: 'draft' } });
   const page1 = await anon.get('/ar/smart-home/packages');
-  rec.add('F-CONTENT-DRAFT-HIDDEN', 'CONTENT', 'a saved draft never reaches the public site', draft.status === 200 && page1.text.includes('44,000') && !page1.text.includes('45,000'), { draft: draft.status });
-  const pub = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}`, { json: { priceEgp: 45_000, _status: 'published' } });
+  rec.add('F-CONTENT-DRAFT-HIDDEN', 'CONTENT', 'a saved draft never reaches the public site', draft.status === 200 && page1.text.includes(badge) && !page1.text.includes(marker), { draft: draft.status });
+  const pub = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}`, { json: { badgeAr: marker, _status: 'published' } });
   let shown = false;
-  for (let i = 0; i < 10 && !shown; i++) { shown = (await anon.get('/ar/smart-home/packages')).text.includes('45,000'); if (!shown) await sleep(500); }
+  for (let i = 0; i < 10 && !shown; i++) { shown = (await anon.get('/ar/smart-home/packages')).text.includes(marker); if (!shown) await sleep(500); }
   rec.add('F-CONTENT-PUBLISH-REVALIDATES', 'CONTENT', 'publishing in the admin updates the public page at once (tag revalidation)', pub.status === 200 && shown, { pub: pub.status, shown });
   rec.add('F-CONTENT-PUBLISH-AUDITED', 'CONTENT', 'every publish is audited', (await audit('site_content.published', t0)) >= 1, null);
-  await owner.req('PATCH', `/api/catalog-packages/${premium?.id}`, { json: { priceEgp: 44_000, _status: 'published' } });
+  await owner.req('PATCH', `/api/catalog-packages/${premium?.id}`, { json: { badgeAr: badge, _status: 'published' } });
   const edDraft = await editor.req('PATCH', `/api/catalog-packages/${premium?.id}?draft=true`, { json: { nameEn: 'Premium', _status: 'draft', reviewState: 'IN_REVIEW' } });
   const edPub = await editor.req('PATCH', `/api/catalog-packages/${premium?.id}`, { json: { priceEgp: 1_000, _status: 'published' } });
   rec.add('F-ROLE-EDITOR-DRAFT-ONLY', 'RBAC', 'CONTENT (EDITOR) saves drafts and submits for review but cannot publish unless the OWNER allows it', edDraft.status === 200 && edPub.status === 403, { edDraft: edDraft.status, edPub: edPub.status });
   const badPrice = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}?draft=true`, { json: { priceEgp: 12.5, _status: 'draft' } });
   const emptyPair = await owner.req('PATCH', `/api/catalog-packages/${premium?.id}?draft=true`, { json: { nameAr: '   ', _status: 'draft' } });
   const badPhone = await owner.post('/api/globals/contact-settings?draft=true', { phoneE164: '0109', whatsappE164: '+201090721847', addressAr: 'x', addressEn: 'x', _status: 'draft' });
-  rec.add('F-CONTENT-VALIDATION', 'CONTENT', 'bad prices, empty AR/EN pairs and bad phone formats are rejected', badPrice.status === 400 && emptyPair.status === 400 && badPhone.status === 400, { badPrice: badPrice.status, emptyPair: emptyPair.status, badPhone: badPhone.status });
+  // R10: a package price is read-only (computed from its items and the price list): a typed one is refused or never stored
+  const priceRefused = badPrice.status === 400 || (badPrice.status === 200 && badPrice.json?.doc?.priceEgp !== 12.5);
+  rec.add('F-CONTENT-VALIDATION', 'CONTENT', 'a typed bad price is never stored, empty AR/EN pairs and bad phone formats are rejected', priceRefused && emptyPair.status === 400 && badPhone.status === 400, { badPrice: badPrice.status, emptyPair: emptyPair.status, badPhone: badPhone.status });
 
   // ---------------- Staff invitation → SALES user with forced MFA ----------------
   const salesEmail = `sales-${randomBytes(4).toString('hex')}@otonom.local`;
