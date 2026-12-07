@@ -1,0 +1,67 @@
+/* R10 (D): the orders list extras («طلبية جديدة», the «مقاول» chip, type and source filters), the owner's discount
+   decision on one order, and the «طلبية جديدة» form. Imported by admin-theme.css; tokens from tokens.css. */
+
+/* ---------- Orders list ---------- */
+.otn-orders-top { display: flex; justify-content: flex-end; margin-block: 4px 12px; }
+.otn-btn--primary { background: var(--otn-sky); color: var(--otn-navy); }
+.otn-btn--primary:hover, .otn-btn--primary:focus-visible { background: #1594cc; color: var(--otn-navy); }
+.otn-badge--contractor { background: var(--otn-warn-soft); color: var(--otn-warn); border-color: var(--otn-warn); }
+.otn-type-plain { color: var(--otn-muted); }
+.otn-filters-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 0 12px; }
+.otn-filters-group .otn-filters { margin: 0; }
+.otn-filters-group__label { color: var(--otn-muted); font-size: 14px; font-weight: 600; min-width: 64px; }
+
+/* ---------- One order: the extra discount ---------- */
+.otn-discount-decision { display: grid; gap: 10px; margin-block: 8px 16px; }
+.otn-discount-decision__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.otn-discount-decision__error { margin: 0; color: var(--otn-danger); font-size: 15px; }
+.otn-discount-pending { margin-block: 8px 16px; }
+
+/* ---------- «طلبية جديدة» ---------- */
+.otn-new-order { display: grid; gap: 20px; max-width: 1040px; }
+.otn-no-section { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--otn-hairline); border-radius: 16px; background: var(--otn-card); }
+.otn-no-title { padding: 0 6px; color: var(--otn-navy); font-size: 18px; font-weight: 700; }
+.otn-no-sub { display: grid; gap: 12px; }
+.otn-no-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+.otn-no-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.otn-no-field--wide { grid-column: 1 / -1; }
+.otn-no-field label, .otn-no-label { margin: 0; color: var(--otn-navy); font-size: 15px; font-weight: 600; }
+.otn-no-optional { color: var(--otn-muted); font-weight: 400; }
+.otn-no-field :is(input, select, textarea) {
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--otn-input-line); border-radius: var(--otn-radius-control);
+  background: var(--otn-card); color: var(--otn-navy); font: inherit; font-size: 15px;
+}
+.otn-no-field textarea { resize: vertical; }
+.otn-no-field :is(input, select, textarea):focus { border-color: var(--otn-navy); box-shadow: 0 0 0 1px var(--otn-navy); outline: none; }
+.otn-no-field [aria-invalid='true'] { border-color: var(--otn-danger); }
+html[dir='rtl' i] .otn-no-field :is(input, select)[dir='ltr'] { text-align: right; }
+.otn-no-error { margin: 0; color: var(--otn-danger); font-size: 14px; }
+.otn-no-help { margin: 0; color: var(--otn-muted); font-size: 14px; }
+.otn-no-types { display: flex; flex-wrap: wrap; gap: 10px; }
+.otn-no-type { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 1px solid var(--otn-input-line); border-radius: var(--otn-radius-control); background: var(--otn-card); color: var(--otn-navy); font-weight: 600; cursor: pointer; }
+.otn-no-type:has(input:checked) { border-color: var(--otn-navy); background: var(--otn-ice); box-shadow: inset 0 0 0 1px var(--otn-navy); }
+.otn-no-type input { width: 18px; height: 18px; margin: 0; accent-color: var(--otn-navy); }
+.otn-no-lines { display: grid; gap: 4px; }
+.otn-no-line {
+  display: grid; grid-template-columns: minmax(120px, 1fr) minmax(130px, 1.2fr) 88px minmax(120px, 1fr) minmax(120px, 1fr) auto;
+  gap: 10px 12px; align-items: end; padding-block: 10px; border-bottom: 1px solid var(--otn-hairline);
+}
+.otn-no-money { display: flex; align-items: center; min-height: 44px; color: var(--otn-navy); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.otn-no-sum { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 6px 28px; margin: 0; }
+.otn-no-sum dt { color: var(--otn-muted); }
+.otn-no-sum dd { margin: 0; color: var(--otn-navy); font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+.otn-no-sum .otn-no-total { color: var(--otn-navy); font-size: 20px; font-weight: 700; }
+.otn-no-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.otn-no-actions .otn-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.otn-no-status { margin: 0; color: var(--otn-body); font-size: 15px; }
+.otn-btn-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--otn-blue-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.otn-btn-link:hover { color: var(--otn-navy); }
+
+@media (max-width: 768px) {
+  .otn-no-section { padding: 14px; }
+  .otn-no-line { grid-template-columns: 1fr 1fr; }
+  .otn-no-field--qty { grid-column: span 2; }
+  .otn-no-remove { grid-column: 1 / -1; }
+  .otn-no-sum { justify-content: stretch; }
+  .otn-orders-top { justify-content: flex-start; }
+}

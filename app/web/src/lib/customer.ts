@@ -92,12 +92,20 @@ export function trackSteps(o: Stamped): { cancelled: boolean; cancelledAt: strin
   return { cancelled, cancelledAt: o.cancelledAt ?? null, steps };
 }
 
-/** What «تابع طلبك» shows: progress, items, total, payment and governorate. Never the address, full mobile or e-mail. */
-export function trackView(o: Stamped & { code: string; items?: Array<{ model: string; qty: number; lineEgp: number }> | null; totalEgp: number; deliveryEgp: number; payment: string; governorate: string; phone: string }) {
+type TrackLine = { kind?: string | null; model?: string | null; packageId?: string | null; qty: number; lineEgp: number };
+/**
+ * What «تابع طلبك» shows: progress, the order's own lines (a controller or a package, qty, line total), an approved
+ * discount, the total, payment and governorate. Never the address, full mobile or e-mail, and never a unit price, a
+ * price list or the order's type (R10 D7).
+ */
+export function trackView(o: Stamped & { code: string; items?: ReadonlyArray<TrackLine> | null; totalEgp: number; deliveryEgp: number; discountEgp?: number | null; discountStatus?: string | null; payment: string; governorate: string; phone: string }) {
+  // discountEgp is the APPROVED extra discount (0 otherwise); the public select does not even read discountStatus
+  const discount = typeof o.discountEgp === 'number' && o.discountEgp > 0 && (o.discountStatus ?? 'approved') === 'approved' ? o.discountEgp : 0;
   return {
     code: o.code,
     ...trackSteps(o),
-    items: (o.items ?? []).map((x) => ({ model: x.model, qty: x.qty, lineEgp: x.lineEgp })),
+    items: (o.items ?? []).map((x) => (x.kind === 'package' ? { kind: 'package' as const, packageId: x.packageId ?? null, qty: x.qty, lineEgp: x.lineEgp } : { model: x.model ?? '', qty: x.qty, lineEgp: x.lineEgp })),
+    ...(discount ? { discountEgp: discount } : {}),
     totalEgp: o.totalEgp, deliveryEgp: o.deliveryEgp, payment: o.payment, governorate: o.governorate, phone: maskPhone(o.phone),
   };
 }

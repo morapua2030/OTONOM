@@ -1,0 +1,231 @@
+/*
+ * R10 (E): the printable price sheets (/admin/price-sheet) and the order quote (/admin/quote). A4 portrait; the layout
+ * copies the two official sheets (OTONOM-Packages-B2C/B2B.pdf). Loaded with the admin, so every rule is scoped to
+ * .otp-print (or :has(.otp-print)); the page box (@page) is set only by the printable views themselves (PrintPage).
+ * Colours and fonts are the admin tokens (tokens.css = the site's design tokens). Arabic never gets letter-spacing.
+ */
+
+/* ---- the screen frame: grey desk, white A4 sheets, a print bar --------------------------------------------------- */
+html:has(.otp-print), body:has(.otp-print) { background: #e9edf2; }
+.otp-print {
+  --p-navy: var(--otn-navy, #0f2238);
+  --p-sky: var(--otn-sky, #18a3e0);
+  --p-blue: var(--otn-blue-text, #0b70b7);
+  --p-ice: var(--otn-ice, #e8f6fd);
+  --p-pale: var(--otn-pale, #d2eaf9);
+  --p-body: var(--otn-body, #2a3b50);
+  --p-muted: var(--otn-muted, #51627a);
+  --p-disabled: var(--otn-disabled, #8a97a8);
+  --p-line: var(--otn-hairline, #e3e8ef);
+  --p-rule-navy: var(--otn-rule-navy, #2c4560);
+  --p-soft: #f5f7fa;
+  --p-mark: #165a87;
+  --p-display: var(--otn-font-display-en, Georgia, serif);
+  min-height: 100vh;
+  padding: 0 0 40px;
+  color: var(--p-body);
+  font-family: var(--otn-font-en, system-ui, sans-serif);
+  font-size: 10pt;
+  line-height: 1.45;
+  letter-spacing: 0;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  overflow-x: auto;
+}
+.otp-print[lang='ar'] { font-family: var(--otn-font-ar, Tahoma, sans-serif); line-height: 1.6; }
+.otp-print *, .otp-print *::before, .otp-print *::after { box-sizing: border-box; }
+.otp-print :where(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+.otp-print :where(ul, ol) { list-style: none; }
+.otp-print img { display: block; max-width: 100%; height: auto; }
+.otp-print bdi { unicode-bidi: isolate; }
+.otp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.otp-print-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px;
+  padding: 12px 16px; margin-bottom: 24px;
+  background: var(--p-navy); color: #fff;
+}
+.otp-print-bar__btn {
+  min-height: 44px; padding: 10px 20px; border: 0; border-radius: 12px;
+  background: var(--p-sky); color: var(--p-navy); font: inherit; font-weight: 700; cursor: pointer;
+}
+.otp-print-bar__btn:hover { background: #fff; }
+.otp-print-bar__btn:disabled { opacity: .5; cursor: not-allowed; }
+.otp-print-bar__btn:focus-visible, .otp-print-bar__link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.otp-print-bar__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.otp-print-alert {
+  width: min(210mm, calc(100% - 32px)); margin: 0 auto 16px; padding: 14px 18px;
+  border: 1px solid #f2c4bf; border-radius: 12px; background: var(--otn-danger-soft, #fdecea); color: var(--otn-danger, #b42318); font-weight: 600;
+}
+.otp-print-alert a { color: inherit; }
+.otp-print > .otp-print-alert:first-child { margin-top: 40px; }
+.otp-print-alert--info { border-color: var(--otn-lightblue, #b8ddf3); background: var(--p-ice); color: var(--p-navy); }
+
+/* one A4 sheet */
+.otp-page {
+  position: relative;
+  width: 210mm; min-height: 297mm; margin: 0 auto 24px;
+  background: #fff; box-shadow: 0 2px 16px rgba(15, 34, 56, .14);
+  overflow: hidden;
+}
+
+/* ---- shared type ----------------------------------------------------------------------------------------------- */
+.otp-eyebrow { font-size: 7.5pt; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--p-blue); }
+.otp-print[lang='ar'] .otp-eyebrow { font-size: 8.5pt; letter-spacing: 0; }
+/* headings: the page's own language, never the admin's (Payload and the admin theme style h1–h4 by the ADMIN language) */
+.otp-print :where(h1, h2, h3) { color: var(--p-navy); }
+.otp-print[lang] :where(h1, h2, h3) { font-family: inherit; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+.otp-print .otp-display { font-family: var(--p-display); font-weight: 400; letter-spacing: -.01em; line-height: 1.1; }
+.otp-print[lang='ar'] .otp-display { font-family: var(--otn-font-ar, Tahoma, sans-serif); font-weight: 700; letter-spacing: 0; line-height: 1.35; }
+/* numbers are Western digits in both languages: the display serif keeps them identical to the official sheets */
+.otp-num { font-family: var(--p-display); font-weight: 400; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
+.otp-cur { font-size: 7pt; font-weight: 700; letter-spacing: .12em; color: var(--p-blue); }
+.otp-print[lang='ar'] .otp-cur { font-size: 8pt; letter-spacing: 0; }
+
+.otp-foot {
+  position: absolute; inset-inline: 18mm; bottom: 9mm;
+  display: flex; justify-content: space-between; gap: 6mm;
+  padding-top: 4mm; border-top: 1px solid var(--p-line);
+  font-size: 8pt; color: var(--p-muted);
+}
+.otp-foot__updated { margin-inline-start: auto; }
+
+/* ---- E1 page 1: the packages ------------------------------------------------------------------------------------ */
+.otp-hero { height: 74mm; padding: 15mm 18mm 0; background: var(--p-navy); color: #fff; }
+.otp-hero__logo { width: 50mm; margin-bottom: 9mm; }
+.otp-hero .otp-eyebrow { color: var(--p-sky); }
+.otp-hero__title { margin-top: 3mm; font-size: 31pt; color: #fff; }
+.otp-print[lang='ar'] .otp-hero__title { font-size: 26pt; }
+.otp-hero__mark { padding: 0 .06em; background: linear-gradient(transparent 50%, var(--p-mark) 50%, var(--p-mark) 96%, transparent 96%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.otp-hero__sub { margin-top: 3mm; font-size: 10.5pt; color: #c9d6e4; }
+
+.otp-cover__body { padding: 9mm 18mm 0; }
+.otp-cover__title { margin: 2mm 0 5mm; font-size: 22pt; }
+.otp-print[lang='ar'] .otp-cover__title { font-size: 19pt; }
+.otp-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; height: 172mm; }
+.otp-card { display: flex; flex-direction: column; padding: 8mm 5mm 7mm; border: 1px solid var(--p-line); border-radius: 4mm; background: #fff; }
+.otp-card--navy { border-color: var(--p-navy); background: var(--p-navy); color: #fff; }
+.otp-card--ice { border-color: var(--p-ice); background: var(--p-ice); }
+.otp-card .otp-eyebrow { font-size: 6.5pt; }
+.otp-card--navy .otp-eyebrow { color: var(--p-sky); }
+.otp-card__title { margin-top: 1.5mm; font-size: 17pt; }
+.otp-card__title span { display: block; }
+.otp-card--navy .otp-card__title { color: #fff; }
+.otp-print[lang='ar'] .otp-card__title { font-size: 15pt; }
+.otp-card__price { display: flex; align-items: baseline; gap: 1.5mm; margin-top: 7mm; padding-bottom: 5mm; border-bottom: 1px solid var(--p-pale); color: var(--p-navy); }
+.otp-card__price .otp-num { font-size: 29pt; line-height: 1; }
+.otp-card--navy .otp-card__price { border-bottom-color: var(--p-rule-navy); color: #fff; }
+.otp-card--navy .otp-cur { color: var(--p-sky); }
+.otp-card__items { display: flex; flex-direction: column; gap: 5mm; margin-top: 7mm; font-size: 9.5pt; }
+.otp-card__item { display: grid; grid-template-columns: 5mm 1fr auto; align-items: center; gap: 2.5mm; }
+.otp-card__qty { font-size: 8.5pt; font-weight: 700; color: var(--p-blue); }
+.otp-card--navy .otp-card__qty { color: var(--p-sky); }
+.otp-check { display: grid; place-items: center; width: 5mm; height: 5mm; border-radius: 50%; background: var(--p-ice); color: var(--p-blue); }
+.otp-check svg { width: 3.2mm; height: 3.2mm; }
+.otp-card--ice .otp-check { background: #fff; color: var(--p-navy); }
+.otp-card--navy .otp-check { background: rgba(24, 163, 224, .22); color: var(--p-sky); }
+.otp-card__item.is-out .otp-check { border: 1px solid #c5cfdb; background: transparent; }
+.otp-card__item.is-out .otp-card__name { color: var(--p-disabled); text-decoration: line-through; }
+.otp-card__foot { margin-top: auto; font-size: 8pt; color: var(--p-muted); }
+.otp-card--navy .otp-card__foot { color: #b8c6d6; }
+
+/* ---- E1 page 2: the breakdown ----------------------------------------------------------------------------------- */
+.otp-breakdown { padding: 14mm 18mm 0; }
+.otp-breakdown__title { margin-top: 2mm; font-size: 22pt; }
+.otp-print[lang='ar'] .otp-breakdown__title { font-size: 19pt; }
+.otp-breakdown__line { margin-top: 1.5mm; font-size: 9pt; color: var(--p-muted); }
+.otp-table-wrap { margin-top: 6mm; border: 1px solid var(--p-line); border-radius: 3mm; overflow: hidden; }
+.otp-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+.otp-table th, .otp-table td { padding: 0 3mm; border-bottom: 1px solid var(--p-line); text-align: end; vertical-align: middle; }
+.otp-table thead th { height: 11mm; background: var(--p-soft); font-size: 7pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: var(--p-muted); }
+.otp-print[lang='ar'] .otp-table thead th { font-size: 8pt; letter-spacing: 0; }
+.otp-table thead th.is-pkg { color: var(--p-navy); }
+.otp-table thead th.is-first { background: var(--p-navy); color: #fff; }
+.otp-table tbody tr { height: 20.5mm; }
+.otp-table th.otp-table__item { text-align: start; }
+.otp-table tbody th.otp-table__item { font-weight: 700; color: var(--p-navy); }
+.otp-table__itemcell { display: flex; align-items: center; gap: 3.5mm; }
+.otp-thumb { flex: 0 0 15mm; display: grid; place-items: center; width: 15mm; height: 15mm; border-radius: 2.5mm; background: #f1f2f4; overflow: hidden; }
+.otp-thumb img { width: 13mm; height: 13mm; object-fit: contain; }
+.otp-table td.is-unit { font-size: 10.5pt; color: var(--p-body); }
+.otp-table td.is-muted { color: var(--p-muted); }
+.otp-table td.is-first { background: var(--p-ice); }
+.otp-cell strong { display: block; font-size: 10.5pt; color: var(--p-navy); }
+.otp-cell small { display: block; font-size: 7.5pt; font-weight: 700; color: var(--p-blue); }
+.otp-dash { color: #b4bfcc; }
+.otp-table tfoot th, .otp-table tfoot td { height: 18mm; border-bottom: 0; background: var(--p-soft); }
+.otp-table tfoot th { font-size: 7.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--p-muted); text-align: start; }
+.otp-print[lang='ar'] .otp-table tfoot th { font-size: 9pt; letter-spacing: 0; }
+.otp-table tfoot td { color: var(--p-navy); }
+.otp-table tfoot td.is-first { background: var(--p-navy); color: #fff; }
+.otp-table tfoot .otp-num { display: block; font-size: 17pt; line-height: 1.05; }
+.otp-table tfoot td.is-first .otp-cur { color: var(--p-sky); }
+
+.otp-ctrls__head { display: flex; align-items: baseline; gap: 3mm; margin-top: 9mm; }
+.otp-ctrls__title { font-size: 15pt; }
+.otp-print[lang='ar'] .otp-ctrls__title { font-size: 13pt; }
+.otp-ctrls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 4mm; }
+.otp-ctrl { padding: 3mm 3mm 4mm; border: 1px solid var(--p-line); border-inline-start: 1mm solid var(--p-sky); border-radius: 3mm; }
+.otp-ctrl__photo { display: grid; place-items: center; height: 30mm; border-radius: 2mm; background: #f1f2f4; overflow: hidden; }
+.otp-ctrl__photo img { width: auto; height: 28mm; object-fit: contain; }
+.otp-ctrl .otp-eyebrow { margin-top: 4mm; }
+.otp-ctrl__price { display: flex; align-items: baseline; gap: 1.5mm; margin-top: 1mm; color: var(--p-navy); }
+.otp-ctrl__price .otp-num { font-size: 17pt; line-height: 1.1; }
+.otp-ctrls__note { margin-top: 3.5mm; font-size: 8.5pt; color: var(--p-muted); }
+
+/* ---- E2: the quote ---------------------------------------------------------------------------------------------- */
+.otp-quote { padding: 16mm 18mm 12mm; }
+.otp-quote__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10mm; padding-bottom: 7mm; border-bottom: 2px solid var(--p-navy); }
+.otp-quote__logo { width: 64mm; }
+.otp-quote__title { font-size: 26pt; text-align: end; }
+.otp-quote__meta { display: grid; grid-template-columns: auto auto; gap: 1mm 4mm; margin-top: 3mm; font-size: 9.5pt; }
+.otp-quote__meta dt { color: var(--p-muted); }
+.otp-quote__meta dd { font-weight: 700; color: var(--p-navy); text-align: end; }
+.otp-quote__parties { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 7mm; }
+.otp-quote__box { padding: 4mm 5mm; border: 1px solid var(--p-line); border-radius: 3mm; }
+.otp-quote__box--us { background: var(--p-soft); }
+.otp-quote__us { margin-top: 2mm; font-weight: 700; color: var(--p-navy); }
+.otp-quote__box dl { display: grid; grid-template-columns: auto 1fr; gap: 1mm 3mm; margin-top: 2mm; font-size: 9.5pt; }
+.otp-quote__box dt { color: var(--p-muted); }
+.otp-quote__box dd { font-weight: 600; color: var(--p-navy); }
+.otp-quote__lines { width: 100%; margin-top: 8mm; border-collapse: collapse; font-size: 10pt; }
+.otp-quote__lines th, .otp-quote__lines td { padding: 3mm; border-bottom: 1px solid var(--p-line); text-align: end; vertical-align: top; }
+.otp-quote__lines thead th { background: var(--p-navy); color: #fff; font-size: 8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.otp-print[lang='ar'] .otp-quote__lines thead th { font-size: 9pt; letter-spacing: 0; }
+.otp-quote__lines .otp-quote__item { text-align: start; }
+.otp-quote__lines tbody th { font-weight: 700; color: var(--p-navy); }
+.otp-quote__lines tr { break-inside: avoid; }
+.otp-quote__note { display: block; margin-top: .5mm; font-size: 8.5pt; font-weight: 400; color: var(--p-blue); }
+.otp-quote__sum { width: 85mm; margin-top: 5mm; margin-inline-start: auto; border-collapse: collapse; font-size: 10pt; break-inside: avoid; }
+.otp-quote__sum th, .otp-quote__sum td { padding: 2mm 3mm; text-align: end; }
+.otp-quote__sum th { font-weight: 400; color: var(--p-muted); text-align: start; }
+.otp-quote__sum tr.is-discount td { color: var(--otn-ok, #11643a); }
+.otp-quote__sum tr.is-total th, .otp-quote__sum tr.is-total td { background: var(--p-navy); color: #fff; font-weight: 700; }
+.otp-quote__sum tr.is-total td { font-size: 13pt; }
+.otp-quote__after { margin-top: 6mm; font-size: 9pt; color: var(--p-muted); break-inside: avoid; }
+.otp-quote__valid { margin-top: 2mm; padding: 3mm 4mm; border-inline-start: 1mm solid var(--p-sky); background: var(--p-ice); color: var(--p-navy); font-weight: 600; }
+.otp-quote__pay { margin-top: 7mm; break-inside: avoid; }
+.otp-quote__pay h2 { font-size: 11pt; font-weight: 700; line-height: 1.4; color: var(--p-navy); }
+.otp-quote__pay ul { display: flex; flex-wrap: wrap; gap: 2mm 6mm; margin-top: 2mm; font-size: 9.5pt; }
+.otp-quote__pay li::before { content: '•'; margin-inline-end: 1.5mm; color: var(--p-sky); }
+
+/* a page that may run over one sheet (the quote): the footer follows the content */
+.otp-page--flow .otp-foot { position: static; margin: 10mm 0 0; }
+
+/* ---- the «عرض سعر» button on an order (QuoteButton) -------------------------------------------------------------- */
+.otp-quote-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 0 16px; }
+.otp-quote-action button.otn-btn:disabled { opacity: .55; cursor: not-allowed; }
+.otp-quote-action__alt { font-weight: 600; }
+.otp-quote-action__note { flex-basis: 100%; margin: 0; color: var(--otn-warn, #8a5a00); font-size: 14px; }
+
+/* ---- print: only the sheets, edge to edge, one A4 each ------------------------------------------------------------ */
+@media print {
+  html:has(.otp-print), body:has(.otp-print) { height: auto !important; min-height: 0 !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .otp-print { min-height: 0; padding: 0; overflow: visible; background: #fff; }
+  .otp-print-bar, .otp-print-alert { display: none !important; }
+  .otp-page { width: 210mm; margin: 0; box-shadow: none; break-after: page; }
+  .otp-page:last-of-type { break-after: auto; }
+  .otp-page--fixed { height: 296mm; min-height: 0; }
+  .otp-page--flow { min-height: 0; overflow: visible; }
+}

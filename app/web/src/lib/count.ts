@@ -10,6 +10,8 @@ export type CountNoun = { ar: { one: string; two: string; few: string; many: str
 export const NOUNS = {
   channel: { ar: { one: 'قناة', two: 'قناتين', few: 'قنوات', many: 'قناة' }, en: { one: 'channel', other: 'channels' } },
   room: { ar: { one: 'أوضة', two: 'أوضتين', few: 'أوض', many: 'أوضة' }, en: { one: 'room', other: 'rooms' } },
+  // R10 (E2): «العرض ساري لمدة 7 أيام» / "Valid for 7 days"
+  day: { ar: { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم' }, en: { one: 'day', other: 'days' } },
 } as const satisfies Record<string, CountNoun>;
 
 /** The noun form for a count, without the number. */
@@ -29,3 +31,4 @@ export function countText(n: number, noun: CountNoun, locale: Locale): string {
 
 export const channels = (n: number, locale: Locale) => countText(n, NOUNS.channel, locale);
 export const rooms = (n: number, locale: Locale) => countText(n, NOUNS.room, locale);
+export const days = (n: number, locale: Locale) => countText(n, NOUNS.day, locale);

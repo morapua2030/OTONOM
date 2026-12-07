@@ -29,11 +29,11 @@ test('owner facts: 1 line = 1 channel, 1 device = 1 channel, AC uses no channel'
 });
 
 test('packages are derived from the package registry (prices, capacity, 16R count, lock)', () => {
-  assert.deepEqual([PK.Essential.price, PK.Essential.cap, PK.Essential.n16, PK.Essential.lock], [24000, 16, 1, false]);
-  assert.deepEqual([PK.Plus.price, PK.Plus.cap, PK.Plus.n16, PK.Plus.lock], [32000, 32, 2, false]);
-  assert.deepEqual([PK.Premium.price, PK.Premium.cap, PK.Premium.n16, PK.Premium.lock], [44000, 32, 2, true]);
+  assert.deepEqual([PK.Essential.price, PK.Essential.cap, PK.Essential.n16, PK.Essential.lock], [25400, 16, 1, false]);
+  assert.deepEqual([PK.Plus.price, PK.Plus.cap, PK.Plus.n16, PK.Plus.lock], [34400, 32, 2, false]);
+  assert.deepEqual([PK.Premium.price, PK.Premium.cap, PK.Premium.n16, PK.Premium.lock], [46900, 32, 2, true]);
   for (const key of ['Essential', 'Plus', 'Premium'] as const) assert.equal(PK[key].price, SMART_HOME_PACKAGES.find((p) => p.id === PK[key].id)!.priceEgp);
-  assert.deepEqual(UPSELL, { toPlus: 8000, toPlusChannels: 16, toPremium: 12000 });
+  assert.deepEqual(UPSELL, { toPlus: 9000, toPlusChannels: 16, toPremium: 12500 });
   const channels = Object.fromEntries(PRODUCTS.map((p) => [p.model.toUpperCase(), p.channels]));
   assert.deepEqual(channels, { '4R': 4, '6R': 6, '16R': 16 }, 'controller channels match the product registry');
 });
@@ -136,12 +136,12 @@ test('?demo= accepts only the design values; unknown values are ignored', () => 
 });
 
 test('copy: upsell and lock lines derive from the prices and match the design wording', () => {
-  assert.equal(SIMD.ar.up.Essential, 'بـ8,000 ج.م زيادة تاخد Plus: 16 قناة زيادة.');
-  assert.equal(SIMD.ar.up.Plus, 'بـ12,000 ج.م زيادة تاخد Premium: القفل الذكي وروتينات الدخول والخروج.');
-  assert.equal(SIMD.en.up.Essential, '8,000 EGP more gets you Plus: 16 more channels.');
-  assert.equal(SIMD.en.up.Plus, '12,000 EGP more gets you Premium: the smart lock and arrive/leave routines.');
-  assert.equal(SIMD.ar.lockUp, 'الروتين ده محتاج القفل الذكي، وهو موجود في باقة Premium (44,000 ج.م).');
-  assert.equal(SIMD.en.lockUp, 'This routine needs the smart lock, which comes with the Premium package (44,000 EGP).');
+  assert.equal(SIMD.ar.up.Essential, 'بـ9,000 ج.م زيادة تاخد Plus: 16 قناة زيادة.');
+  assert.equal(SIMD.ar.up.Plus, 'بـ12,500 ج.م زيادة تاخد Premium: القفل الذكي وروتينات الدخول والخروج.');
+  assert.equal(SIMD.en.up.Essential, '9,000 EGP more gets you Plus: 16 more channels.');
+  assert.equal(SIMD.en.up.Plus, '12,500 EGP more gets you Premium: the smart lock and arrive/leave routines.');
+  assert.equal(SIMD.ar.lockUp, 'الروتين ده محتاج القفل الذكي، وهو موجود في باقة Premium (46,900 ج.م).');
+  assert.equal(SIMD.en.lockUp, 'This routine needs the smart lock, which comes with the Premium package (46,900 EGP).');
   assert.equal(SIMD.ar.ui.demoOnly, 'ده عرض توضيحي، مش متوصل بأجهزة حقيقية.');
   assert.equal(SIMD.ar.ui.routinesSub, 'بنظبطها معاك وقت التركيب، وتقدر تغيّرها بعدين.');
   assert.equal(SIMD.ar.eng, 'مشروعك محتاج مراجعة مهندس');
@@ -184,7 +184,7 @@ test('plan text for "Copy plan" lists the rooms and the estimate line', () => {
   let n = 0;
   const plan = buildPlan('en', { home: 'villa', rooms: simMk(() => ++n, 'villa'), lock: false, liked: ['night'] });
   assert.match(plan.text, /^My OTONOM smart home plan\nHome type: Villa\nRooms \(11\):\n- Reception: 5 lights, AC, Curtain ×2/);
-  assert.match(plan.text, /Controllers: 2 × 16R\nRecommended package: Plus \(32,000 EGP\)\nRoutines in my plan: Good night\nThis is an initial estimate\./);
+  assert.match(plan.text, /Controllers: 2 × 16R\nRecommended package: Plus \(34,400 EGP\)\nRoutines in my plan: Good night\nThis is an initial estimate\./);
 });
 
 test('simulator code has no form, text input, network, storage, cookies or analytics, and loads only on /try', () => {

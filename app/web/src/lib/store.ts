@@ -65,8 +65,11 @@ export const ALERT_STATUSES = [
 ] as const;
 export type AlertStatus = (typeof ALERT_STATUSES)[number]['value'];
 
-/** Owner prices 2026-11-29 (EGP, whole pounds); the admin can change them. */
-export const DEFAULT_PRICES: Record<ProductModel, number> = { '4r': 4000, '6r': 5000, '16r': 8000 };
+/**
+ * Built-in controller prices (EGP, whole pounds), used only when the database is unreachable: the R10 customer (B2C)
+ * sheet, management 2026-12-07. The site reads the published catalog-controllers prices; the admin can change them.
+ */
+export const DEFAULT_PRICES: Record<ProductModel, number> = { '4r': 4500, '6r': 5000, '16r': 9000 };
 
 export const ORDER_LIMITS = { nameMin: 2, name: 60, email: 120, area: 80, address: 300, note: 500, maxQty: 20, maxLines: 3 } as const;
 
@@ -168,9 +171,19 @@ export function priceOrder(lines: OrderInput['lines'], governorate: Governorate,
 export const validPrice = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1_000_000;
 export const validFee = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100_000;
 
-/** «2× 16R، 1× 4R» / "2× 16R, 1× 4R". */
-export function itemSummary(items: Array<{ model: string; qty: number }>, locale: 'ar' | 'en' = 'ar'): string {
-  return items.map((i) => `${i.qty}× ${i.model.toUpperCase()}`).join(locale === 'ar' ? '، ' : ', ');
+/** R10: an order line's short name: the controller model («16R») or, for a package line, the package («Plus»). */
+export type LineLike = { kind?: string | null; model?: string | null; packageId?: string | null; qty: number };
+export function lineName(i: Omit<LineLike, 'qty'>): string {
+  if (i.kind === 'package' || (!i.model && i.packageId)) {
+    const id = String(i.packageId ?? '');
+    return id ? id.charAt(0).toUpperCase() + id.slice(1) : '—';
+  }
+  return i.model ? i.model.toUpperCase() : '—';
+}
+
+/** «2× 16R، 1× Plus» / "2× 16R, 1× Plus". */
+export function itemSummary(items: ReadonlyArray<LineLike>, locale: 'ar' | 'en' = 'ar'): string {
+  return items.map((i) => `${i.qty}× ${lineName(i)}`).join(locale === 'ar' ? '، ' : ', ');
 }
 
 /** The checkout is shown only when the store is open AND the privacy text (with its orders part) AND the returns text are approved. */

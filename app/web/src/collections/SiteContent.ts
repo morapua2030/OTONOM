@@ -17,6 +17,7 @@ import { RORDER } from '../lib/simulator/rules.ts';
 import { GOVERNORATES } from '../lib/store.ts';
 import { can } from '@otonom/domain';
 import { failAfterChangeForTests } from '../lib/test-failures.ts';
+import { packagePriceHook } from '../lib/pricing-sync.ts';
 import {
   ACTIVE_COPY, ANNOUNCEMENT_F, BOOKING_FORM_F, CONTACT_F, CONTROLLER_F, CONTROLLER_STORE_F, ORDER_F, PRIVACY_ACCOUNTS_F, PRIVACY_ORDERS_F, STORE_F, FAQ_F, GROUP, INTERNAL, ITEM_KEY_COPY, LEAD_PACKAGE_COPY,
   MODEL_COPY, NETWORK_COPY, NOT_ON_SITE, optionsOf, ORDER_COPY, PACKAGE_F, PAGE, pairLabels, PRIVACY_F, REVIEW_COPY, ROUTINE_COPY,
@@ -96,7 +97,8 @@ export const CatalogPackages: CollectionConfig = {
   fields: [
     { name: 'packageId', label: PACKAGE_F.packageId.label, type: 'select', required: true, unique: true, options: optionsOf(SMART_HOME_PACKAGE_IDS, LEAD_PACKAGE_COPY), access: { update: () => false }, admin: { description: PACKAGE_F.packageId.help } },
     ...pair('name', { max: 40, label: PACKAGE_F.name.label }),
-    { name: 'priceEgp', label: PACKAGE_F.price.label, type: 'number', required: true, validate: intIn(1000, 1_000_000, 'Price (EGP)'), admin: { description: PACKAGE_F.price.help } },
+    // R10 (B2): the B2C total of the items (packagePriceHook); nobody types it, the «الأسعار» page and the items drive it
+    { name: 'priceEgp', label: PACKAGE_F.price.label, type: 'number', required: true, validate: intIn(1000, 1_000_000, 'Price (EGP)'), access: { update: () => false }, admin: { readOnly: true, description: PACKAGE_F.price.help } },
     { name: 'mostComplete', label: PACKAGE_F.mostComplete.label, type: 'checkbox', defaultValue: false, admin: { description: PACKAGE_F.mostComplete.help } },
     ...pair('badge', { max: 40, required: false, label: PACKAGE_F.badge.label, help: PACKAGE_F.badge.help }),
     {
@@ -118,7 +120,8 @@ export const CatalogPackages: CollectionConfig = {
     active,
     review,
   ],
-  hooks: hooks('catalog_package'),
+  // R10 (B2): the stored price follows the items and the price list on every save (draft or publish)
+  hooks: { ...hooks('catalog_package'), beforeChange: [packagePriceHook, siteContentBeforeChange] },
 };
 
 const DEFAULT_CHANNELS: Record<string, number> = { '4r': 4, '6r': 6, '16r': 16 };
@@ -148,7 +151,8 @@ export const CatalogControllers: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'priceEgp', label: CONTROLLER_STORE_F.price.label, type: 'number', validate: (v: unknown) => (v === null || v === undefined ? true : intIn(1, 1_000_000, 'Price (EGP)')(v)), admin: { width: '50%', description: CONTROLLER_STORE_F.price.help } },
+        // R10 (B): the customer unit price from the «الأسعار» page (its Save publishes it); read-only here
+        { name: 'priceEgp', label: CONTROLLER_STORE_F.price.label, type: 'number', validate: (v: unknown) => (v === null || v === undefined ? true : intIn(1, 1_000_000, 'Price (EGP)')(v)), access: { update: () => false }, admin: { width: '50%', readOnly: true, description: CONTROLLER_STORE_F.price.help } },
         { name: 'available', label: CONTROLLER_STORE_F.available.label, type: 'checkbox', defaultValue: true, admin: { width: '50%', description: CONTROLLER_STORE_F.available.help } },
       ],
     },

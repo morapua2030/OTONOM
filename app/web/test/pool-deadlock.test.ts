@@ -31,7 +31,7 @@ test('waiting for a pool connection fails fast instead of hanging', () => {
 test('document locking is off for every collection and global (its lock read ran outside the transaction)', () => {
   const config = src('../src/payload.config.ts');
   assert.match(config, /collections: collections\.map\(\(collection\) => \(\{ \.\.\.collection, lockDocuments: false as const \}\)\)/);
-  assert.match(config, /globals: \[Settings, \.\.\.siteContentGlobals\]\.map\(\(global\) => \(\{ \.\.\.global, lockDocuments: false as const \}\)\)/);
+  assert.match(config, /globals: \[Settings, \.\.\.siteContentGlobals, PriceList\]\.map\(\(global\) => \(\{ \.\.\.global, lockDocuments: false as const \}\)\)/);
   // the generated types no longer contain the locked-documents collection
   assert.doesNotMatch(src('../src/payload-types.ts'), /'payload-locked-documents': PayloadLockedDocument;/);
 });

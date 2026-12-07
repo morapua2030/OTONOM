@@ -10,6 +10,8 @@ import { Users } from './Users.ts';
 import { Leads } from './Leads.ts';
 import { Orders } from './Orders.ts';
 import { Customers } from './Customers.ts';
+import { Contractors } from './Contractors.ts';
+import { PriceChanges } from './Pricing.ts';
 import { siteContentCollections } from './SiteContent.ts';
 
 /** Single source of truth for Payload registration and generated-surface probes. */
@@ -27,7 +29,9 @@ export const collections: CollectionConfig[] = [
   Media,
   Leads,
   Orders,
+  Contractors,
   Customers,
+  PriceChanges,
   ...siteContentCollections,
 ];
 

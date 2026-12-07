@@ -1,6 +1,7 @@
 import type { Locale } from './i18n.ts';
 import { channels, rooms } from './count.ts';
 import { packageControllers, packagesCovering, recommendController } from './product-selector.ts';
+import { SMART_HOME_PACKAGES, type SmartHomePackage } from './smart-home-packages.ts';
 
 const tx = (locale: Locale, ar: string, en: string) => (locale === 'ar' ? ar : en);
 
@@ -15,11 +16,14 @@ export function selectorMessage(locale: Locale, input: { channels: number; rooms
   return `Hi OTONOM, I need about ${channels(n, 'en')}${r ? ` in ${rooms(r, 'en')}` : ''}, and the suggestion is ${model}.`;
 }
 
-/** The suggested controller(s) as written in the message: one model, the controllers of the covering package, or a review. */
-export function selectorModel(locale: Locale, total: number): string {
+/**
+ * The suggested controller(s) as written in the message: one model, the controllers of the covering package, or a review.
+ * R10: the covering package comes from the page's packages (the published catalog), the built-in list only without one.
+ */
+export function selectorModel(locale: Locale, total: number, packages: readonly SmartHomePackage[] = SMART_HOME_PACKAGES): string {
   const product = recommendController(total);
   if (product) return product.model.toUpperCase();
-  const pkg = packagesCovering(total)[0];
+  const pkg = packagesCovering(total, packages)[0];
   if (pkg) return packageControllers(pkg).map((entry) => `${entry.quantity} × ${entry.product.model.toUpperCase()}`).join(' + ');
   return tx(locale, 'مراجعة مهندس', 'an engineer review');
 }

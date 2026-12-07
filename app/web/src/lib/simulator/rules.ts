@@ -57,9 +57,9 @@ function facts(key: PkgKey, packages: readonly SmartHomePackage[] = SMART_HOME_P
   const n16 = pkg.items.filter((item) => item.model === '16r').reduce((total, item) => total + item.quantity, 0);
   return { id: pkg.id, price: pkg.priceEgp, cap: n16 * SIM_FACTS.ctrl['16R'], n16, lock: pkg.items.some((item) => item.key === 'lock') };
 }
-/** Design `PK`: Essential 24,000 / 16 ch / 1 × 16R; Plus 32,000 / 32 ch / 2 × 16R; Premium 44,000 / 32 ch / 2 × 16R + lock. */
+/** Design `PK` (R10 built-in prices): Essential 25,400 / 16 ch / 1 × 16R; Plus 34,400 / 32 ch / 2 × 16R; Premium 46,900 / 32 ch / 2 × 16R + lock. */
 export const PK: Record<PkgKey, PkgFacts> = { Essential: facts('Essential'), Plus: facts('Plus'), Premium: facts('Premium') };
-/** Upsell amounts derived from the prices (+8,000 to Plus, +12,000 to Premium) and the extra channels of Plus. */
+/** Upsell amounts derived from the prices (built-in: +9,000 to Plus, +12,500 to Premium) and the extra channels of Plus. */
 export const UPSELL = {
   toPlus: PK.Plus.price - PK.Essential.price,
   toPlusChannels: PK.Plus.cap - PK.Essential.cap,

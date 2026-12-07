@@ -8,7 +8,7 @@ const good = {
   name: 'TEST order', phone: '010 1234 5678', email: '', governorate: 'giza', area: 'Dokki', address: '1 Test St', note: '',
   payment: 'cod', locale: 'ar', consent: true, idempotencyKey: 'test-order-key-0000000', lines: [{ model: '16r', qty: 2 }, { model: '4r', qty: 1 }],
 };
-const CATALOG: StoreCatalog = { '4r': { priceEgp: 4000, available: true }, '6r': { priceEgp: 5000, available: false }, '16r': { priceEgp: 8000, available: true } };
+const CATALOG: StoreCatalog = { '4r': { priceEgp: 4500, available: true }, '6r': { priceEgp: 5000, available: false }, '16r': { priceEgp: 9000, available: true } };
 
 test('27 governorates, unique values', () => {
   assert.equal(GOVERNORATES.length, 27);
@@ -54,7 +54,7 @@ test('the server price ignores anything the client sends: prices, fees and total
   assert.equal(v.ok, true);
   if (!v.ok) return;
   const p = priceOrder(v.value.lines, 'giza', CATALOG, { freeDelivery: true, fees: { giza: 150 } });
-  assert.deepEqual(p, { ok: true, value: { items: [{ model: '16r', qty: 2, unitEgp: 8000, lineEgp: 16000 }], subtotalEgp: 16000, deliveryEgp: 0, totalEgp: 16000 } });
+  assert.deepEqual(p, { ok: true, value: { items: [{ model: '16r', qty: 2, unitEgp: 9000, lineEgp: 18000 }], subtotalEgp: 18000, deliveryEgp: 0, totalEgp: 18000 } });
 });
 
 test('delivery: free while the switch is on; otherwise the governorate fee (0 when none is set)', () => {
@@ -63,9 +63,9 @@ test('delivery: free while the switch is on; otherwise the governorate fee (0 wh
     const p = priceOrder(lines, gov, CATALOG, { freeDelivery, fees: { giza: 150 } });
     return p.ok ? [p.value.deliveryEgp, p.value.totalEgp] : null;
   };
-  assert.deepEqual(fee(true, 'giza'), [0, 4000]);
-  assert.deepEqual(fee(false, 'giza'), [150, 4150]);
-  assert.deepEqual(fee(false, 'aswan'), [0, 4000]);
+  assert.deepEqual(fee(true, 'giza'), [0, 4500]);
+  assert.deepEqual(fee(false, 'giza'), [150, 4650]);
+  assert.deepEqual(fee(false, 'aswan'), [0, 4500]);
 });
 
 test('an unavailable or unpriced board is refused, never priced', () => {
@@ -78,7 +78,7 @@ test('store settings and catalog fail closed', () => {
   assert.deepEqual(storeRulesFrom(null).methods, { cod: false, vodafone_cash: false, instapay: false });
   assert.deepEqual(storeRulesFrom({ fees: [{ governorate: 'giza', feeEgp: 50 }, { governorate: 'x', feeEgp: 9 }, { governorate: 'cairo', feeEgp: -1 }] }).fees, { giza: 50 });
   assert.deepEqual(storeCatalogFrom([]), { '4r': { priceEgp: null, available: false }, '6r': { priceEgp: null, available: false }, '16r': { priceEgp: null, available: false } });
-  assert.deepEqual(storeCatalogFrom([{ model: '4r', priceEgp: 4000, available: true }, { model: '16r', priceEgp: 0.5, available: true }])['16r'], { priceEgp: null, available: true });
+  assert.deepEqual(storeCatalogFrom([{ model: '4r', priceEgp: 4500, available: true }, { model: '16r', priceEgp: 0.5, available: true }])['16r'], { priceEgp: null, available: true });
 });
 
 test('the checkout shows only when the store is on and the privacy text, its orders part and the returns text are approved', () => {
@@ -94,14 +94,14 @@ test('item summary', () => {
 
 // ---- WhatsApp alert (mocked fetch only; no real call)
 const ENV = { OTONOM_WHATSAPP_TOKEN: 'x'.repeat(40), OTONOM_WHATSAPP_PHONE_NUMBER_ID: '123456789012345' } as unknown as NodeJS.ProcessEnv;
-const ALERT = { code: 'ORD-2026-ABCDEF', items: [{ model: '16r', qty: 2 }], totalEgp: 16000, phone: '+201012345678', governorate: 'الجيزة', adminUrl: 'https://admin.example/admin/collections/orders/1' };
+const ALERT = { code: 'ORD-2026-ABCDEF', items: [{ model: '16r', qty: 2 }], totalEgp: 18000, phone: '+201012345678', governorate: 'الجيزة', adminUrl: 'https://admin.example/admin/collections/orders/1' };
 
 test('WhatsApp: the template payload carries the 6 parameters in order', () => {
   const p = orderAlertPayload('201000000000', 'new_order_alert', 'ar', ALERT);
   assert.equal(p.to, '201000000000');
   assert.equal(p.template.name, 'new_order_alert');
   assert.equal(p.template.language.code, 'ar');
-  assert.deepEqual(p.template.components[0].parameters.map((x) => x.text), ['ORD-2026-ABCDEF', '2× 16R', '16,000 ج.م', '+201012345678', 'الجيزة', ALERT.adminUrl]);
+  assert.deepEqual(p.template.components[0].parameters.map((x) => x.text), ['ORD-2026-ABCDEF', '2× 16R', '18,000 ج.م', '+201012345678', 'الجيزة', ALERT.adminUrl]);
 });
 
 test('WhatsApp: not configured (no token, bad id, no or bad recipient) → NOT_CONFIGURED, nothing sent', async () => {

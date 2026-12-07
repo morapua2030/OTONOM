@@ -64,7 +64,7 @@ test('C1: a small card has name, price, fit line and «شوف التفاصيل»
   assert.match(html, /data-testid="package-mini"/);
   assert.match(html, /href="\/ar\/smart-home\/packages#plus"/);
   assert.match(html, /شوف التفاصيل/);
-  assert.match(html, /32,000/);
+  assert.match(html, /34,400/);
   assert.match(html, /data-testid="package-fit"/);
   assert.doesNotMatch(html, /<ul|wa\.me|contact\?package/, 'no item list and no choose button on a small card');
   const en = renderToStaticMarkup(createElement(PackageMiniCard, { entry: pkg('premium'), locale: 'en' }));

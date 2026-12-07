@@ -51,6 +51,16 @@ export const PAGE = {
     one: { ar: 'طلب', en: 'Order' },
     line: { ar: 'طلبات الكنترولرز من المتجر؛ كلّم العميل وأكّد الطلب.', en: 'Controller orders from the store; call the customer and confirm.' },
   },
+  // R10 (C): contractors, traders and developers who order at contractor prices (admin only)
+  contractors: {
+    name: { ar: 'المقاولين', en: 'Contractors' },
+    one: { ar: 'مقاول', en: 'Contractor' },
+    line: { ar: 'المقاولين والتجار وطلبياتهم.', en: 'Contractors, traders and their orders.' },
+  },
+  contractor: {
+    name: { ar: 'مقاول', en: 'Contractor' },
+    line: { ar: 'بيانات المقاول، وتحتها كل طلبياته.', en: 'Contractor details, with all their orders below.' },
+  },
   customers: {
     name: { ar: 'الزباين', en: 'Customers' },
     line: { ar: 'الزباين اللي عملوا حساب اختياري؛ للقراءة بس، والمالك يقدر يمسح.', en: 'Customers with an optional account; read-only, the owner can delete.' },
@@ -62,6 +72,11 @@ export const PAGE = {
   order: {
     name: { ar: 'طلب', en: 'Order' },
     line: { ar: 'تفاصيل الطلب: أكّد مع العميل، وحدّث الحالة والدفع.', en: 'Order details: confirm with the customer, update status and payment.' },
+  },
+  // R10 (D2): an order the team takes by phone, WhatsApp or a visit (a button on the orders list, not in the menu)
+  newOrder: {
+    name: { ar: 'طلبية جديدة', en: 'New order' },
+    line: { ar: 'طلبية من مكالمة أو واتساب أو زيارة؛ الأسعار بتتملى لوحدها.', en: 'An order from a call, WhatsApp or a visit; prices fill in.' },
   },
   store: {
     name: { ar: 'المتجر', en: 'Store' },
@@ -84,6 +99,11 @@ export const PAGE = {
     name: { ar: 'أجهزة التحكم', en: 'Controllers' },
     one: { ar: 'جهاز تحكم', en: 'Controller' },
     line: { ar: `أجهزة التحكم ${ltr('4R')} و${ltr('6R')} و${ltr('16R')} وبياناتها في الموقع.`, en: 'The 4R, 6R and 16R controllers and their details on the site.' },
+  },
+  // R10 (B): the two price lists; the line is management's wording (2026-12-07), two short sentences in English
+  prices: {
+    name: { ar: 'الأسعار', en: 'Prices' },
+    line: { ar: 'سعر العملاء بيظهر على الموقع، وسعر المقاولين هنا بس.', en: 'Customer prices show on the site. Contractor prices stay here.' },
   },
   media: {
     name: { ar: 'مكتبة الصور', en: 'Photo library' },
@@ -396,7 +416,8 @@ export const MODEL_COPY = { '4r': { ar: '4R', en: '4R' }, '6r': { ar: '6R', en: 
 export const PACKAGE_F = {
   packageId: { label: { ar: 'الباقة', en: 'Package' }, help: { ar: 'ثابتة، مش بتتغير.', en: 'Fixed; it cannot change.' } },
   name: { label: { ar: 'الاسم', en: 'Name' } },
-  price: { label: { ar: 'السعر (جنيه)', en: 'Price (EGP)' }, help: { ar: 'رقم صحيح بالجنيه، من غير كسور.', en: 'A whole number in Egyptian pounds.' } },
+  // R10 (B2): computed from the items and the «الأسعار» page; read-only here
+  price: { label: { ar: 'السعر (جنيه)', en: 'Price (EGP)' }, help: { ar: 'الباقات بتتحسب لوحدها من المنتجات اللي جواها.', en: 'Packages are computed from the items inside them.' } },
   mostComplete: { label: { ar: 'شارة «الأكمل»', en: '“Most complete” badge' }, help: { ar: 'بيحط الشارة على الباقة دي في الموقع.', en: 'Shows the badge on this package on the site.' } },
   badge: { label: { ar: 'نص الشارة', en: 'Badge text' }, help: { ar: 'بيظهر بس لو شارة «الأكمل» متعلّمة.', en: 'Shown only when the badge is ticked.' } },
   items: { label: { ar: 'اللي جوه الباقة', en: 'What the package includes' }, one: { ar: 'عنصر', en: 'Item' }, many: { ar: 'عناصر', en: 'Items' } },
@@ -599,6 +620,48 @@ export const CUSTOMER_F = {
   lastLoginAt: { label: { ar: 'آخر دخول', en: 'Last sign-in' } },
 } as const;
 
+/** R10 (C) contractors: field words. Type labels are the stored options in collections/Contractors.ts. */
+export const CONTRACTOR_F = {
+  companyName: { label: { ar: 'اسم الشركة', en: 'Company name' } },
+  contactName: { label: { ar: 'اسم المسؤول', en: 'Contact name' } },
+  mobile: { label: { ar: 'الموبايل', en: 'Mobile' }, help: { ar: `موبايل مصري، متخزّن ${ltr('+20…')}.`, en: 'Egyptian mobile, stored as +20…' } },
+  email: { label: { ar: 'الإيميل', en: 'E-mail' } },
+  type: { label: { ar: 'النوع', en: 'Type' } },
+  governorate: { label: { ar: 'المحافظة', en: 'Governorate' } },
+  area: { label: { ar: 'المنطقة', en: 'Area' } },
+  address: { label: { ar: 'العنوان', en: 'Address' } },
+  notes: { label: { ar: 'ملاحظات', en: 'Notes' } },
+  active: { label: { ar: 'شغّال', en: 'Active' }, help: { ar: 'اقفله بدل ما تمسح مقاول عليه طلبيات.', en: 'Switch off instead of deleting a contractor with orders.' } },
+  ordersCount: { label: { ar: 'عدد الطلبيات', en: 'Orders' } },
+  lastOrderAt: { label: { ar: 'آخر طلبية', en: 'Last order' } },
+} as const;
+
+/** R10 (C) contractors: the orders block, buttons and messages. */
+export const CONTRACTOR_V = {
+  orders: { ar: 'الطلبيات', en: 'Orders' },
+  yearTotal: { ar: 'إجمالي المؤكد السنة دي', en: 'Confirmed total this year' },
+  yearTotalNote: { ar: 'الطلبيات اللي اتأكدت أو اتشحنت أو اتسلّمت.', en: 'Orders confirmed, shipped or delivered.' },
+  newOrder: { ar: 'طلبية جديدة', en: 'New order' },
+  noOrders: { ar: 'مفيش طلبيات للمقاول ده لسه.', en: 'No orders for this contractor yet.' },
+  notAllowed: { ar: 'مش متاح لدورك', en: 'Not available for your role' },
+  saveFirst: { ar: 'احفظ المقاول الأول، وبعدها طلبياته هتظهر هنا.', en: 'Save the contractor first; their orders will show here.' },
+  loading: { ar: 'بيحمّل الطلبيات…', en: 'Loading orders…' },
+  loadError: { ar: 'الطلبيات ما حمّلتش؛ حدّث الصفحة.', en: "The orders didn't load; refresh the page." },
+  code: { ar: 'رقم الطلب', en: 'Order code' },
+  status: { ar: 'الحالة', en: 'Status' },
+  total: { ar: 'الإجمالي', en: 'Total' },
+  date: { ar: 'التاريخ', en: 'Date' },
+  egp: { ar: 'ج.م', en: 'EGP' },
+  call: { ar: 'اتصل بالمقاول', en: 'Call the contractor' },
+  whatsapp: { ar: 'واتساب للمقاول', en: 'WhatsApp the contractor' },
+  export: { ar: 'نزّل المقاولين CSV', en: 'Download contractors CSV' },
+  mobileRequired: { ar: 'اكتب موبايل المقاول.', en: "Enter the contractor's mobile." },
+  mobileInvalid: { ar: 'اكتب موبايل مصري: 010 أو 011 أو 012 أو 015 وبعده 8 أرقام.', en: 'Enter an Egyptian mobile: 010, 011, 012 or 015, then 8 digits.' },
+  mobileTaken: { ar: 'الموبايل ده متسجّل لمقاول تاني.', en: 'This mobile is already saved for another contractor.' },
+  emailInvalid: { ar: 'الإيميل مش مظبوط.', en: 'This e-mail is not valid.' },
+  hasOrders: { ar: 'المقاول ده عليه طلبيات؛ اقفل "شغّال" بدل ما تمسحه.', en: 'This contractor has orders; switch off «Active» instead of deleting.' },
+} as const;
+
 /** R6 privacy «الحسابات» part. */
 export const PRIVACY_ACCOUNTS_F = {
   body: { label: { ar: 'جزء الحسابات', en: 'Accounts part' }, help: { ar: 'بيظهر في صفحة الخصوصية بعد موافقة المالك بس.', en: 'Shown on the privacy page after the owner approves.' } },
@@ -622,7 +685,8 @@ export const STORE_F = {
 
 /** R5 controllers: price and availability. */
 export const CONTROLLER_STORE_F = {
-  price: { label: { ar: 'السعر (ج.م)', en: 'Price (EGP)' }, help: { ar: 'رقم صحيح بالجنيه؛ بيظهر على الموقع.', en: 'Whole pounds; shown on the site.' } },
+  // R10 (B): set from the «الأسعار» page (customer price); read-only here
+  price: { label: { ar: 'السعر (ج.م)', en: 'Price (EGP)' }, help: { ar: 'بيظهر على الموقع، وبيتعدّل من صفحة «الأسعار».', en: 'Shown on the site; change it on the “Prices” page.' } },
   available: { label: { ar: 'متاح للطلب', en: 'Available to order' }, help: { ar: 'لو اتقفل: «مش متاح دلوقتي» ومفيش زرار.', en: 'When off: "not available now", no button.' } },
 } as const;
 
@@ -700,6 +764,61 @@ export const SHELL_V = {
   noAccessTitle: { ar: 'الصفحة دي مش ضمن صلاحياتك', en: 'Access restricted' },
   noAccessLine: { ar: 'دورك ما فيهوش الصلاحية دي، ومفيش بيانات ولا أزرار ظهرت.', en: 'Your role does not include this permission. No page data or actions were exposed.' },
 } as const;
+
+/** R10 (B) the «الأسعار» page: the table, the packages block, the history and the Save messages. */
+export const PRICES_V = {
+  caption: { ar: 'أسعار العملاء والمقاولين لكل صنف، بالجنيه', en: 'Customer and contractor prices per item, in EGP' },
+  item: { ar: 'الصنف', en: 'Item' },
+  customers: { ar: 'العملاء (على الموقع)', en: 'Customers (on the site)' },
+  contractors: { ar: 'المقاولين (داخلي)', en: 'Contractors (internal)' },
+  price: { ar: 'السعر', en: 'Price' },
+  install: { ar: 'التركيب', en: 'Installation' },
+  discount: { ar: 'الخصم', en: 'Discount' },
+  noInstall: { ar: 'الكنترولر من غير تركيب', en: 'Controllers have no installation' },
+  save: { ar: 'احفظ', en: 'Save' },
+  saving: { ar: 'بنحفظ…', en: 'Saving…' },
+  saved: { ar: 'اتحفظ. الموقع هيتحدّث خلال 30 ثانية.', en: 'Saved. The site updates within 30 seconds.' },
+  noChange: { ar: 'مفيش أي تغيير.', en: 'Nothing changed.' },
+  viewOnly: { ar: 'للعرض بس: التعديل لمين يقدر ينشر الباقات والكنترولرات.', en: 'View only: editing is for people who can publish packages and controllers.' },
+  confirmLine: { ar: 'اتأكد من الرقم: التغيير أكتر من 50%.', en: 'Check the number: the change is over 50%.' },
+  confirmYes: { ar: 'أيوه، احفظ', en: 'Yes, save' },
+  confirmNo: { ar: 'راجع تاني', en: 'Go back' },
+  stale: { ar: 'حد تاني غيّر الأسعار. حدّث الصفحة وجرّب تاني.', en: 'Someone else changed the prices. Reload the page and try again.' },
+  failed: { ar: 'الحفظ ما نجحش. جرّب تاني.', en: 'Saving failed. Try again.' },
+  forbidden: { ar: 'مش مسموحلك تعدّل الأسعار.', en: 'You are not allowed to change prices.' },
+  signIn: { ar: 'لازم تدخل تاني.', en: 'Please sign in again.' },
+  packages: { ar: 'الباقات', en: 'Packages' },
+  packagesNote: { ar: 'الباقات بتتحسب لوحدها من المنتجات اللي جواها.', en: 'Packages are computed from the items inside them.' },
+  packagesCaption: { ar: 'إجمالي كل باقة بسعر العملاء وسعر المقاولين', en: 'Each package total at customer and contractor prices' },
+  package: { ar: 'الباقة', en: 'Package' },
+  contents: { ar: 'اللي جواها', en: 'What it includes' },
+  totalB2c: { ar: 'العملاء', en: 'Customers' },
+  totalB2b: { ar: 'المقاولين', en: 'Contractors' },
+  editPackages: { ar: 'عدّل اللي جوه الباقات', en: 'Edit what packages include' },
+  noPackages: { ar: 'مفيش باقات منشورة.', en: 'No published packages.' },
+  history: { ar: 'آخر التغييرات', en: 'Recent changes' },
+  historyCaption: { ar: 'آخر 20 تغيير في الأسعار', en: 'The last 20 price changes' },
+  when: { ar: 'إمتى', en: 'When' },
+  who: { ar: 'مين', en: 'Who' },
+  list: { ar: 'القايمة', en: 'List' },
+  part: { ar: 'البند', en: 'Part' },
+  change: { ar: 'القديم ← الجديد', en: 'Old → new' },
+  noHistory: { ar: 'مفيش تغييرات لسه.', en: 'No changes yet.' },
+  unknownUser: { ar: 'مش معروف', en: 'Unknown' },
+  sheetB2c: { ar: 'شيت أسعار العملاء', en: 'Customer price sheet' },
+  sheetB2b: { ar: 'شيت أسعار المقاولين', en: 'Contractor price sheet' },
+  newTab: { ar: '(بيفتح في صفحة جديدة)', en: '(opens in a new tab)' },
+  egp: { ar: 'ج.م', en: 'EGP' },
+} as const satisfies Record<string, Pair>;
+
+/** R10 (B3) why a Save is refused, one plain line per check. */
+export const PRICE_ISSUE_COPY = {
+  NOT_WHOLE: { ar: 'كل سعر لازم يكون رقم صحيح من غير كسور.', en: 'Every price must be a whole number.' },
+  NEGATIVE: { ar: 'السعر مينفعش يكون بالسالب.', en: 'A price cannot be negative.' },
+  CONTROLLER_ZERO: { ar: 'سعر العملاء للكنترولر مينفعش يكون صفر.', en: "A controller's customer price cannot be 0." },
+  B2B_ABOVE_B2C: { ar: 'سعر المقاولين لازم يكون أقل من سعر العملاء أو قده.', en: 'The contractor price must be at or below the customer price.' },
+  TOO_HIGH: { ar: 'السعر أكبر من 1,000,000 جنيه.', en: 'The price is above EGP 1,000,000.' },
+} as const satisfies Record<string, Pair>;
 
 export const SALES_V = {
   bookings: { ar: 'الحجوزات', en: 'Booking requests' },
@@ -902,3 +1021,129 @@ export const A11Y_COPY = {
   moreOptions: { ar: 'اختيارات تانية', en: 'More options' },
   dragToReorder: { ar: 'اسحب لتغيير الترتيب', en: 'Drag to reorder' },
 } as const satisfies Record<string, Pair>;
+
+/** R10 (D): orders from the team, contractor orders and the extra discount (list, one order, Home, site numbers). */
+export const ORDER_R10 = {
+  newOrder: { ar: 'طلبية جديدة', en: 'New order' },
+  type: { ar: 'النوع', en: 'Type' },
+  source: { ar: 'المصدر', en: 'Source' },
+  contractorChip: { ar: 'مقاول', en: 'Contractor' },
+  customerWord: { ar: 'عميل', en: 'Customer' },
+  filterType: { ar: 'فلترة حسب النوع', en: 'Filter by type' },
+  filterSource: { ar: 'فلترة حسب المصدر', en: 'Filter by source' },
+  allTypes: { ar: 'كل الأنواع', en: 'All types' },
+  allSources: { ar: 'كل المصادر', en: 'All sources' },
+  approve: { ar: 'وافق', en: 'Approve' },
+  reject: { ar: 'ارفض', en: 'Reject' },
+  pending: { ar: 'مستني موافقة المالك', en: "Waiting for the owner's approval" },
+  pendingOwner: { ar: 'في خصم مستني موافقتك.', en: 'A discount is waiting for your approval.' },
+  deciding: { ar: 'بنحفظ…', en: 'Saving…' },
+  decideFailed: { ar: 'ما اتحفظش؛ حدّث الصفحة وجرّب تاني.', en: 'Not saved; refresh the page and try again.' },
+  homeContractorOrders: { ar: 'طلبيات مقاولين جديدة', en: 'New contractor orders' },
+  homeContractorOrdersAction: { ar: 'افتح الطلبيات', en: 'Open them' },
+  homePendingDiscounts: { ar: 'خصومات مستنية موافقتك', en: 'Discounts waiting for your approval' },
+  homePendingDiscountsAction: { ar: 'راجع الخصومات', en: 'Review discounts' },
+  split: { ar: 'المؤكد الشهر ده: عملاء ومقاولين', en: 'Confirmed this month: customers and contractors' },
+  customers: { ar: 'العملاء (الموقع والفريق)', en: 'Customers (website and team)' },
+  contractors: { ar: 'المقاولين', en: 'Contractors' },
+  ordersCount: { ar: 'عدد الطلبات', en: 'Orders' },
+  topContractors: { ar: 'أعلى 5 مقاولين السنة دي (المؤكد)', en: 'Top 5 contractors this year (confirmed)' },
+  company: { ar: 'الشركة', en: 'Company' },
+  confirmedTotal: { ar: 'المؤكد', en: 'Confirmed' },
+  noneYet: { ar: 'مفيش لسه.', en: 'None yet.' },
+} as const satisfies Record<string, Pair>;
+
+/** R10 (D): why a change to an order was refused (shown on the field). */
+export const ORDER_RULE_COPY = {
+  LINE_UNPRICED: { ar: 'في منتج مالهوش سعر في القايمة؛ راجع «الأسعار».', en: 'An item has no price on the list; check Prices.' },
+  TYPE_LOCKED: { ar: 'النوع بيتقفل بعد الشحن أو الإلغاء.', en: 'The type is locked after shipping or cancelling.' },
+  CONTRACTOR_REQUIRED: { ar: 'اختار المقاول.', en: 'Pick the contractor.' },
+  SOURCE_LOCKED: { ar: '«الموقع» للطلبات اللي جت من الموقع بس.', en: 'Website is only for orders placed on the website.' },
+  DISCOUNT_NOT_WHOLE: { ar: 'الخصم لازم يكون رقم صحيح بالجنيه.', en: 'The discount must be whole pounds.' },
+  DISCOUNT_NEGATIVE: { ar: 'الخصم ما ينفعش يكون بالسالب.', en: "The discount can't be negative." },
+  DISCOUNT_ABOVE_SUBTOTAL: { ar: 'الخصم أكبر من سعر المنتجات.', en: 'The discount is above the subtotal.' },
+  DISCOUNT_REASON_REQUIRED: { ar: 'اكتب سبب الخصم.', en: 'Write the reason for the discount.' },
+  DISCOUNT_PENDING: { ar: 'في خصم مستني موافقة المالك؛ الطلب ما يتشحنش قبلها.', en: "A discount is waiting for the owner's approval; the order can't ship yet." },
+  DISCOUNT_NOT_PENDING: { ar: 'مفيش خصم مستني قرار.', en: 'No discount is waiting for a decision.' },
+} as const satisfies Record<string, Pair>;
+
+/** R10 (D2): the «طلبية جديدة» form. */
+export const NEW_ORDER = {
+  who: { ar: 'الطلبية لمين؟', en: 'Who is the order for?' },
+  customer: { ar: 'عميل', en: 'Customer' },
+  contractor: { ar: 'مقاول', en: 'Contractor' },
+  b2cNote: { ar: 'بأسعار العملاء.', en: 'At customer prices.' },
+  b2bNote: { ar: 'بأسعار المقاولين.', en: 'At contractor prices.' },
+  pickContractor: { ar: 'المقاول', en: 'Contractor' },
+  searchContractor: { ar: 'دوّر بالاسم أو الموبايل', en: 'Search by name or mobile' },
+  choose: { ar: 'اختار…', en: 'Choose…' },
+  noContractors: { ar: 'مفيش مقاول بالاسم ده؛ ضيف واحد جديد.', en: 'No contractor matches; add a new one.' },
+  addContractor: { ar: 'ضيف مقاول جديد', en: 'Add a new contractor' },
+  pickExisting: { ar: 'اختار من القايمة', en: 'Pick from the list' },
+  newContractor: { ar: 'مقاول جديد (هيتسجّل مع الطلبية)', en: 'New contractor (saved with the order)' },
+  companyName: { ar: 'اسم الشركة', en: 'Company name' },
+  contactName: { ar: 'اسم المسؤول', en: 'Contact name' },
+  mobile: { ar: 'الموبايل', en: 'Mobile' },
+  contractorType: { ar: 'النوع', en: 'Type' },
+  lines: { ar: 'المنتجات', en: 'Items' },
+  lineKind: { ar: 'نوع البند', en: 'Line type' },
+  controller: { ar: 'كنترولر', en: 'Controller' },
+  package: { ar: 'باقة', en: 'Package' },
+  model: { ar: 'الكنترولر', en: 'Controller' },
+  packageName: { ar: 'الباقة', en: 'Package' },
+  qty: { ar: 'العدد', en: 'Qty' },
+  unit: { ar: 'سعر الواحدة', en: 'Unit price' },
+  lineTotal: { ar: 'الإجمالي', en: 'Line total' },
+  addLine: { ar: 'ضيف منتج', en: 'Add an item' },
+  removeLine: { ar: 'شيل المنتج ده', en: 'Remove this item' },
+  unpriced: { ar: 'مالهوش سعر', en: 'No price' },
+  subtotal: { ar: 'المنتجات', en: 'Subtotal' },
+  delivery: { ar: 'التوصيل', en: 'Delivery' },
+  discount: { ar: 'الخصم', en: 'Discount' },
+  total: { ar: 'الإجمالي', en: 'Total' },
+  priceNote: { ar: 'الأسعار من القايمة، والسيرفر بيحسبها تاني وقت الحفظ.', en: 'Prices come from the list and are checked again on save.' },
+  details: { ar: 'تفاصيل الطلبية', en: 'Order details' },
+  source: { ar: 'المصدر', en: 'Source' },
+  payment: { ar: 'طريقة الدفع', en: 'Payment method' },
+  customerDetails: { ar: 'العميل والتوصيل', en: 'Customer and delivery' },
+  name: { ar: 'الاسم', en: 'Name' },
+  phone: { ar: 'الموبايل', en: 'Mobile' },
+  email: { ar: 'الإيميل', en: 'E-mail' },
+  governorate: { ar: 'المحافظة', en: 'Governorate' },
+  area: { ar: 'المنطقة', en: 'Area' },
+  address: { ar: 'العنوان', en: 'Address' },
+  note: { ar: 'ملاحظة', en: 'Note' },
+  quoteDays: { ar: 'صلاحية العرض (أيام)', en: 'Quote valid for (days)' },
+  optional: { ar: 'اختياري', en: 'Optional' },
+  extraDiscount: { ar: 'خصم إضافي (ج.م)', en: 'Extra discount (EGP)' },
+  discountReason: { ar: 'سبب الخصم', en: 'Discount reason' },
+  discountOwner: { ar: 'خصمك بيتطبّق على طول.', en: 'Your discount applies at once.' },
+  discountOthers: { ar: 'الخصم بيستنى موافقة المالك، ومش بيدخل في الإجمالي قبلها.', en: "The discount waits for the owner's approval and is not in the total until then." },
+  save: { ar: 'احفظ الطلبية', en: 'Save the order' },
+  saving: { ar: 'بنحفظ…', en: 'Saving…' },
+  loading: { ar: 'بيحمّل الأسعار…', en: 'Loading prices…' },
+  loadError: { ar: 'الأسعار ما حمّلتش؛ حدّث الصفحة.', en: "Prices didn't load; refresh the page." },
+  fixErrors: { ar: 'راجع الخانات اللي عليها علامة.', en: 'Check the marked entries.' },
+  failed: { ar: 'حصلت مشكلة؛ جرّب تاني.', en: 'Something went wrong; try again.' },
+  noMethods: { ar: 'مفيش طريقة دفع شغّالة في «المتجر».', en: 'No payment method is on in Store.' },
+  noAccess: { ar: 'الصفحة دي لفريق المبيعات والمالك.', en: 'This page is for sales and the owner.' },
+  errors: {
+    REQUIRED: { ar: 'مطلوب.', en: 'Required.' },
+    TOO_SHORT: { ar: 'قصير أوي.', en: 'Too short.' },
+    TOO_LONG: { ar: 'طويل أوي.', en: 'Too long.' },
+    EGYPTIAN_MOBILE: { ar: 'اكتب موبايل مصري صح.', en: 'Type a valid Egyptian mobile.' },
+    INVALID: { ar: 'مش صح.', en: 'Not valid.' },
+    UNAVAILABLE: { ar: 'مش متاحة دلوقتي.', en: 'Not available now.' },
+    DUPLICATE: { ar: 'نفس المنتج متكرر؛ غيّر العدد بدل التكرار.', en: 'The same item twice; change the qty instead.' },
+    QTY: { ar: 'العدد من 1 لـ 500.', en: 'Qty from 1 to 500.' },
+    TOO_MANY: { ar: 'أقصى حاجة 10 منتجات.', en: 'At most 10 items.' },
+    TAKEN: { ar: 'في مقاول بالموبايل ده؛ اختاره من القايمة.', en: 'A contractor has this mobile; pick them from the list.' },
+    NOT_FOUND: { ar: 'المقاول مش موجود.', en: 'Contractor not found.' },
+    INACTIVE: { ar: 'المقاول ده مقفول.', en: 'This contractor is switched off.' },
+    LINE_UNPRICED: { ar: 'في منتج مالهوش سعر في القايمة.', en: 'An item has no price on the list.' },
+    DISCOUNT_NOT_WHOLE: { ar: 'رقم صحيح بالجنيه.', en: 'Whole pounds only.' },
+    DISCOUNT_NEGATIVE: { ar: 'ما ينفعش بالسالب.', en: "Can't be negative." },
+    DISCOUNT_ABOVE_SUBTOTAL: { ar: 'أكبر من سعر المنتجات.', en: 'Above the subtotal.' },
+    DISCOUNT_REASON_REQUIRED: { ar: 'اكتب سبب الخصم.', en: 'Write the reason.' },
+  },
+} as const;

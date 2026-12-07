@@ -80,7 +80,9 @@ export interface Config {
     media: Media;
     leads: Lead;
     orders: Order;
+    contractors: Contractor;
     customers: Customer;
+    'price-changes': PriceChange;
     'catalog-packages': CatalogPackage;
     'catalog-controllers': CatalogController;
     'sim-routines': SimRoutine;
@@ -104,7 +106,9 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    contractors: ContractorsSelect<false> | ContractorsSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
+    'price-changes': PriceChangesSelect<false> | PriceChangesSelect<true>;
     'catalog-packages': CatalogPackagesSelect<false> | CatalogPackagesSelect<true>;
     'catalog-controllers': CatalogControllersSelect<false> | CatalogControllersSelect<true>;
     'sim-routines': SimRoutinesSelect<false> | SimRoutinesSelect<true>;
@@ -126,6 +130,7 @@ export interface Config {
     'intake-settings': IntakeSetting;
     'returns-policy': ReturnsPolicy;
     'store-settings': StoreSetting;
+    'price-list': PriceList;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
@@ -136,6 +141,7 @@ export interface Config {
     'intake-settings': IntakeSettingsSelect<false> | IntakeSettingsSelect<true>;
     'returns-policy': ReturnsPolicySelect<false> | ReturnsPolicySelect<true>;
     'store-settings': StoreSettingsSelect<false> | StoreSettingsSelect<true>;
+    'price-list': PriceListSelect<false> | PriceListSelect<true>;
   };
   locale: 'ar' | 'en';
   widgets: {
@@ -666,6 +672,11 @@ export interface Lead {
 export interface Order {
   id: number;
   code: string;
+  customerType: 'customer' | 'contractor';
+  priceTier: 'b2c' | 'b2b';
+  source: 'website' | 'whatsapp' | 'phone' | 'visit' | 'other';
+  contractor?: (number | null) | Contractor;
+  createdBy?: string | null;
   name: string;
   /**
    * Egyptian mobile, stored as +20…
@@ -704,19 +715,28 @@ export interface Order {
   address: string;
   note?: string | null;
   items: {
-    model: '4r' | '6r' | '16r';
+    kind: 'controller' | 'package';
+    model?: ('4r' | '6r' | '16r') | null;
+    packageId?: ('premium' | 'plus' | 'essential') | null;
     qty: number;
     unitEgp: number;
     lineEgp: number;
     id?: string | null;
   }[];
   subtotalEgp: number;
+  discountEgp: number;
   deliveryEgp: number;
   /**
    * Computed by the server when ordered.
    */
   totalEgp: number;
   payment: 'cod' | 'vodafone_cash' | 'instapay';
+  extraDiscountEgp?: number | null;
+  discountStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  quoteValidDays?: number | null;
+  discountReason?: string | null;
+  discountDecidedBy?: string | null;
+  discountDecidedAt?: string | null;
   status: 'NEW' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
   /**
    * Set Paid once the money is confirmed.
@@ -749,8 +769,62 @@ export interface Order {
    */
   alertStatus?: ('SENT' | 'FAILED' | 'NOT_CONFIGURED') | null;
   locale: 'ar' | 'en';
-  consentAt: string;
+  consentAt?: string | null;
   idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Contractors, traders and their orders.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contractors".
+ */
+export interface Contractor {
+  id: number;
+  companyName: string;
+  contactName?: string | null;
+  mobile: string;
+  email?: string | null;
+  type: 'contractor' | 'trader' | 'developer' | 'other';
+  governorate?:
+    | (
+        | 'cairo'
+        | 'giza'
+        | 'alexandria'
+        | 'qalyubia'
+        | 'sharqia'
+        | 'dakahlia'
+        | 'gharbia'
+        | 'monufia'
+        | 'beheira'
+        | 'kafr-el-sheikh'
+        | 'damietta'
+        | 'port-said'
+        | 'ismailia'
+        | 'suez'
+        | 'north-sinai'
+        | 'south-sinai'
+        | 'red-sea'
+        | 'matrouh'
+        | 'new-valley'
+        | 'faiyum'
+        | 'beni-suef'
+        | 'minya'
+        | 'asyut'
+        | 'sohag'
+        | 'qena'
+        | 'luxor'
+        | 'aswan'
+      )
+    | null;
+  area?: string | null;
+  address?: string | null;
+  notes?: string | null;
+  active?: boolean | null;
+  ordersCount?: number | null;
+  lastOrderAt?: string | null;
+  createdBy?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -777,6 +851,21 @@ export interface Customer {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-changes".
+ */
+export interface PriceChange {
+  id: number;
+  item: 'r16' | 'r6' | 'r4' | 'alexa' | 'ir' | 'gas' | 'lock' | 'panel';
+  list: 'b2c' | 'b2b';
+  part: 'unit' | 'install';
+  oldValue: number;
+  newValue: number;
+  by?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Packages and prices shown on the website; edit, then publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -791,7 +880,7 @@ export interface CatalogPackage {
   nameAr: string;
   nameEn: string;
   /**
-   * A whole number in Egyptian pounds.
+   * Packages are computed from the items inside them.
    */
   priceEgp: number;
   /**
@@ -884,7 +973,7 @@ export interface CatalogController {
    */
   inPackages?: boolean | null;
   /**
-   * Whole pounds; shown on the site.
+   * Shown on the site; change it on the “Prices” page.
    */
   priceEgp?: number | null;
   /**
@@ -1338,6 +1427,11 @@ export interface LeadsSelect<T extends boolean = true> {
  */
 export interface OrdersSelect<T extends boolean = true> {
   code?: T;
+  customerType?: T;
+  priceTier?: T;
+  source?: T;
+  contractor?: T;
+  createdBy?: T;
   name?: T;
   phone?: T;
   email?: T;
@@ -1348,16 +1442,25 @@ export interface OrdersSelect<T extends boolean = true> {
   items?:
     | T
     | {
+        kind?: T;
         model?: T;
+        packageId?: T;
         qty?: T;
         unitEgp?: T;
         lineEgp?: T;
         id?: T;
       };
   subtotalEgp?: T;
+  discountEgp?: T;
   deliveryEgp?: T;
   totalEgp?: T;
   payment?: T;
+  extraDiscountEgp?: T;
+  discountStatus?: T;
+  quoteValidDays?: T;
+  discountReason?: T;
+  discountDecidedBy?: T;
+  discountDecidedAt?: T;
   status?: T;
   paymentStatus?: T;
   paidBy?: T;
@@ -1388,6 +1491,27 @@ export interface OrdersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contractors_select".
+ */
+export interface ContractorsSelect<T extends boolean = true> {
+  companyName?: T;
+  contactName?: T;
+  mobile?: T;
+  email?: T;
+  type?: T;
+  governorate?: T;
+  area?: T;
+  address?: T;
+  notes?: T;
+  active?: T;
+  ordersCount?: T;
+  lastOrderAt?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers_select".
  */
 export interface CustomersSelect<T extends boolean = true> {
@@ -1402,6 +1526,20 @@ export interface CustomersSelect<T extends boolean = true> {
   lastLoginAt?: T;
   googleSub?: T;
   sessionVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-changes_select".
+ */
+export interface PriceChangesSelect<T extends boolean = true> {
+  item?: T;
+  list?: T;
+  part?: T;
+  oldValue?: T;
+  newValue?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1842,6 +1980,65 @@ export interface StoreSetting {
   createdAt?: string | null;
 }
 /**
+ * Customer prices show on the site. Contractor prices stay here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-list".
+ */
+export interface PriceList {
+  id: number;
+  r16: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  r6: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  r4: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  alexa: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  ir: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  gas: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  lock: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  panel: {
+    unit: number;
+    install: number;
+    unitB2b: number;
+    installB2b: number;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
@@ -1977,6 +2174,79 @@ export interface StoreSettingsSelect<T extends boolean = true> {
   instapayHandle?: T;
   alertOn?: T;
   alertPhone?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-list_select".
+ */
+export interface PriceListSelect<T extends boolean = true> {
+  r16?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  r6?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  r4?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  alexa?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  ir?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  gas?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  lock?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
+  panel?:
+    | T
+    | {
+        unit?: T;
+        install?: T;
+        unitB2b?: T;
+        installB2b?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

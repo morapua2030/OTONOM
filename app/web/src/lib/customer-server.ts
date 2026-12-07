@@ -1,8 +1,9 @@
 import 'server-only';
 /** R6 server helpers for the public pages: the signed-in customer (otn_c) and an order for «تابع طلبك». */
 import { cookies } from 'next/headers';
-import type { Customer, Order } from '../payload-types.ts';
+import type { Customer } from '../payload-types.ts';
 import { CUSTOMER_COOKIE, readSession, trackTokenOk } from './customer.ts';
+import { ORDER_PUBLIC_SELECT } from './public-select.ts';
 
 async function payloadClient() {
   const [{ getPayload }, { default: config }] = await Promise.all([import('payload'), import('@payload-config')]);
@@ -18,14 +19,15 @@ export async function pageCustomer(): Promise<Customer | null> {
   return c && (c.sessionVersion ?? 0) === s.v ? c : null;
 }
 
-export async function customerOrders(customerId: string | number): Promise<Order[]> {
+/** R10 (A2): the customer's own orders, with the public order fields only (lib/public-select.ts). */
+export async function customerOrders(customerId: string | number) {
   const payload = await payloadClient();
-  return (await payload.find({ collection: 'orders', where: { customer: { equals: customerId } }, overrideAccess: true, depth: 0, limit: 50, pagination: false, sort: '-createdAt' })).docs;
+  return (await payload.find({ collection: 'orders', where: { customer: { equals: customerId } }, select: ORDER_PUBLIC_SELECT, overrideAccess: true, depth: 0, limit: 50, pagination: false, sort: '-createdAt' })).docs;
 }
 
-/** The order behind a signed track link, or null. */
-export async function signedOrder(code: unknown, t: unknown): Promise<Order | null> {
+/** The order behind a signed track link (public order fields only), or null. */
+export async function signedOrder(code: unknown, t: unknown) {
   if (!trackTokenOk(code, t)) return null;
   const payload = await payloadClient();
-  return (await payload.find({ collection: 'orders', where: { code: { equals: code as string } }, overrideAccess: true, depth: 0, limit: 1 })).docs[0] ?? null;
+  return (await payload.find({ collection: 'orders', where: { code: { equals: code as string } }, select: ORDER_PUBLIC_SELECT, overrideAccess: true, depth: 0, limit: 1 })).docs[0] ?? null;
 }

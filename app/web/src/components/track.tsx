@@ -11,7 +11,10 @@ export type TrackData = {
   cancelled: boolean;
   cancelledAt: string | null;
   steps: Array<{ key: 'NEW' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED'; state: 'done' | 'current' | 'todo'; at: string | null }>;
-  items: Array<{ model: string; qty: number; lineEgp: number }>;
+  /** a controller line has its model; a package line (R10, team orders) has `kind: 'package'` and its package id */
+  items: Array<{ kind?: 'package'; model?: string; packageId?: string | null; qty: number; lineEgp: number }>;
+  /** an approved extra discount (R10 D7), present only when there is one */
+  discountEgp?: number;
   totalEgp: number;
   deliveryEgp?: number;
   payment: 'cod' | 'vodafone_cash' | 'instapay';
@@ -25,6 +28,11 @@ const egp = (n: number, locale: Locale) => (locale === 'ar' ? `${n.toLocaleStrin
 /** The status words of «تابع طلبك» (also the status chip on «حسابي», R8): [ar, en]. */
 export const STEP_WORDS: Record<TrackData['steps'][number]['key'], [string, string]> = { NEW: ['اتسجّل', 'Placed'], CONFIRMED: ['اتأكد', 'Confirmed'], SHIPPED: ['اتشحن', 'Shipped'], DELIVERED: ['اتسلّم', 'Delivered'] };
 export const CANCELLED_WORDS: [string, string] = ['الطلب ده اتلغى', 'This order was cancelled'];
+/** A package line's name: «باقة Plus» / "Plus package" (the package names are the same in both languages). */
+const packageWords = (id: string | null | undefined, locale: Locale) => {
+  const name = id ? id.charAt(0).toUpperCase() + id.slice(1) : '';
+  return locale === 'ar' ? `باقة ${name}` : `${name} package`;
+};
 const PAY_WORDS: Record<TrackData['payment'], [string, string]> = { cod: ['الدفع عند الاستلام', 'Cash on delivery'], vodafone_cash: ['فودافون كاش', 'Vodafone Cash'], instapay: ['إنستاباي', 'InstaPay'] };
 
 /** A date in Cairo time, Latin digits in both languages (as the rest of the site). */
@@ -56,7 +64,15 @@ export function TrackResult({ data, locale, governorates }: { data: TrackData; l
           ))}
         </ol>
       )}
-      <ul className="store-lines">{data.items.map((i) => <li key={i.model} className="store-line"><span dir="ltr">{i.model.toUpperCase()} × {i.qty}</span><span>{egp(i.lineEgp, locale)}</span></li>)}</ul>
+      <ul className="store-lines">
+        {data.items.map((i, n) => (
+          <li key={`${i.kind ?? 'controller'}-${i.packageId ?? i.model ?? n}`} className="store-line">
+            {i.kind === 'package' ? <span>{packageWords(i.packageId, locale)} × {i.qty}</span> : <span dir="ltr">{(i.model ?? '').toUpperCase()} × {i.qty}</span>}
+            <span>{egp(i.lineEgp, locale)}</span>
+          </li>
+        ))}
+        {data.discountEgp ? <li className="store-line" data-testid="track-discount"><span>{tx(locale, 'خصم', 'Discount')}</span><span>−{egp(data.discountEgp, locale)}</span></li> : null}
+      </ul>
       <dl className="store-summary">
         <dt>{tx(locale, 'الإجمالي', 'Total')}</dt><dd><strong data-testid="track-total">{egp(data.totalEgp, locale)}</strong></dd>
         <dt>{tx(locale, 'طريقة الدفع', 'Payment')}</dt><dd>{PAY_WORDS[data.payment]?.[L] ?? data.payment}</dd>

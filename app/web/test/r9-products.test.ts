@@ -68,14 +68,14 @@ const PKGS: readonly SmartHomePackage[] = SMART_HOME_PACKAGES;
 
 test('R9 H: the calculator names both ways to buy when one controller fits, from data only', () => {
   const essential = PKGS.find((pkg) => pkg.id === 'essential')!;
-  const options = selectorOptions(4, PKGS, { '4r': 4000, '6r': 5000, '16r': 9000 })!;
+  const options = selectorOptions(4, PKGS, { '4r': 4500, '6r': 5000, '16r': 9000 })!;
   assert.equal(options.controller.product.model, '4r');
   assert.equal(options.pkg?.id, 'essential');
   const ar = selectorOptionLines(options, 'ar');
-  assert.equal(ar.controller, 'لو هتشتري كنترولر لوحده: 4R (4,000 ج.م)');
+  assert.equal(ar.controller, 'لو هتشتري كنترولر لوحده: 4R (4,500 ج.م)');
   assert.equal(ar.pkg, `لو عايز باقة كاملة بالتركيب: Essential (${selectorPrice(essential.priceEgp, 'ar')})`);
   const en = selectorOptionLines(options, 'en');
-  assert.equal(en.controller, 'Buying a controller alone: 4R (EGP 4,000)');
+  assert.equal(en.controller, 'Buying a controller alone: 4R (EGP 4,500)');
   assert.equal(en.pkg, `Want a full package with installation: Essential (EGP ${essential.priceEgp.toLocaleString('en-US')})`);
   // The numbers follow the data passed in (an admin price change shows up without a code change).
   const edited = PKGS.map((pkg) => (pkg.id === 'essential' ? { ...pkg, priceEgp: 25500 } : pkg));

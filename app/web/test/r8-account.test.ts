@@ -13,8 +13,8 @@ import { GOVERNORATES } from '../src/lib/store.ts';
 const read = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PROFILE: Profile = { email: 'someone.with.a.very.long.address+orders@example.com', name: 'Test', phone: '', governorate: 'giza', area: '', address: '' };
 const ORDERS: AccountOrder[] = [
-  { id: '3', code: 'ORD-2026-CCC333', at: '2026-11-29T21:30:00.000Z', status: 'DELIVERED', total: 'EGP 16,000', track: '/en/track?c=ORD-2026-CCC333&t=sig3' },
-  { id: '2', code: 'ORD-2026-BBB222', at: '2026-11-20T08:05:00.000Z', status: 'NEW', total: 'EGP 8,000', track: '/en/track?c=ORD-2026-BBB222&t=sig2' },
+  { id: '3', code: 'ORD-2026-CCC333', at: '2026-11-29T21:30:00.000Z', status: 'DELIVERED', total: 'EGP 18,000', track: '/en/track?c=ORD-2026-CCC333&t=sig3' },
+  { id: '2', code: 'ORD-2026-BBB222', at: '2026-11-20T08:05:00.000Z', status: 'NEW', total: 'EGP 9,000', track: '/en/track?c=ORD-2026-BBB222&t=sig2' },
   { id: '1', code: 'ORD-2026-AAA111', at: '2026-11-02T12:00:00.000Z', status: 'CANCELLED', total: 'EGP 4,500', track: '/en/track?c=ORD-2026-AAA111&t=sig1' },
 ];
 const render = (locale: 'ar' | 'en', orders: AccountOrder[] = []) =>

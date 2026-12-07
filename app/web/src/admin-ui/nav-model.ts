@@ -1,4 +1,4 @@
-import { can } from '@otonom/domain';
+import { can, type Permission } from '@otonom/domain';
 import { GROUP, HIDDEN_COPY, PAGE, type Pair } from './copy.ts';
 import type { NavPage } from './nav-types.ts';
 export { isCurrent, type NavIcon, type NavPage, type NavPageKey } from './nav-types.ts';
@@ -14,6 +14,11 @@ export { isCurrent, type NavIcon, type NavPage, type NavPageKey } from './nav-ty
  * - a group shows when at least one of its pages shows. Read-only access alone never adds a page.
  */
 export type NavGroupKey = keyof typeof GROUP;
+/**
+ * A page every staff role works on (R10 contractors): one permission per role group, so all six staff roles see it
+ * and a non-staff role (CUSTOMER) never does. 'staff' would also match a non-staff role; the menu test checks the six.
+ */
+const EVERY_STAFF_ROLE: readonly Permission[] = ['leads.write', 'content.edit', 'crm.write', 'order.confirm'];
 export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }> = [
   { key: 'home', pages: [{ key: 'home', href: '/admin', icon: 'home', perms: 'staff', match: ['/admin/overview'] }] },
   {
@@ -21,6 +26,8 @@ export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }>
     pages: [
       { key: 'leads', href: '/admin/collections/leads', icon: 'inbox', perms: ['leads.write'] },
       { key: 'orders', href: '/admin/collections/orders', icon: 'cart', perms: ['leads.write'] },
+      // R10 (C4): every staff role reads, adds and edits contractors (the collection's staffOnly access)
+      { key: 'contractors', href: '/admin/collections/contractors', icon: 'briefcase', perms: EVERY_STAFF_ROLE },
       { key: 'customers', href: '/admin/collections/customers', icon: 'users', perms: ['leads.write'] },
       { key: 'siteNumbers', href: '/admin/sales', icon: 'chart', perms: ['metrics.read'] },
     ],
@@ -30,6 +37,8 @@ export const NAV: ReadonlyArray<{ key: NavGroupKey; pages: readonly NavPage[] }>
     pages: [
       { key: 'packages', href: '/admin/collections/catalog-packages', icon: 'box', perms: ['content.edit'] },
       { key: 'controllers', href: '/admin/collections/catalog-controllers', icon: 'chip', perms: ['content.edit'] },
+      // R10 (B): every staff role sees both price lists; editing is checked by the page and its Save (lib/pricing-sync.ts)
+      { key: 'prices', href: '/admin/prices', icon: 'tag', perms: EVERY_STAFF_ROLE },
     ],
   },
   { key: 'photos', pages: [{ key: 'media', href: '/admin/collections/media', icon: 'image', perms: ['content.edit', 'content.publish'] }] },

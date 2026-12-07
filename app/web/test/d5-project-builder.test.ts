@@ -7,7 +7,7 @@ import { PRODUCT_MODELS } from '../src/lib/products.ts';
 
 test('D5 package registry preserves the approved order, prices and controller quantities', () => {
   assert.deepEqual(SMART_HOME_PACKAGES.map((entry) => entry.id), ['premium', 'plus', 'essential']);
-  assert.deepEqual(SMART_HOME_PACKAGES.map((entry) => entry.priceEgp), [44_000, 32_000, 24_000]);
+  assert.deepEqual(SMART_HOME_PACKAGES.map((entry) => entry.priceEgp), [46_900, 34_400, 25_400]);
   assert.deepEqual(SMART_HOME_PACKAGES.map((entry) => entry.items.find((item) => item.name.en === '16R Smart Controller')?.quantity), [2, 2, 1]);
   assert.ok(smartHomePackage('premium'));
   assert.equal(smartHomePackage('unexpected'), null);

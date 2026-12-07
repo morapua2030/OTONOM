@@ -33,25 +33,27 @@ const PANEL = (): SmartHomePackageItem => item('panel', 'Electrical Panel & Wire
 /**
  * Owner-approved D5 package source of truth, transcribed from packages PDF.pdf.
  * Prices are display-only and never constitute a checkout or a final quotation.
+ * R10 (management 2026-12-07): the built-in prices are the customer (B2C) sheet totals, Σ (unit + installation) × qty;
+ * the site shows the published catalog-packages prices and uses these only when the database is unreachable.
  */
 export const SMART_HOME_PACKAGES: readonly SmartHomePackage[] = [
   {
     id: 'premium',
     name: { en: 'Premium', ar: 'Premium' },
-    priceEgp: 44_000,
+    priceEgp: 46_900,
     badge: { en: 'Most complete', ar: 'الأكثر تكاملاً' },
     items: [ALEXA(), LOCK(), IR(), GAS(), CONTROLLER(2), PANEL()],
   },
   {
     id: 'plus',
     name: { en: 'Plus', ar: 'Plus' },
-    priceEgp: 32_000,
+    priceEgp: 34_400,
     items: [ALEXA(), IR(), GAS(), CONTROLLER(2), PANEL()],
   },
   {
     id: 'essential',
     name: { en: 'Essential', ar: 'Essential' },
-    priceEgp: 24_000,
+    priceEgp: 25_400,
     items: [ALEXA(), IR(), GAS(), CONTROLLER(1), PANEL()],
   },
 ] as const;

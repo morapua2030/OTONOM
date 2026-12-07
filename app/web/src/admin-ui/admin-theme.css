@@ -5,6 +5,7 @@
  */
 @import './tokens.css';
 @import './admin-pages.css';
+@import './orders.css';
 
 /* ---------- Payload variables → OTONOM tokens ---------- */
 :root {

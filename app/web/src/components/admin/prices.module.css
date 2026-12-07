@@ -1,0 +1,36 @@
+/* R10 «الأسعار» (admin only): the price table edited in place. Builds on staff.module.css (table, buttons, banners) with
+   the same tokens: navy text, 1px borders, radius 12 for controls, 44px touch targets, cyan focus ring. */
+.form { display: grid; gap: 14px; }
+.prices thead th.group { text-align: center; border-block-end: 1px solid var(--otn-hairline, #e3e8ef); }
+.prices tbody th.rowHead { color: var(--otn-navy, #0f2238); font-size: 15px; font-weight: 600; white-space: nowrap; vertical-align: middle; }
+.prices td { vertical-align: middle; }
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 92px;
+  max-width: 140px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--otn-input-line, #b9c4d2);
+  border-radius: 12px;
+  background: var(--otn-card, #fff);
+  color: var(--otn-navy, #0f2238);
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.input:hover { border-color: var(--otn-navy, #0f2238); }
+.input:focus-visible { border-color: var(--otn-navy, #0f2238); outline: 3px solid var(--otn-sky, #18a3e0); outline-offset: 2px; }
+.input[aria-invalid='true'] { border-color: var(--otn-danger, #b42318); background: var(--otn-danger-soft, #fdecea); }
+.dash { color: var(--otn-muted, #51627a); }
+.items { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.list { margin: 6px 0 0; padding-inline-start: 18px; }
+.confirm { border-color: var(--otn-warn, #8a5a00); background: var(--otn-warn-soft, #fff4de); }
+.confirmLine { margin: 0; font-weight: 600; }
+
+@media (max-width: 700px) {
+  /* staff.module.css turns each row into a card; the row heading becomes the card title */
+  .prices tbody th.rowHead { display: block; width: 100%; padding: 0 0 6px; border: 0; font-size: 16px; white-space: normal; }
+  .input { max-width: none; }
+}

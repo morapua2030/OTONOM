@@ -1,6 +1,6 @@
 'use client';
 import { useDocumentInfo, useFormFields, useTranslation } from '@payloadcms/ui';
-import { langOf, LEAD_FIELDS, LEAD_STATUS_COPY, PAGE, pick, UI } from '../copy.ts';
+import { langOf, LEAD_FIELDS, LEAD_STATUS_COPY, PAGE, pick, UI, type Pair } from '../copy.ts';
 import { dateTime, egyptMobileDigits } from '../format.ts';
 import { Icon } from '../icons.tsx';
 import { StatusBadge } from '../StatusBadge.tsx';
@@ -32,22 +32,25 @@ export function LeadSummary() {
   );
 }
 
-/** Call and WhatsApp for the customer (R3, M7), only for a valid stored Egyptian mobile. Display only. */
-export function ContactButtons() {
+/**
+ * Call and WhatsApp for the customer (R3, M7), only for a valid stored Egyptian mobile. Display only. R10: contractors
+ * reuse it through clientProps (their mobile field is `mobile`, and the buttons say «المقاول»).
+ */
+export function ContactButtons({ phoneField = 'phone', callLabel = UI.callCustomer, whatsappLabel = UI.whatsappCustomer }: { phoneField?: string; callLabel?: Pair; whatsappLabel?: Pair }) {
   const { i18n } = useTranslation();
   const lang = langOf(i18n.language);
-  const phone = useFormFields(([fields]) => fields?.phone?.value) as string | undefined;
+  const phone = useFormFields(([fields]) => fields?.[phoneField]?.value) as string | undefined;
   const digits = egyptMobileDigits(phone);
   if (!digits) return null;
   return (
     <div className="otn-lead-top__actions" data-testid="lead-contact">
       <a className="otn-btn otn-btn--outline" href={`tel:+${digits}`} data-testid="lead-call">
         <Icon name="phoneCall" />
-        <span>{pick(UI.callCustomer, lang)}</span>
+        <span>{pick(callLabel, lang)}</span>
       </a>
       <a className="otn-btn otn-btn--outline" href={`https://wa.me/${digits}`} target="_blank" rel="noopener noreferrer" data-testid="lead-whatsapp">
         <Icon name="whatsapp" />
-        <span>{pick(UI.whatsappCustomer, lang)}</span>
+        <span>{pick(whatsappLabel, lang)}</span>
       </a>
     </div>
   );
